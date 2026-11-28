@@ -30,7 +30,7 @@ o_lastCol = '';
 
 
 % get param index
-o_idParam = find(strcmp({a_profile.paramList.name}, a_paramName));
+o_idParam = find(strcmp({a_profile.paramList.name}, a_paramName), 1);
 if (isempty(o_idParam))
    return
 end

@@ -20,11 +20,11 @@
 % AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
 % ------------------------------------------------------------------------------
 % RELEASES :
-%   12/12/2024 - RNU - V 3.0: creation
+%   12/12/2024 - RNU - V 4.0: creation
 %                      Note that, concerning g_cosq_* tools:
 %                      V 1.x are dedicated to nc_set_doxy_qc_to_dm_file
 %                      V 2.x are dedicated to nc_set_ph_qc_in_r_mode
-%                      V 3.x are dedicated to nc_set_irrad_and_par_qc
+%                      V 3.x are dedicated to nc_set_chla_qc_in_desc_prof
 %                      V 4.x are dedicated to nc_set_irrad_and_par_qc
 % ------------------------------------------------------------------------------
 function nc_set_irrad_and_par_qc(varargin)
@@ -943,7 +943,7 @@ if (~isempty(a_error))
    newChild = docNode.createElement('matlab_error');
 
    newChildBis = docNode.createElement('error_message');
-   textNode = regexprep(a_error.message, char(10), ': ');
+   textNode = regexprep(a_error.message, newline, ': ');
    newChildBis.appendChild(docNode.createTextNode(textNode));
    newChild.appendChild(newChildBis);
 

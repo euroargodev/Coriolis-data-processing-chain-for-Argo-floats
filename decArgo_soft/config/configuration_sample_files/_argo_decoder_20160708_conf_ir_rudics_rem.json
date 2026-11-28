@@ -15,9 +15,6 @@
    "DIR_INPUT_RSYNC_DATA" : "/home/coriolis_dev/val/spool/co01/co0101/co010111/rsync/",
    "DIR_INPUT_RSYNC_LOG" : "/home/coriolis_dev/val/spool/co01/co0101/co010111/rsync_list/",
 
-   "DIR_INPUT_JSON_TECH_LABEL_FILE" : "/home/coriolis_dev/val/spool/co04/co0414/co041404/decArgo_20160708/decArgo_soft/config/techParamNames/",
-   "DIR_INPUT_JSON_CONF_LABEL_FILE" : "/home/coriolis_dev/val/spool/co04/co0414/co041404/decArgo_20160708/decArgo_soft/config/configParamNames/",
-
    "DIR_INPUT_JSON_FLOAT_META_DATA_FILE" : "/home/coriolis_dev/val/spool/co04/co0414/co041404/decArgo_config_floats/json_float_meta_ir_rudics_remocean/",
    
    "DIR_INPUT_DM_BUFFER_LIST" : "/home/coriolis_dev/val/spool/co04/co0414/co041404/decArgo_config_floats/float_dm_buffer_lists",

@@ -21,25 +21,12 @@ function nc_tech_2_csv(varargin)
 
 % top directory of the NetCDF files to convert
 DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc3_2_nc4\nc_input_decArgo_test\dac\coriolis\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc3_2_nc4\nc_output_decArgo_test\coriolis\';
 
 % default list of floats to convert
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_cm.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_arn_ir.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_4.54.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_argos_032213.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_apmt_all.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_5.45.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\provor_5.74.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_deep_5.64.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_apf11_argos.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_212.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_214.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_216.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_217.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\provor_6.11_all.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_apf11_decId_1121.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_apf11_decId_1321&1322.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\ICE_check_lists\apex_apf9_argos_ice_detected.txt';
+FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
+FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp_cts5_usea_2RAMSES.txt';
 
 % directory to store the log file
 DIR_LOG_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\log\';
@@ -162,8 +149,8 @@ function nc_tech_2_csv_file(a_inputPathFileName, a_outputPathFileName, ...
 [inputPath, inputName, inputExt] = fileparts(a_inputPathFileName);
 [outputPath, outputName, outputExt] = fileparts(a_outputPathFileName);
 inputFileName = [inputName inputExt];
-ourputFileName = [outputName outputExt];
-fprintf('Converting: %s to %s\n', inputFileName, ourputFileName);
+outputFileName = [outputName outputExt];
+fprintf('Converting: %s to %s\n', inputFileName, outputFileName);
 
 % retrieve timeseries information from tech file
 timeSeriesData = get_timeseries_data(a_inputPathFileName);
@@ -374,8 +361,8 @@ function nc_tech_aux_2_csv_file(a_inputPathFileName, a_outputPathFileName, ...
 [inputPath, inputName, inputExt] = fileparts(a_inputPathFileName);
 [outputPath, outputName, outputExt] = fileparts(a_outputPathFileName);
 inputFileName = [inputName inputExt];
-ourputFileName = [outputName outputExt];
-fprintf('Converting: %s to %s\n', inputFileName, ourputFileName);
+outputFileName = [outputName outputExt];
+fprintf('Converting: %s to %s\n', inputFileName, outputFileName);
 
 % retrieve information from tech file
 wantedTechVars = [ ...

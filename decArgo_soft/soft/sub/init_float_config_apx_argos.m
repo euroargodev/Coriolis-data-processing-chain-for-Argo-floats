@@ -37,6 +37,9 @@ global g_decArgo_floatConfig;
 % json meta-data
 global g_decArgo_jsonMetaData;
 
+% sensor list
+global g_decArgo_sensorMountedOnFloat;
+
 
 % store AUX static meta-data
 staticConfigName = [];
@@ -57,7 +60,7 @@ g_decArgo_rtOffsetInfo = get_rt_adj_info_from_meta_data(g_decArgo_jsonMetaData);
 
 % add DO calibration coefficients
 if (ismember(a_decoderId, [1006 1008 1014 1016]))
-      
+
    % fill the calibration coefficients
    if (isfield(g_decArgo_jsonMetaData, 'CALIBRATION_COEFFICIENT'))
       if (~isempty(g_decArgo_jsonMetaData.CALIBRATION_COEFFICIENT))
@@ -113,8 +116,9 @@ if (ismember(a_decoderId, [1006 1008 1014 1016]))
    else
       fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for OPTODE sensor\n', g_decArgo_floatNum);
    end
+
 elseif (ismember(a_decoderId, [1009]))
-      
+         
    % fill the calibration coefficients
    if (isfield(g_decArgo_jsonMetaData, 'CALIBRATION_COEFFICIENT'))
       if (~isempty(g_decArgo_jsonMetaData.CALIBRATION_COEFFICIENT))
@@ -166,6 +170,7 @@ elseif (ismember(a_decoderId, [1009]))
    else
       fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for OPTODE sensor\n', g_decArgo_floatNum);
    end
+
 elseif (ismember(a_decoderId, [1013 1015]))
    
    % fill the calibration coefficients
@@ -195,6 +200,19 @@ elseif (ismember(a_decoderId, [1013 1015]))
          end
       end
    end
+end
+
+% add FLNTU sensor in g_decArgo_sensorMountedOnFloat list
+% this is needed by the "compute_TURBIDITY_cts5_usea_and_302_303_1014" which
+% shares code with float version with g_decArgo_sensorMountedOnFloat
+
+if (ismember(a_decoderId, [1014]))
+
+   if (isempty(g_decArgo_sensorMountedOnFloat) || ...
+         ~any(strcmp(g_decArgo_sensorMountedOnFloat, 'FLNTU')))
+      g_decArgo_sensorMountedOnFloat{end+1} = 'FLNTU';
+   end
+
 end
 
 return

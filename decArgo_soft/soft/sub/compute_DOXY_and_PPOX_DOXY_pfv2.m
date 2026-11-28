@@ -68,13 +68,14 @@ for file = 1:6
 
    if (length(inputData) > 1)
 
-      if (inputData(2).payloadSensorNumber == 2)
-         profCtd = inputData(1);
-         profDo = inputData(2);
-      else
-         profCtd = inputData(2);
-         profDo = inputData(1);
+      profCtdId = find([inputData.sensorNumber] == 0);
+      profDoId = find([inputData.sensorNumber] == 1);
+      if (isempty(profCtdId) || isempty(profDoId))
+         continue
       end
+
+      profCtd = inputData(profCtdId);
+      profDo = inputData(profDoId);
 
       if (ismember(file, [1 3 5]))
          profDo = compute_profile_DOXY(profDo, profCtd);
@@ -85,17 +86,17 @@ for file = 1:6
       end
 
       if (file == 1)
-         o_desc2ParkProf(2) = profDo;
+         o_desc2ParkProf(profDoId) = profDo;
       elseif (file == 2)
-         o_parkDriftProf(2) = profDo;
+         o_parkDriftProf(profDoId) = profDo;
       elseif (file == 3)
-         o_desc2ProfProf(2) = profDo;
+         o_desc2ProfProf(profDoId) = profDo;
       elseif (file == 4)
-         o_profDriftProf(2) = profDo;
+         o_profDriftProf(profDoId) = profDo;
       elseif (file == 5)
-         o_ascProf(2) = profDo;
+         o_ascProf(profDoId) = profDo;
       elseif (file == 6)
-         o_inAirProf(2) = profDo;
+         o_inAirProf(profDoId) = profDo;
       end
    end
 end

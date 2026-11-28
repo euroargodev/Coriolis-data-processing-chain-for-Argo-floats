@@ -63,6 +63,9 @@ global g_decArgo_qcProbablyGood;
 % clock offset storage
 global g_decArgo_clockOffset;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 if (isempty(a_profCtdPt) && ...
       isempty(a_profCtdPts) && ...
@@ -651,6 +654,9 @@ if (~isempty(profRamses))
    % initialize a NetCDF profile structure and fill it with decoded profile data
    profRamsesStruct = get_profile_init_struct(a_cycleNum, -1, -1, -1);
    profRamsesStruct.sensorNumber = 109; % to go to PROF_AUX file
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    profRamsesStruct.sensorNumber = 9;
+   % end
    
    % positioning system
    profRamsesStruct.posSystem = 'GPS';
@@ -660,7 +666,9 @@ if (~isempty(profRamses))
    profRamsesStruct.paramDataMode = profRamses.paramDataMode;
    profRamsesStruct.paramNumberWithSubLevels = profRamses.paramNumberWithSubLevels;
    profRamsesStruct.paramNumberOfSubLevels = profRamses.paramNumberOfSubLevels;
-   
+   profRamsesStruct.paramQcNumberWithSubLevels = profRamses.paramQcNumberWithSubLevels;
+   profRamsesStruct.paramQcNumberOfSubLevels = profRamses.paramQcNumberOfSubLevels;
+
    % add parameter data to the profile structure
    profRamsesStruct.data = profRamses.data;
    profRamsesStruct.dataAdj = profRamses.dataAdj;
@@ -683,6 +691,7 @@ if (~isempty(profRamses))
       end
       profRamsesStruct.paramList = [paramMtime profRamsesStruct.paramList];
       profRamsesStruct.paramNumberWithSubLevels = profRamsesStruct.paramNumberWithSubLevels + 1;
+      profRamsesStruct.paramQcNumberWithSubLevels = profRamsesStruct.paramQcNumberWithSubLevels + 1;
       if (~isempty(profRamsesStruct.paramDataMode))
          profRamsesStruct.paramDataMode = [' ' profRamsesStruct.paramDataMode];
       end

@@ -280,6 +280,7 @@ if (g_decArgo_cycleNum > 0)
    g_decArgo_floatConfig.USE.CONFIG(end+1) = newConfigNum;
 end
 
+% a=1
 % create_csv_to_print_config_apx_apf11_ir('setConfig_', g_decArgo_floatConfig);
 
 return

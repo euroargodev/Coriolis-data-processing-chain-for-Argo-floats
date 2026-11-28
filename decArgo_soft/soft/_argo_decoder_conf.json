@@ -15,9 +15,6 @@
    "DIR_INPUT_RSYNC_DATA" : "C:/Users/jprannou/_DATA/IN/RSYNC/APEX_APF11_IR_RUDICS/rsync_data/",
    "DIR_INPUT_RSYNC_LOG" : "C:/Users/jprannou/_DATA/IN/RSYNC/APEX_APF11_IR_RUDICS/rsync_list/",
 
-   "DIR_INPUT_JSON_TECH_LABEL_FILE" : "C:/Users/jprannou/_RNU/DecArgo_info/_techParamNames/",
-   "DIR_INPUT_JSON_CONF_LABEL_FILE" : "C:/Users/jprannou/_RNU/DecArgo_info/_configParamNames/",
-
    "DIR_INPUT_JSON_FLOAT_META_DATA_FILE" : "C:/Users/jprannou/_DATA/IN/decArgo_config_floats/json_float_meta_ir_rudics_apex/",
    
    "DIR_INPUT_DM_BUFFER_LIST" : "unused",

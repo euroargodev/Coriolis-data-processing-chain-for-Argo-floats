@@ -74,7 +74,7 @@ if (isempty(numWmoList))
    return
 end
 
-% copy SBD files
+% copy RUDICS files
 nbFloats = length(floatList);
 for idFloat = 1:nbFloats
    
@@ -292,6 +292,16 @@ for idFloat = 1:nbFloats
             move_file([floatOutputDirName '/' delFile(idF).name], unusedDirName);
             fprintf('MISC: %s - not used\n', delFile(idF).name);
          end
+
+      case 4901806
+         % payload data transmitted after a reset of the float, no PTS
+         % associated data available
+         delFile = dir([floatOutputDirName '/003a_013_00_payload*.bin']);
+         for idF = 1:length(delFile)
+            move_file([floatOutputDirName '/' delFile(idF).name], unusedDirName);
+            fprintf('MISC: %s - not used\n', delFile(idF).name);
+         end
+
    end
 end
 

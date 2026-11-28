@@ -106,7 +106,7 @@ global g_decArgo_dateDef;
 global g_decArgo_julD2FloatDayOffset;
 
 
-if (isempty(a_tabTech1) && isempty(a_tabTech1))
+if (isempty(a_tabTech1) && isempty(a_tabTech2))
    return
 end
 

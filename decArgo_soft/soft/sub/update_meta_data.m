@@ -34,9 +34,9 @@ global g_decArgo_decoderIdListMtime;
 % list of decoder Ids implemented in the current decoder
 decoderIdListNke = [1, 3, 4, 11, 12, 17, 19, 24, 25, 27, 28, 29, 30, 31, 32, ...
    105, 106, 107, 109, 110, 111, 112, 113, 114, 115, 116, ...
-   121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, ...
+   121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, ...
    201, 202, 203, 204, 205, 206, 208, 209, 210, 211, 212, 222, 213, 214, 215, 216, 217, 218, 219, 220, 221, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, ...
-   401, 402, 403, ...
+   401, 402, 403, 404, ...
    301, 302, 303];
 decoderIdListApex = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1021, 1022, ...
    1101, 1102, 1103, 1104, 1105, 1106, 1107, 1108, 1109, 1110, 1111, 1112, 1113, 1114, 1115, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132, ...
@@ -82,7 +82,7 @@ if (isfield(o_metaData, 'PARAMETER'))
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % update parameter list
 
-   [o_metaData] = update_parameter_list_ctd(o_metaData);
+   [o_metaData] = update_parameter_list_ctd(o_metaData, a_decoderId);
    [o_metaData] = update_parameter_list_oxygen(o_metaData, a_decoderId);
    [o_metaData] = update_parameter_list_radiometry(o_metaData, a_decoderId);
    [o_metaData] = update_parameter_list_backscattering(o_metaData, a_decoderId);
@@ -94,6 +94,9 @@ if (isfield(o_metaData, 'PARAMETER'))
    [o_metaData] = update_parameter_list_turbidity(o_metaData, a_decoderId);
    [o_metaData] = update_parameter_list_rafos(o_metaData, a_decoderId);
    [o_metaData] = update_parameter_list_uvp(o_metaData, a_decoderId);
+   [o_metaData] = update_parameter_list_ramses_acc(o_metaData, a_decoderId);
+   [o_metaData] = update_parameter_list_pal(o_metaData, a_decoderId);
+   [o_metaData] = update_parameter_list_imu(o_metaData, a_decoderId);
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % create empty meta-data structures
@@ -127,7 +130,8 @@ if (isfield(o_metaData, 'PARAMETER'))
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % update meta-data (for parameters of the fieldList list)
 
-   for loopNum = 1:12
+   % for PREDEPLOYMENT_CALIB_* with 4096 char constraint
+   for loopNum = 1:14
       for idP = 1:length(paramList)
          switch (loopNum)
             case 1
@@ -172,12 +176,13 @@ if (isfield(o_metaData, 'PARAMETER'))
                   preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_turbidity(paramList{idP}, a_decoderId);
             case 11
                % update RAFOS meta-data
-               [param, paramSensor, paramUnits, paramAccuracy, paramResolution, ...
-                  preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_rafos(paramList{idP}, a_decoderId);
             case 12
                % update UVP meta-data
-               [param, paramSensor, paramUnits, paramAccuracy, paramResolution, ...
-                  preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_uvp(paramList{idP}, a_decoderId);
+            case 13
+               % update RAMSES_ACC meta-data
+            case 14
+               % update PAL meta-data
+
             otherwise
                fprintf('ERROR: Float #%d: inconsistency in implementation\n', ...
                   g_decArgo_floatNum);
@@ -188,6 +193,90 @@ if (isfield(o_metaData, 'PARAMETER'))
 
             % check meta data length
             FORMAT_SIZE = 4096;
+            if (length(preCalibEq) > FORMAT_SIZE)
+               fprintf('ERROR: Float #%d: ''PREDEPLOYMENT_CALIB_EQUATION'' information exceeds format size (%d > STRING%d) - cut to fit the format\n', ...
+                  g_decArgo_floatNum, length(preCalibEq), FORMAT_SIZE);
+               preCalibEq = preCalibEq(1:FORMAT_SIZE);
+            end
+            if (length(preCalibCoef) > FORMAT_SIZE)
+               fprintf('ERROR: Float #%d: ''PREDEPLOYMENT_CALIB_COEFFICIENT'' information exceeds format size (%d > STRING%d) - cut to fit the format\n', ...
+                  g_decArgo_floatNum, length(preCalibCoef), FORMAT_SIZE);
+               preCalibCoef = preCalibCoef(1:FORMAT_SIZE);
+            end
+            if (length(preCalibComment) > FORMAT_SIZE)
+               fprintf('ERROR: Float #%d: ''PREDEPLOYMENT_CALIB_COMMENT'' information exceeds format size (%d > STRING%d) - cut to fit the format\n', ...
+                  g_decArgo_floatNum, length(preCalibComment), FORMAT_SIZE);
+               preCalibComment = preCalibComment(1:FORMAT_SIZE);
+            end
+
+            o_metaData.PARAMETER_SENSOR.(['PARAMETER_SENSOR_' num2str(paramNumList(idP))]) = paramSensor;
+            o_metaData.PARAMETER_UNITS.(['PARAMETER_UNITS_' num2str(paramNumList(idP))]) = paramUnits;
+            o_metaData.PARAMETER_ACCURACY.(['PARAMETER_ACCURACY_' num2str(paramNumList(idP))]) = paramAccuracy;
+            o_metaData.PARAMETER_RESOLUTION.(['PARAMETER_RESOLUTION_' num2str(paramNumList(idP))]) = paramResolution;
+            o_metaData.PREDEPLOYMENT_CALIB_EQUATION.(['PREDEPLOYMENT_CALIB_EQUATION_' num2str(paramNumList(idP))]) = preCalibEq;
+            o_metaData.PREDEPLOYMENT_CALIB_COEFFICIENT.(['PREDEPLOYMENT_CALIB_COEFFICIENT_' num2str(paramNumList(idP))]) = preCalibCoef;
+            o_metaData.PREDEPLOYMENT_CALIB_COMMENT.(['PREDEPLOYMENT_CALIB_COMMENT_' num2str(paramNumList(idP))]) = preCalibComment;
+         end
+      end
+   end
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   
+   % for PREDEPLOYMENT_CALIB_* with 8192 char constraint
+   for loopNum = 1:15
+      for idP = 1:length(paramList)
+         switch (loopNum)
+            case 1
+               % update CTD meta-data
+            case 2
+               % update OXYGEN meta-data
+            case 3
+               % update RADIOMETRY meta-data
+            case 4
+               % update BACKSCATTERING meta-data
+            case 5
+               % update NITRATE meta-data
+            case 6
+               % update CHLA meta-data
+            case 7
+               % update CDOM meta-data
+            case 8
+               % update PH meta-data
+            case 9
+               % update CP meta-data
+            case 10
+               % update TURBIDITY meta-data
+            case 11
+               % update RAFOS meta-data
+               [param, paramSensor, paramUnits, paramAccuracy, paramResolution, ...
+                  preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_rafos(paramList{idP}, a_decoderId);
+            case 12
+               % update UVP meta-data
+               [param, paramSensor, paramUnits, paramAccuracy, paramResolution, ...
+                  preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_uvp(paramList{idP}, a_decoderId);
+            case 13
+               % update RAMSES_ACC meta-data
+               [param, paramSensor, paramUnits, paramAccuracy, paramResolution, ...
+                  preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_ramses_acc(paramList{idP}, a_decoderId);
+            case 14
+               % update PAL meta-data
+               [param, paramSensor, paramUnits, paramAccuracy, paramResolution, ...
+                  preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_pal(paramList{idP}, a_decoderId);
+            case 15
+               % update IMU meta-data
+               [param, paramSensor, paramUnits, paramAccuracy, paramResolution, ...
+                  preCalibEq, preCalibCoef, preCalibComment] = get_meta_data_imu(paramList{idP}, a_decoderId);
+
+            otherwise
+               fprintf('ERROR: Float #%d: inconsistency in implementation\n', ...
+                  g_decArgo_floatNum);
+               continue
+         end
+
+         if (~isempty(param))
+
+            % check meta data length
+            FORMAT_SIZE = 8192;
             if (length(preCalibEq) > FORMAT_SIZE)
                fprintf('ERROR: Float #%d: ''PREDEPLOYMENT_CALIB_EQUATION'' information exceeds format size (%d > STRING%d) - cut to fit the format\n', ...
                   g_decArgo_floatNum, length(preCalibEq), FORMAT_SIZE);
@@ -458,10 +547,11 @@ return
 % Update parameter list for ctd associated parameters.
 %
 % SYNTAX :
-%  [o_metaData] = update_parameter_list_ctd(a_metaData)
+%  [o_metaData] = update_parameter_list_ctd(a_metaData, a_decoderId)
 %
 % INPUT PARAMETERS :
 %   a_metaData  : input meta-data to be updated
+%   a_decoderId : float decoder Id
 %
 % OUTPUT PARAMETERS :
 %   o_metaData : output updated meta-data
@@ -474,11 +564,17 @@ return
 % RELEASES :
 %   03/24/2017 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_metaData] = update_parameter_list_ctd(a_metaData)
+function [o_metaData] = update_parameter_list_ctd(a_metaData, a_decoderId)
+
+% output parameters initialization
+o_metaData = a_metaData;
 
 % parameter added "on the fly" to meta-data file
 global g_decArgo_addParamListCtd;
 
+
+% lists of managed decoders
+global g_decArgo_decoderIdListNkePfv2Iridium;
 
 paramList = [ ...
    {'PRES'} ...
@@ -488,10 +584,64 @@ paramList = [ ...
 
 if (~isempty(g_decArgo_addParamListCtd))
    paramList = [paramList g_decArgo_addParamListCtd];
+
+   if (ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2Iridium))
+      if (ismember('TEMP_CNDC', paramList))
+         % 'TEMP_CNDC' has been added because when the output CTD Format #2 is
+         % used we should also add the associated sensor ('CTD_TEMP_CNDC')
+         if (~any(strcmp(struct2cell(o_metaData.SENSOR), 'CTD_TEMP_CNDC')))
+            idCtdCndc = find(strcmp(struct2cell(o_metaData.SENSOR), 'CTD_CNDC'));
+            nbFields = length(fieldnames(o_metaData.SENSOR));
+            o_metaData.SENSOR.(['SENSOR_' num2str(nbFields+1)]) = 'CTD_TEMP_CNDC';
+            o_metaData.SENSOR_MAKER.(['SENSOR_MAKER_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_MAKER, ['SENSOR_MAKER_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_MAKER.(['SENSOR_MAKER_' num2str(nbFields+1)]) = o_metaData.SENSOR_MAKER.(['SENSOR_MAKER_' num2str(idCtdCndc)]);
+            end
+            o_metaData.SENSOR_MODEL.(['SENSOR_MODEL_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_MODEL, ['SENSOR_MODEL_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_MODEL.(['SENSOR_MODEL_' num2str(nbFields+1)]) = o_metaData.SENSOR_MODEL.(['SENSOR_MODEL_' num2str(idCtdCndc)]);
+            end
+            o_metaData.SENSOR_SERIAL_NO.(['SENSOR_SERIAL_NO_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_SERIAL_NO, ['SENSOR_SERIAL_NO_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_SERIAL_NO.(['SENSOR_SERIAL_NO_' num2str(nbFields+1)]) = o_metaData.SENSOR_SERIAL_NO.(['SENSOR_SERIAL_NO_' num2str(idCtdCndc)]);
+            end
+            o_metaData.SENSOR_FIRMWARE_VERSION.(['SENSOR_FIRMWARE_VERSION_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_FIRMWARE_VERSION, ['SENSOR_FIRMWARE_VERSION_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_FIRMWARE_VERSION.(['SENSOR_FIRMWARE_VERSION_' num2str(nbFields+1)]) = o_metaData.SENSOR_FIRMWARE_VERSION.(['SENSOR_FIRMWARE_VERSION_' num2str(idCtdCndc)]);
+            end
+         end
+      end
+      if (ismember('PSAL_NoDynamicCorrection', paramList))
+         % 'PSAL_NoDynamicCorrection' has been added because when the output CTD
+         % Format #2 is used we should also add the associated sensor
+         % ('AUX_CTD_CNDC')
+         if (~any(strcmp(struct2cell(o_metaData.SENSOR), 'AUX_CTD_CNDC')))
+            idCtdCndc = find(strcmp(struct2cell(o_metaData.SENSOR), 'CTD_CNDC'));
+            nbFields = length(fieldnames(o_metaData.SENSOR));
+            o_metaData.SENSOR.(['SENSOR_' num2str(nbFields+1)]) = 'AUX_CTD_CNDC';
+            o_metaData.SENSOR_MAKER.(['SENSOR_MAKER_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_MAKER, ['SENSOR_MAKER_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_MAKER.(['SENSOR_MAKER_' num2str(nbFields+1)]) = o_metaData.SENSOR_MAKER.(['SENSOR_MAKER_' num2str(idCtdCndc)]);
+            end
+            o_metaData.SENSOR_MODEL.(['SENSOR_MODEL_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_MODEL, ['SENSOR_MODEL_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_MODEL.(['SENSOR_MODEL_' num2str(nbFields+1)]) = o_metaData.SENSOR_MODEL.(['SENSOR_MODEL_' num2str(idCtdCndc)]);
+            end
+            o_metaData.SENSOR_SERIAL_NO.(['SENSOR_SERIAL_NO_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_SERIAL_NO, ['SENSOR_SERIAL_NO_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_SERIAL_NO.(['SENSOR_SERIAL_NO_' num2str(nbFields+1)]) = o_metaData.SENSOR_SERIAL_NO.(['SENSOR_SERIAL_NO_' num2str(idCtdCndc)]);
+            end
+            o_metaData.SENSOR_FIRMWARE_VERSION.(['SENSOR_FIRMWARE_VERSION_' num2str(nbFields+1)]) = '';
+            if (isfield(o_metaData.SENSOR_FIRMWARE_VERSION, ['SENSOR_FIRMWARE_VERSION_' num2str(idCtdCndc)]))
+               o_metaData.SENSOR_FIRMWARE_VERSION.(['SENSOR_FIRMWARE_VERSION_' num2str(nbFields+1)]) = o_metaData.SENSOR_FIRMWARE_VERSION.(['SENSOR_FIRMWARE_VERSION_' num2str(idCtdCndc)]);
+            end
+         end
+      end
+   end
 end
 
 % add parameter associated fields
-o_metaData = generate_parameter_fields(a_metaData, paramList);
+o_metaData = generate_parameter_fields(o_metaData, paramList);
 
 return
 
@@ -542,82 +692,104 @@ o_preCalibComment = '';
 global g_decArgo_decoderIdListNkeIridiumRbr;
 global g_decArgo_decoderIdListApexApf11Iridium;
 global g_decArgo_decoderIdListNkeCts5Usea;
-global g_decArgo_decoderIdListNkePfv2Iridium;
 
 % current float WMO number
 global g_decArgo_floatNum;
 
-% sensor list
-global g_decArgo_sensorMountedOnFloat;
-
 
 switch (a_paramName)
 
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {'PRES'}
       o_param = 'PRES';
       o_paramSensor = 'CTD_PRES';
       o_paramUnits = 'decibar';
-      if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2Iridium))
-         if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
-            % SBE41
-            o_paramAccuracy = '2.4';
-            o_paramResolution = '0.1';
-         else
-            % RBR
-            o_paramAccuracy = '1';
-            o_paramResolution = '0.02';
-         end
+
+      sensorId = find(strcmp(o_paramSensor, struct2cell(a_metaData.SENSOR)), 1);
+      sensorMakerList = struct2cell(a_metaData.SENSOR_MAKER);
+      if (strcmp(sensorMakerList{sensorId}, 'RBR'))
+         ctdMaker = 'RBR';
       else
-         % Arvor PFV2
-         if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('CTD_RBR', g_decArgo_sensorMountedOnFloat))
-            % RBR
-            o_paramAccuracy = '1';
-            o_paramResolution = '0.02';
-         else
-            % SBE41
+         ctdMaker = 'SBE';
+      end
+
+      backCompFlag = 0;
+      switch (ctdMaker)
+         case 'SBE'
             o_paramAccuracy = '2.4';
             o_paramResolution = '0.1';
-         end
+
+            if (isfield(a_metaData.CALIBRATION_COEFFICIENT, 'CTD'))
+               o_preCalibEq = 'y=thermistor_output (counts); t=PTHA0+PTHA1*y+PTHA2*y^2; x=instrument_output-PTCA0-PTCA1*t-PTCA2*t^2; n=x*PTCB0/(PTCB0+PTCB1*t+PTCB2*t^2); p=PA0+PA1*n+PA2*n^2; pressure (dbar)=0.6894759*(p-14.7)';
+               o_preCalibCoef = sprintf('PTHA0=%s, PTHA1=%s, PTHA2=%s; PTCA0=%s, PTCA1=%s, PTCA2=%s; PTCB0=%s, PTCB1=%s, PTCB2=%s; PA0=%s, PA1=%s, PA2=%s', ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTHA0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTHA1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTHA2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTCA0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTCA1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTCA2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTCB0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTCB1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PTCB2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PA0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PA1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_COEF_PA2);
+
+               if (~isempty(a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_CALIB_DATE))
+                  o_preCalibComment = sprintf('PREDEPLOYMENT_CALIB_DATE = %s', ...
+                     a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_CALIB_DATE);
+               end
+            else
+               backCompFlag = 1;
+            end
+
+         case 'RBR'
+            o_paramAccuracy = '1';
+            o_paramResolution = '0.02';
+
+            if (isfield(a_metaData.CALIBRATION_COEFFICIENT, 'CTD'))
+               o_preCalibEq = 'Pmeas=C0+C1*VR+C2*VR^2+C3*VR^3; Pcorr=X0+(Pmeas-X0-X1*(Tpres-X5)-X2*(Tpres-X5)^2-X3*(Tpres-X5)^3)/(1+X4*(Tpres-X5))';
+               o_preCalibCoef = sprintf('C0=%s, C1=%s, C2=%s, C3=%s; X0=%s, X1=%s, X2=%s, X3=%s, X4=%s, X5=%s', ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_C0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_C1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_C2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_C3, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_X0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_X1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_X2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_X3, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_X4, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_COEF_X5);
+
+               if (~isempty(a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_CALIB_DATE))
+                  o_preCalibComment = sprintf('PREDEPLOYMENT_CALIB_DATE = %s', ...
+                     a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PRES_CALIB_DATE);
+               end
+            else
+               backCompFlag = 1;
+            end
       end
-      o_preCalibEq = 'none';
-      o_preCalibCoef = 'none';
-      o_preCalibComment = '';
 
-      if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
-         if (isfield(a_metaData, 'PRES_PARAMETER_ACCURACY') && ~isempty(a_metaData.PRES_PARAMETER_ACCURACY))
-            o_paramAccuracy = a_metaData.PRES_PARAMETER_ACCURACY;
-         end
-         if (isfield(a_metaData, 'PRES_PARAMETER_RESOLUTION') && ~isempty(a_metaData.PRES_PARAMETER_RESOLUTION))
-            o_paramResolution = a_metaData.PRES_PARAMETER_RESOLUTION;
-         end
-         if (isfield(a_metaData, 'PRES_PREDEPLOYMENT_CALIB_EQUATION') && ~isempty(a_metaData.PRES_PREDEPLOYMENT_CALIB_EQUATION))
-            o_preCalibEq = a_metaData.PRES_PREDEPLOYMENT_CALIB_EQUATION;
-         end
-         if (isfield(a_metaData, 'PRES_PREDEPLOYMENT_CALIB_COEFFICIENT') && ~isempty(a_metaData.PRES_PREDEPLOYMENT_CALIB_COEFFICIENT))
-            o_preCalibCoef = a_metaData.PRES_PREDEPLOYMENT_CALIB_COEFFICIENT;
-         end
-         if (isfield(a_metaData, 'PRES_PREDEPLOYMENT_CALIB_COMMENT') && ~isempty(a_metaData.PRES_PREDEPLOYMENT_CALIB_COMMENT))
-            o_preCalibComment = a_metaData.PRES_PREDEPLOYMENT_CALIB_COMMENT;
-         end
-      end
+      % to ensure backward compatibility
+      if (backCompFlag)
 
-      if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium))
+         if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
+            if (isfield(a_metaData, 'PRES_PREDEPLOYMENT_CALIB_EQUATION') && ~isempty(a_metaData.PRES_PREDEPLOYMENT_CALIB_EQUATION))
+               o_preCalibEq = a_metaData.PRES_PREDEPLOYMENT_CALIB_EQUATION;
+            end
+            if (isfield(a_metaData, 'PRES_PREDEPLOYMENT_CALIB_COEFFICIENT') && ~isempty(a_metaData.PRES_PREDEPLOYMENT_CALIB_COEFFICIENT))
+               o_preCalibCoef = a_metaData.PRES_PREDEPLOYMENT_CALIB_COEFFICIENT;
+            end
+            if (isfield(a_metaData, 'PRES_PREDEPLOYMENT_CALIB_COMMENT') && ~isempty(a_metaData.PRES_PREDEPLOYMENT_CALIB_COMMENT))
+               o_preCalibComment = a_metaData.PRES_PREDEPLOYMENT_CALIB_COMMENT;
+            end
+         end
 
-         % Apex APF11 Iridium
-         if (isfield(a_metaData, 'SBE_PRES_COEF_PA0'))
-            o_preCalibEq = 'y=thermistor_output (counts); t=PTHA0+PTHA1*y+PTHA2*y^2; x=instrument_output-PTCA0-PTCA1*t-PTCA2*t^2; n=x*PTCB0/(PTCB0+PTCB1*t+PTCB2*t^2); pressure (PSIA)=PA0+PA1*n+PA2*n^2';
-            if (isfield(a_metaData, 'SBE_PRES_COEF_PA0') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PA1') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PA2') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTHA0') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTHA1') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTHA2') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTCA0') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTCA1') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTCA2') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTCB0') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTCB1') && ...
-                  isfield(a_metaData, 'SBE_PRES_COEF_PTCB2'))
+         if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium))
+
+            % Apex APF11 Iridium
+            if (isfield(a_metaData, 'SBE_PRES_COEF_PA0'))
+               o_preCalibEq = 'y=thermistor_output (counts); t=PTHA0+PTHA1*y+PTHA2*y^2; x=instrument_output-PTCA0-PTCA1*t-PTCA2*t^2; n=x*PTCB0/(PTCB0+PTCB1*t+PTCB2*t^2); p=PA0+PA1*n+PA2*n^2; pressure (dbar)=0.6894759*(p-14.7)';
                o_preCalibCoef = sprintf('%s, %s, %s; %s, %s, %s; %s, %s, %s; %s, %s, %s', ...
                   a_metaData.SBE_PRES_COEF_PTHA0, ...
                   a_metaData.SBE_PRES_COEF_PTHA1, ...
@@ -688,82 +860,107 @@ switch (a_paramName)
          end
       end
 
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {'TEMP'}
       o_param = 'TEMP';
       o_paramSensor = 'CTD_TEMP';
       o_paramUnits = 'degree_Celsius';
-      if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2Iridium))
-         if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
-            % SBE41
-            o_paramAccuracy = '0.002';
-            o_paramResolution = '0.001';
-         else
-            % RBR
-            o_paramAccuracy = '0.002';
-            o_paramResolution = '0.00005';
-         end
+
+      sensorId = find(strcmp(o_paramSensor, struct2cell(a_metaData.SENSOR)), 1);
+      sensorMakerList = struct2cell(a_metaData.SENSOR_MAKER);
+      if (strcmp(sensorMakerList{sensorId}, 'RBR'))
+         ctdMaker = 'RBR';
       else
-         % Arvor PFV2
-         if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('CTD_RBR', g_decArgo_sensorMountedOnFloat))
-            % RBR
-            o_paramAccuracy = '0.002';
-            o_paramResolution = '0.00005';
-         else
-            % SBE41
+         ctdMaker = 'SBE';
+      end
+
+      backCompFlag = 0;
+      switch (ctdMaker)
+         case 'SBE'
             o_paramAccuracy = '0.002';
             o_paramResolution = '0.001';
-         end
-      end
-      o_preCalibEq = 'none';
-      o_preCalibCoef = 'none';
-      o_preCalibComment = '';
 
-      if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
-         if (isfield(a_metaData, 'TEMP_PARAMETER_ACCURACY') && ~isempty(a_metaData.TEMP_PARAMETER_ACCURACY))
-            o_paramAccuracy = a_metaData.TEMP_PARAMETER_ACCURACY;
-         end
-         if (isfield(a_metaData, 'TEMP_PARAMETER_RESOLUTION') && ~isempty(a_metaData.TEMP_PARAMETER_RESOLUTION))
-            o_paramResolution = a_metaData.TEMP_PARAMETER_RESOLUTION;
-         end
-         if (isfield(a_metaData, 'TEMP_PREDEPLOYMENT_CALIB_EQUATION') && ~isempty(a_metaData.TEMP_PREDEPLOYMENT_CALIB_EQUATION))
-            o_preCalibEq = a_metaData.TEMP_PREDEPLOYMENT_CALIB_EQUATION;
-         end
-         if (isfield(a_metaData, 'TEMP_PREDEPLOYMENT_CALIB_COEFFICIENT') && ~isempty(a_metaData.TEMP_PREDEPLOYMENT_CALIB_COEFFICIENT))
-            o_preCalibCoef = a_metaData.TEMP_PREDEPLOYMENT_CALIB_COEFFICIENT;
-         end
-         if (isfield(a_metaData, 'TEMP_PREDEPLOYMENT_CALIB_COMMENT') && ~isempty(a_metaData.TEMP_PREDEPLOYMENT_CALIB_COMMENT))
-            o_preCalibComment = a_metaData.TEMP_PREDEPLOYMENT_CALIB_COMMENT;
-         end
-      end
+            if (isfield(a_metaData.CALIBRATION_COEFFICIENT, 'CTD'))
+               o_preCalibEq = 'n=instrument_output (counts); temperature (degC ITS-90) = 1/(TA0+TA1*(ln(n))+TA2*(ln(n)^2)+TA3*(ln(n)^3))-273.15';
+               o_preCalibCoef = sprintf('TA0=%s, TA1=%s, TA2=%s, TA3=%s', ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA3);
 
-      if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium) || ...
-            ismember(a_decoderId, g_decArgo_decoderIdListNkeCts5Usea))
-
-         % Apex APF11 Iridium
-         % Provor CTS5-USEA
-         if (isfield(a_metaData, 'SBE_TEMP_COEF_TA0'))
-            o_preCalibEq = 'n=instrument_output (counts); temperature ITS-90 (degC)=1/{a0+a1[ln(n)]+a2[ln^2(n)]+a3[ln^3(n)]}-273.15';
-            if (isfield(a_metaData, 'SBE_TEMP_COEF_TA0') && ...
-                  isfield(a_metaData, 'SBE_TEMP_COEF_TA1') && ...
-                  isfield(a_metaData, 'SBE_TEMP_COEF_TA2') && ...
-                  isfield(a_metaData, 'SBE_TEMP_COEF_TA3'))
-               o_preCalibCoef = sprintf('%s, %s, %s, %s', ...
-                  a_metaData.SBE_TEMP_COEF_TA0, ...
-                  a_metaData.SBE_TEMP_COEF_TA1, ...
-                  a_metaData.SBE_TEMP_COEF_TA2, ...
-                  a_metaData.SBE_TEMP_COEF_TA3);
-            end
-            if (isfield(a_metaData, 'PARAMETER'))
-               paramNum = find(strcmp(struct2cell(a_metaData.PARAMETER), o_param));
-               fieldName = ['PREDEPLOYMENT_CALIB_COMMENT_' num2str(paramNum)];
-               if (isfield(a_metaData, 'PREDEPLOYMENT_CALIB_COMMENT') && ...
-                     isfield(a_metaData.PREDEPLOYMENT_CALIB_COMMENT, fieldName))
-                  o_preCalibComment = a_metaData.PREDEPLOYMENT_CALIB_COMMENT.(fieldName);
+               if (~isempty(a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_CALIB_DATE))
+                  o_preCalibComment = sprintf('PREDEPLOYMENT_CALIB_DATE = %s', ...
+                     a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_CALIB_DATE);
                end
+            else
+               backCompFlag = 1;
             end
-            if (isempty(o_preCalibCoef))
-               fprintf('ERROR: Float #%d: inconsistent CTD_TEMP calibration information\n', ...
-                  g_decArgo_floatNum);
+
+         case 'RBR'
+            o_paramAccuracy = '0.002';
+            o_paramResolution = '0.00005';
+
+            if (isfield(a_metaData.CALIBRATION_COEFFICIENT, 'CTD'))
+               o_preCalibEq = 'temperature=1/(C0+C1*ln(1/VR-1)+C2*ln(1/VR-1)^2+C3*ln(1/VR-1)^3)-273.15';
+               o_preCalibCoef = sprintf('C0=%s, C1=%s, C2=%s, C3=%s', ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_COEF_C0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_COEF_C1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_COEF_C2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_COEF_C3);
+
+               if (~isempty(a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CALIB_DATE))
+                  o_preCalibComment = sprintf('PREDEPLOYMENT_CALIB_DATE = %s', ...
+                     a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CALIB_DATE);
+               end
+            else
+               backCompFlag = 1;
+            end
+      end
+
+      % to ensure backward compatibility
+      if (backCompFlag)
+
+         if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
+            if (isfield(a_metaData, 'TEMP_PREDEPLOYMENT_CALIB_EQUATION') && ~isempty(a_metaData.TEMP_PREDEPLOYMENT_CALIB_EQUATION))
+               o_preCalibEq = a_metaData.TEMP_PREDEPLOYMENT_CALIB_EQUATION;
+            end
+            if (isfield(a_metaData, 'TEMP_PREDEPLOYMENT_CALIB_COEFFICIENT') && ~isempty(a_metaData.TEMP_PREDEPLOYMENT_CALIB_COEFFICIENT))
+               o_preCalibCoef = a_metaData.TEMP_PREDEPLOYMENT_CALIB_COEFFICIENT;
+            end
+            if (isfield(a_metaData, 'TEMP_PREDEPLOYMENT_CALIB_COMMENT') && ~isempty(a_metaData.TEMP_PREDEPLOYMENT_CALIB_COMMENT))
+               o_preCalibComment = a_metaData.TEMP_PREDEPLOYMENT_CALIB_COMMENT;
+            end
+         end
+
+         if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium) || ...
+               ismember(a_decoderId, g_decArgo_decoderIdListNkeCts5Usea))
+
+            % Apex APF11 Iridium
+            % Provor CTS5-USEA
+            if (isfield(a_metaData, 'SBE_TEMP_COEF_TA0'))
+               o_preCalibEq = 'n=instrument_output (counts); temperature ITS-90 (degC)=1/{a0+a1[ln(n)]+a2[ln^2(n)]+a3[ln^3(n)]}-273.15';
+               if (isfield(a_metaData, 'SBE_TEMP_COEF_TA0') && ...
+                     isfield(a_metaData, 'SBE_TEMP_COEF_TA1') && ...
+                     isfield(a_metaData, 'SBE_TEMP_COEF_TA2') && ...
+                     isfield(a_metaData, 'SBE_TEMP_COEF_TA3'))
+                  o_preCalibCoef = sprintf('%s, %s, %s, %s', ...
+                     a_metaData.SBE_TEMP_COEF_TA0, ...
+                     a_metaData.SBE_TEMP_COEF_TA1, ...
+                     a_metaData.SBE_TEMP_COEF_TA2, ...
+                     a_metaData.SBE_TEMP_COEF_TA3);
+               end
+               if (isfield(a_metaData, 'PARAMETER'))
+                  paramNum = find(strcmp(struct2cell(a_metaData.PARAMETER), o_param));
+                  fieldName = ['PREDEPLOYMENT_CALIB_COMMENT_' num2str(paramNum)];
+                  if (isfield(a_metaData, 'PREDEPLOYMENT_CALIB_COMMENT') && ...
+                        isfield(a_metaData.PREDEPLOYMENT_CALIB_COMMENT, fieldName))
+                     o_preCalibComment = a_metaData.PREDEPLOYMENT_CALIB_COMMENT.(fieldName);
+                  end
+               end
+               if (isempty(o_preCalibCoef))
+                  fprintf('ERROR: Float #%d: inconsistent CTD_TEMP calibration information\n', ...
+                     g_decArgo_floatNum);
+               end
             end
          end
       end
@@ -808,88 +1005,145 @@ switch (a_paramName)
          end
       end
 
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   case {'TEMP_CNDC'}
+      o_param = 'TEMP_CNDC';
+      o_paramSensor = 'CTD_TEMP_CNDC';
+      o_paramUnits = 'degree_Celsius';
+
+      o_paramAccuracy = '0.002';
+      o_paramResolution = '0.00005';
+
+      if (isfield(a_metaData.CALIBRATION_COEFFICIENT, 'CTD'))
+         o_preCalibEq = 'temperature=1/(C0+C1*ln(1/VR-1)+C2*ln(1/VR-1)^2+C3*ln(1/VR-1)^3)-273.15';
+         o_preCalibCoef = sprintf('C0=%s, C1=%s, C2=%s, C3=%s', ...
+            a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CNDC_COEF_C0, ...
+            a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CNDC_COEF_C1, ...
+            a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CNDC_COEF_C2, ...
+            a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CNDC_COEF_C3);
+
+         if (~isempty(a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CNDC_CALIB_DATE))
+            o_preCalibComment = sprintf('PREDEPLOYMENT_CALIB_DATE = %s', ...
+               a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_TEMP_CNDC_CALIB_DATE);
+         end
+      end
+      
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {'PSAL'}
       o_param = 'PSAL';
       o_paramSensor = 'CTD_CNDC';
       o_paramUnits = 'psu';
-      if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2Iridium))
-         if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
-            % SBE41
-            o_paramAccuracy = '0.005';
-            o_paramResolution = '0.001';
-         else
-            % RBR
-            o_paramAccuracy = '0.003';
-            o_paramResolution = '0.001';
-         end
+
+      sensorId = find(strcmp(o_paramSensor, struct2cell(a_metaData.SENSOR)), 1);
+      sensorMakerList = struct2cell(a_metaData.SENSOR_MAKER);
+      if (strcmp(sensorMakerList{sensorId}, 'RBR'))
+         ctdMaker = 'RBR';
       else
-         % Arvor PFV2
-         if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('CTD_RBR', g_decArgo_sensorMountedOnFloat))
-            % RBR
-            o_paramAccuracy = '0.003';
-            o_paramResolution = '0.001';
-         else
-            % SBE41
+         ctdMaker = 'SBE';
+      end
+
+      backCompFlag = 0;
+      switch (ctdMaker)
+         case 'SBE'
             o_paramAccuracy = '0.005';
             o_paramResolution = '0.001';
-         end
-      end
-      o_preCalibEq = 'none';
-      o_preCalibCoef = 'none';
-      o_preCalibComment = '';
 
-      if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
-         if (isfield(a_metaData, 'PSAL_PARAMETER_ACCURACY') && ~isempty(a_metaData.PSAL_PARAMETER_ACCURACY))
-            o_paramAccuracy = a_metaData.PSAL_PARAMETER_ACCURACY;
-         end
-         if (isfield(a_metaData, 'PSAL_PARAMETER_RESOLUTION') && ~isempty(a_metaData.PSAL_PARAMETER_RESOLUTION))
-            o_paramResolution = a_metaData.PSAL_PARAMETER_RESOLUTION;
-         end
-         if (isfield(a_metaData, 'PSAL_PREDEPLOYMENT_CALIB_EQUATION') && ~isempty(a_metaData.PSAL_PREDEPLOYMENT_CALIB_EQUATION))
-            o_preCalibEq = a_metaData.PSAL_PREDEPLOYMENT_CALIB_EQUATION;
-         end
-         if (isfield(a_metaData, 'PSAL_PREDEPLOYMENT_CALIB_COEFFICIENT') && ~isempty(a_metaData.PSAL_PREDEPLOYMENT_CALIB_COEFFICIENT))
-            o_preCalibCoef = a_metaData.PSAL_PREDEPLOYMENT_CALIB_COEFFICIENT;
-         end
-         if (isfield(a_metaData, 'PSAL_PREDEPLOYMENT_CALIB_COMMENT') && ~isempty(a_metaData.PSAL_PREDEPLOYMENT_CALIB_COMMENT))
-            o_preCalibComment = a_metaData.PSAL_PREDEPLOYMENT_CALIB_COMMENT;
-         end
-      end
+            if (isfield(a_metaData.CALIBRATION_COEFFICIENT, 'CTD'))
+               o_preCalibEq = 't=temperature (degree_Celsius); f=instrument_output (Hz) *sqrt(1.0+WBOTC*t)/1000.0; p=pressure (decibars); d=CTCOR; e=CPCOR; conductivity (S/m) =(G+H*f^2+I*f^3+J*f^4)/(1+d*t+e*p); salinity (psu) =PSS-78(temperature, conductivity, hydrostatic pressure)';
+               o_preCalibCoef = sprintf('WBOTC=%s; CTCOR=%s, CPCOR=%s, G=%s, H=%s, I=%s, J=%s', ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_WBOTC, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_CTCOR, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_CPCOR, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_G, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_H, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_I, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_J);
 
-      if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium) || ...
-            ismember(a_decoderId, g_decArgo_decoderIdListNkeCts5Usea))
-
-         % Apex APF11 Iridium
-         % Provor CTS5-USEA
-         if (isfield(a_metaData, 'SBE_CNDC_COEF_WBOTC'))
-            o_preCalibEq = 'f=instrument_output (Hz)*sqrt(1.0+WBOTC*t)/1000.0; t=temperature (degC); p=pressure (decibars); d=CTcor; e=CPcor; conductivity (S/m)=(g+h*f^2+i*f^3+j*f^4)/(1+d*t+e*p)';
-            if (isfield(a_metaData, 'SBE_CNDC_COEF_WBOTC') && ...
-                  isfield(a_metaData, 'SBE_CNDC_COEF_CTCOR') && ...
-                  isfield(a_metaData, 'SBE_CNDC_COEF_CPCOR') && ...
-                  isfield(a_metaData, 'SBE_CNDC_COEF_G') && ...
-                  isfield(a_metaData, 'SBE_CNDC_COEF_H') && ...
-                  isfield(a_metaData, 'SBE_CNDC_COEF_I') && ...
-                  isfield(a_metaData, 'SBE_CNDC_COEF_J'))
-               o_preCalibCoef = sprintf('%s; %s; %s; %s, %s, %s, %s', ...
-                  a_metaData.SBE_CNDC_COEF_WBOTC, ...
-                  a_metaData.SBE_CNDC_COEF_CTCOR, ...
-                  a_metaData.SBE_CNDC_COEF_CPCOR, ...
-                  a_metaData.SBE_CNDC_COEF_G, ...
-                  a_metaData.SBE_CNDC_COEF_H, ...
-                  a_metaData.SBE_CNDC_COEF_I, ...
-                  a_metaData.SBE_CNDC_COEF_J);
-            end
-            if (isfield(a_metaData, 'PARAMETER'))
-               paramNum = find(strcmp(struct2cell(a_metaData.PARAMETER), o_param));
-               fieldName = ['PREDEPLOYMENT_CALIB_COMMENT_' num2str(paramNum)];
-               if (isfield(a_metaData, 'PREDEPLOYMENT_CALIB_COMMENT') && ...
-                     isfield(a_metaData.PREDEPLOYMENT_CALIB_COMMENT, fieldName))
-                  o_preCalibComment = a_metaData.PREDEPLOYMENT_CALIB_COMMENT.(fieldName);
+               if (~isempty(a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_CALIB_DATE))
+                  o_preCalibComment = sprintf('PREDEPLOYMENT_CALIB_DATE = %s', ...
+                     a_metaData.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_CALIB_DATE);
                end
+            else
+               backCompFlag = 1;
             end
-            if (isempty(o_preCalibCoef))
-               fprintf('ERROR: Float #%d: inconsistent CTD_CNDC calibration information\n', ...
-                  g_decArgo_floatNum);
+
+         case 'RBR'
+            o_paramAccuracy = '0.003';
+            o_paramResolution = '0.001';
+
+            if (isfield(a_metaData.CALIBRATION_COEFFICIENT, 'CTD'))
+               o_preCalibEq = 'Cmeas=C0+C1*C2*VR; Ccorr=(Cmeas-X0*(Tcond-X5))/(1+ X1*(Tcond-X5)+X2*(Pcorr-X6)+X3*(Pcorr-X6)^2+X4*(Pcorr-X6)^3); salinity=PSS-78(temperature, Ccorr, hydrostatic pressure)';
+               o_preCalibCoef = sprintf('C0=%s, C1=%s, C2=%s; X0=%s, X1=%s, X2=%s, X3=%s, X4=%s, X5=%s, X6=%s', ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_C0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_C1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_C2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_X0, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_X1, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_X2, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_X3, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_X4, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_X5, ...
+                  a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_RBR_CNDC_COEF_X6);
+
+               if (~isempty(a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_CALIB_DATE))
+                  o_preCalibComment = sprintf('PREDEPLOYMENT_CALIB_DATE = %s', ...
+                     a_metaData.CALIBRATION_COEFFICIENT.CTD.RBR_PSAL_CALIB_DATE);
+               end
+            else
+               backCompFlag = 1;
+            end
+      end
+
+      % to ensure backward compatibility
+      if (backCompFlag)
+
+         if ~(ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumRbr) && (a_decoderId ~= 228)) % in decId 228 RBR data are in (PRES3, TEMP3, PSAL3, TEMP_CNDC) profile
+            if (isfield(a_metaData, 'PSAL_PREDEPLOYMENT_CALIB_EQUATION') && ~isempty(a_metaData.PSAL_PREDEPLOYMENT_CALIB_EQUATION))
+               o_preCalibEq = a_metaData.PSAL_PREDEPLOYMENT_CALIB_EQUATION;
+            end
+            if (isfield(a_metaData, 'PSAL_PREDEPLOYMENT_CALIB_COEFFICIENT') && ~isempty(a_metaData.PSAL_PREDEPLOYMENT_CALIB_COEFFICIENT))
+               o_preCalibCoef = a_metaData.PSAL_PREDEPLOYMENT_CALIB_COEFFICIENT;
+            end
+            if (isfield(a_metaData, 'PSAL_PREDEPLOYMENT_CALIB_COMMENT') && ~isempty(a_metaData.PSAL_PREDEPLOYMENT_CALIB_COMMENT))
+               o_preCalibComment = a_metaData.PSAL_PREDEPLOYMENT_CALIB_COMMENT;
+            end
+         end
+
+         if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium) || ...
+               ismember(a_decoderId, g_decArgo_decoderIdListNkeCts5Usea))
+
+            % Apex APF11 Iridium
+            % Provor CTS5-USEA
+            if (isfield(a_metaData, 'SBE_CNDC_COEF_WBOTC'))
+               o_preCalibEq = 'f=instrument_output (Hz)*sqrt(1.0+WBOTC*t)/1000.0; t=temperature (degC); p=pressure (decibars); d=CTcor; e=CPcor; conductivity (S/m)=(g+h*f^2+i*f^3+j*f^4)/(1+d*t+e*p)';
+               if (isfield(a_metaData, 'SBE_CNDC_COEF_WBOTC') && ...
+                     isfield(a_metaData, 'SBE_CNDC_COEF_CTCOR') && ...
+                     isfield(a_metaData, 'SBE_CNDC_COEF_CPCOR') && ...
+                     isfield(a_metaData, 'SBE_CNDC_COEF_G') && ...
+                     isfield(a_metaData, 'SBE_CNDC_COEF_H') && ...
+                     isfield(a_metaData, 'SBE_CNDC_COEF_I') && ...
+                     isfield(a_metaData, 'SBE_CNDC_COEF_J'))
+                  o_preCalibCoef = sprintf('%s; %s; %s; %s, %s, %s, %s', ...
+                     a_metaData.SBE_CNDC_COEF_WBOTC, ...
+                     a_metaData.SBE_CNDC_COEF_CTCOR, ...
+                     a_metaData.SBE_CNDC_COEF_CPCOR, ...
+                     a_metaData.SBE_CNDC_COEF_G, ...
+                     a_metaData.SBE_CNDC_COEF_H, ...
+                     a_metaData.SBE_CNDC_COEF_I, ...
+                     a_metaData.SBE_CNDC_COEF_J);
+               end
+               if (isfield(a_metaData, 'PARAMETER'))
+                  paramNum = find(strcmp(struct2cell(a_metaData.PARAMETER), o_param));
+                  fieldName = ['PREDEPLOYMENT_CALIB_COMMENT_' num2str(paramNum)];
+                  if (isfield(a_metaData, 'PREDEPLOYMENT_CALIB_COMMENT') && ...
+                        isfield(a_metaData.PREDEPLOYMENT_CALIB_COMMENT, fieldName))
+                     o_preCalibComment = a_metaData.PREDEPLOYMENT_CALIB_COMMENT.(fieldName);
+                  end
+               end
+               if (isempty(o_preCalibCoef))
+                  fprintf('ERROR: Float #%d: inconsistent CTD_CNDC calibration information\n', ...
+                     g_decArgo_floatNum);
+               end
             end
          end
       end
@@ -935,6 +1189,18 @@ switch (a_paramName)
          end
       end
 
+   case {'PSAL_NoDynamicCorrection'} % from RBR
+      o_param = 'PSAL_NoDynamicCorrection';
+      o_paramSensor = 'AUX_CTD_CNDC';
+      o_paramUnits = 'psu';
+      o_paramAccuracy = '0.003';
+      o_paramResolution = '0.001';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {'NB_SAMPLE_CTD'}
       o_param = 'NB_SAMPLE_CTD';
       o_paramSensor = 'CTD_PRES';
@@ -1045,7 +1311,7 @@ switch (a_decoderId)
 
    case {201, 202, 203, 206, 207, 208, 213, 214, 215, 216, 217, 218, 221, 223, 225, 232, ...
          106, 107, 109, 110, 111, 112, 113, 114, 115, 116, ...
-         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, ...
+         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, ...
          301}
       if (ismember(a_decoderId, [213, 214, 215, 216, 217, 218, 221, 223, 225, 232, ...
             121, 122, 123, 124, 125, 126, 127, 134, 136]))
@@ -1127,7 +1393,7 @@ switch (a_decoderId)
          {'DOXY_2'} ...
          ];
 
-   case {401, 402, 403}
+   case {401, 402, 403, 404}
       if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('OPTODE', g_decArgo_sensorMountedOnFloat))
          paramList = [ ...
             {'TEMP_DOXY'} ...
@@ -2151,13 +2417,13 @@ switch (a_decoderId)
       end
 
    case {107, 109, 110, 111, 113, 114, 115, 116, ...
-         121, 122, 124, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, ...
+         121, 122, 124, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, ...
          201, 203, 206, 213, 214, 215, 216, 217, 218, 221, 223, 225, ...
-         401, 402, 403, ...
+         401, 402, 403, 404, ...
          1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132, 1322, 1323}
 
-      if (~ismember(a_decoderId, [401, 402, 403]) || ...
-            (ismember(a_decoderId, [401, 402, 403]) && ...
+      if (~ismember(a_decoderId, [401, 402, 403, 404]) || ...
+            (ismember(a_decoderId, [401, 402, 403, 404]) && ...
             ~isempty(g_decArgo_sensorMountedOnFloat) && ismember('OPTODE', g_decArgo_sensorMountedOnFloat)))
 
          % CASE_202_205_304
@@ -3747,7 +4013,7 @@ global g_decArgo_sensorMountedOnFloat;
 paramList = [];
 switch (a_decoderId)
    case {105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, ...
-         121, 122, 123, 124, 125, 126, 127, 128, 129, 132, 135, 136, 137, 141}
+         121, 122, 123, 124, 125, 126, 127, 128, 129, 132, 135, 136, 137, 141, 142, 143}
       if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('OCR', g_decArgo_sensorMountedOnFloat))
          paramList = [ ...
             {'RAW_DOWNWELLING_IRRADIANCE380'} ...
@@ -3787,7 +4053,7 @@ switch (a_decoderId)
             {'DOWNWELLING_PAR_2'} ...
             ];
       end
-   case {133, 138, 139, 140}
+   case {133, 138, 139, 140, 144}
       if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('OCR', g_decArgo_sensorMountedOnFloat))
          paramList = [ ...
             {'RAW_DOWNWELLING_IRRADIANCE380'} ...
@@ -3961,7 +4227,8 @@ global g_decArgo_calibInfo;
 
 switch (a_decoderId)
    case {105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, ...
-         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, ...
+         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, ...
+         135, 136, 137, 138, 139, 140, 141, 142, 143, 144, ...
          1322, 1323, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132}
       switch (a_paramName)
 
@@ -4483,7 +4750,7 @@ global g_decArgo_sensorMountedOnFloat;
 paramList = [];
 switch (a_decoderId)
    case {105, 106, 107, 110, 111, 112, 113, 114, 116, ...
-         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, ...
+         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, ...
          1322, 1323, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132}
       if (~isempty(g_decArgo_sensorMountedOnFloat) && any(ismember(g_decArgo_sensorMountedOnFloat, [{'ECO2'} {'ECO3'}])))
          paramList = [ ...
@@ -4597,7 +4864,7 @@ if ~(~isempty(g_decArgo_sensorMountedOnFloat) && ismember('TRIDENTE', g_decArgo_
 
    switch (a_decoderId)
       case {105, 106, 107, 110, 111, 112, 113, 114, 116, ...
-            121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, ...
+            121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, ...
             1322, 1323, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132}
          switch (a_paramName)
 
@@ -5086,7 +5353,7 @@ global g_decArgo_sensorMountedOnFloat;
 paramList = [];
 switch (a_decoderId)
    case {105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, ...
-         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 133, 134, 135, 136, 138, 139, 141, ...
+         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 133, 134, 135, 136, 138, 139, 141, 143, 144, ...
          301, 302, 303, ...
          1322, 1323, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132}
       if (~isempty(g_decArgo_sensorMountedOnFloat) && any(ismember(g_decArgo_sensorMountedOnFloat, [{'ECO2'} {'ECO3'} {'ECO_FLNTU'}])))
@@ -5113,7 +5380,7 @@ switch (a_decoderId)
             {'CHLA_2'} ...
             ];
       end
-   case {131, 132, 137, 140}
+   case {131, 132, 137, 140, 142}
       if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('ECO3', g_decArgo_sensorMountedOnFloat))
          paramList = [ ...
             {'FLUORESCENCE_CHLA'} ...
@@ -5204,7 +5471,7 @@ if ~(~isempty(g_decArgo_sensorMountedOnFloat) && ismember('TRIDENTE', g_decArgo_
 
    switch (a_decoderId)
       case {105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, ...
-            121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, ...
+            121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, ...
             1322, 1323, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132}
          switch (a_paramName)
 
@@ -5806,7 +6073,7 @@ if ~(~isempty(g_decArgo_sensorMountedOnFloat) && ismember('TRIDENTE', g_decArgo_
 
    switch (a_decoderId)
       case {105, 106, 107, 110, 111, 112, 113, 114, 116, ...
-            121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 134, 135, 136, 138, 139, 141, ...
+            121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 134, 135, 136, 138, 139, 141, 142, ...
             1322, 1323, 1121, 1122, 1123, 1124, 1125, 1126, 1127, 1128, 1129, 1130, 1131, 1132}
          switch (a_paramName)
 
@@ -5944,7 +6211,7 @@ global g_decArgo_sensorMountedOnFloat;
 paramList = [];
 switch (a_decoderId)
    case {105, 106, 107, 109, 111, 112, 114, 115, ...
-         121, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 133, 135, 138, 139, 140}
+         121, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 133, 135, 138, 139, 140, 142, 143}
       if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('SUNA', g_decArgo_sensorMountedOnFloat))
          paramList = [ ...
             {'UV_INTENSITY_NITRATE'} ...
@@ -6034,10 +6301,13 @@ global g_decArgo_nitrate_d;
 global g_decArgo_nitrate_e;
 global g_decArgo_nitrate_opticalWavelengthOffset;
 
+% the float where NITRATE&BISULFIDE are processed together
+global g_decArgo_decoderIdListNitrateBisulfide;
+
 
 switch (a_decoderId)
    case {105, 106, 107, 109, 110, 111, 112, 113, 114, 115, 116, ...
-         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+         121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143}
       switch (a_paramName)
 
          case {'UV_INTENSITY_NITRATE'}
@@ -6072,7 +6342,7 @@ switch (a_decoderId)
 
          case {'NITRATE'}
 
-            if (~ismember(a_decoderId, [110, 113, 116, 127, 134, 136]))
+            if (~ismember(a_decoderId, g_decArgo_decoderIdListNitrateBisulfide))
 
                % get calibration information
                if (isempty(g_decArgo_calibInfo))
@@ -6150,66 +6420,45 @@ switch (a_decoderId)
                   eNitrateStr = [];
                   % for id = floatPixelBegin:floatPixelEnd % with floatPixelBegin:floatPixelEnd PREDEPLOYMENT_CALIB_COEFFICIENT exceeds 4096 characters
                   for id = pixelBegin:pixelEnd
-                     if (tabUvIntensityRefNitrate(id) == 0)
-                        uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr sprintf('%d,', tabUvIntensityRefNitrate(id))];
-                     else
-                        val = sprintf('%.3f', tabUvIntensityRefNitrate(id));
-                        val2 = fliplr(val);
-                        idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                        val2(1:idN-1) = [];
-                        uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr ',' fliplr(val2)];
+                     val = sprintf('%.3f', tabUvIntensityRefNitrate(id));
+                     idP = find(val == '.', 1);
+                     if (all(val(idP+1:end) == '0'))
+                        val(idP:end) = [];
                      end
+                     uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr ',' val];
 
-                     if (tabOpticalWavelengthUv(id) == 0)
-                        opticalWavelengthUvStr = [opticalWavelengthUvStr sprintf('%d,', tabOpticalWavelengthUv(id))];
-                     else
-                        val = sprintf('%.2f', tabOpticalWavelengthUv(id));
-                        val2 = fliplr(val);
-                        idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                        val2(1:idN-1) = [];
-                        opticalWavelengthUvStr = [opticalWavelengthUvStr ',' fliplr(val2)];
+                     val = sprintf('%.2f', tabOpticalWavelengthUv(id));
+                     idP = find(val == '.', 1);
+                     if (all(val(idP+1:end) == '0'))
+                        val(idP:end) = [];
                      end
+                     opticalWavelengthUvStr = [opticalWavelengthUvStr ',' val];
 
-                     if (tabESwaNitrate(id) == 0)
-                        eSwaNitrateStr = [eSwaNitrateStr sprintf('%d,', tabESwaNitrate(id))];
-                     else
-                        val = sprintf('%.8f', tabESwaNitrate(id));
-                        val2 = fliplr(val);
-                        idN = find(val2 ~= '0', 1, 'first');
-                        if (val2(idN) == '.')
-                           idN = idN + 1;
-                        end
-                        val2(1:idN-1) = [];
-                        val3 = fliplr(val2);
-                        idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                        if (any(val3(1:idN) == '.'))
-                           nd = length(val3(idN:end));
-                           format = ['%.' num2str(nd-1) 'e'];
-                           val4 = sprintf(format, str2double(val3));
-                        else
-                           val4 = val3;
-                        end
-                        eSwaNitrateStr = [eSwaNitrateStr ',' val4];
+                     val = sprintf('%.8f', tabESwaNitrate(id));
+                     idP = find(val == '.', 1);
+                     if (all(val(idP+1:end) == '0'))
+                        val(idP:end) = [];
                      end
+                     idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+                     if (any(val(1:idN) == '.'))
+                        nd = length(val(idN:end));
+                        format = ['%.' num2str(nd-1) 'e'];
+                        val = sprintf(format, str2double(val));
+                     end
+                     eSwaNitrateStr = [eSwaNitrateStr ',' val];
 
-                     if (tabENitrate(id) == 0)
-                        eNitrateStr = [eNitrateStr sprintf('%d,', tabENitrate(id))];
-                     else
-                        val = sprintf('%.8f', tabENitrate(id));
-                        val2 = fliplr(val);
-                        idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                        val2(1:idN-1) = [];
-                        val3 = fliplr(val2);
-                        idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                        if (any(val3(1:idN) == '.'))
-                           nd = length(val3(idN:end));
-                           format = ['%.' num2str(nd-1) 'e'];
-                           val4 = sprintf(format, str2double(val3));
-                        else
-                           val4 = val3;
-                        end
-                        eNitrateStr = [eNitrateStr ',' val4];
+                     val = sprintf('%.8f', tabENitrate(id));
+                     idP = find(val == '.', 1);
+                     if (all(val(idP+1:end) == '0'))
+                        val(idP:end) = [];
                      end
+                     idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+                     if (any(val(1:idN) == '.'))
+                        nd = length(val(idN:end));
+                        format = ['%.' num2str(nd-1) 'e'];
+                        val = sprintf(format, str2double(val));
+                     end
+                     eNitrateStr = [eNitrateStr ',' val];
                   end
                   o_preCalibCoef = [ ...
                      sprintf('PIXEL_START=%d, PIXEL_END=%d, PIXEL_FIT_START=%d, PIXEL_FIT_END=%d; ', ...
@@ -6225,6 +6474,7 @@ switch (a_decoderId)
                end
 
                o_preCalibComment = 'Nitrate concentration in umol/kg; see Processing Bio-Argo nitrate concentration at the DAC Level, Version 1.1, March 3rd 2018';
+            
             else
 
                % get calibration information
@@ -6287,85 +6537,58 @@ switch (a_decoderId)
                eBisulfideStr = [];
 
                for id = pixelBegin:pixelEnd
-                  if (tabUvIntensityRefNitrate(id) == 0)
-                     uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr sprintf('%d,', tabUvIntensityRefNitrate(id))];
-                  else
-                     val = sprintf('%.3f', tabUvIntensityRefNitrate(id));
-                     val2 = fliplr(val);
-                     idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                     val2(1:idN-1) = [];
-                     uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr ',' fliplr(val2)];
+                  val = sprintf('%.3f', tabUvIntensityRefNitrate(id));
+                  idP = find(val == '.', 1);
+                  if (all(val(idP+1:end) == '0'))
+                     val(idP:end) = [];
                   end
+                  uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr ',' val];
 
-                  if (tabOpticalWavelengthUv(id) == 0)
-                     opticalWavelengthUvStr = [opticalWavelengthUvStr sprintf('%d,', tabOpticalWavelengthUv(id))];
-                  else
-                     val = sprintf('%.2f', tabOpticalWavelengthUv(id));
-                     val2 = fliplr(val);
-                     idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                     val2(1:idN-1) = [];
-                     opticalWavelengthUvStr = [opticalWavelengthUvStr ',' fliplr(val2)];
+                  val = sprintf('%.2f', tabOpticalWavelengthUv(id));
+                  idP = find(val == '.', 1);
+                  if (all(val(idP+1:end) == '0'))
+                     val(idP:end) = [];
                   end
+                  opticalWavelengthUvStr = [opticalWavelengthUvStr ',' val];
 
-                  if (tabESwaNitrate(id) == 0)
-                     eSwaNitrateStr = [eSwaNitrateStr sprintf('%d,', tabESwaNitrate(id))];
-                  else
-                     val = sprintf('%.8f', tabESwaNitrate(id));
-                     val2 = fliplr(val);
-                     idN = find(val2 ~= '0', 1, 'first');
-                     if (val2(idN) == '.')
-                        idN = idN + 1;
-                     end
-                     val2(1:idN-1) = [];
-                     val3 = fliplr(val2);
-                     idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                     if (any(val3(1:idN) == '.'))
-                        nd = length(val3(idN:end));
-                        format = ['%.' num2str(nd-1) 'e'];
-                        val4 = sprintf(format, str2double(val3));
-                     else
-                        val4 = val3;
-                     end
-                     eSwaNitrateStr = [eSwaNitrateStr ',' val4];
+                  val = sprintf('%.8f', tabESwaNitrate(id));
+                  idP = find(val == '.', 1);
+                  if (all(val(idP+1:end) == '0'))
+                     val(idP:end) = [];
                   end
+                  idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+                  if (any(val(1:idN) == '.'))
+                     nd = length(val(idN:end));
+                     format = ['%.' num2str(nd-1) 'e'];
+                     val = sprintf(format, str2double(val));
+                  end
+                  eSwaNitrateStr = [eSwaNitrateStr ',' val];
 
-                  if (tabENitrate(id) == 0)
-                     eNitrateStr = [eNitrateStr sprintf('%d,', tabENitrate(id))];
-                  else
-                     val = sprintf('%.8f', tabENitrate(id));
-                     val2 = fliplr(val);
-                     idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                     val2(1:idN-1) = [];
-                     val3 = fliplr(val2);
-                     idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                     if (any(val3(1:idN) == '.'))
-                        nd = length(val3(idN:end));
-                        format = ['%.' num2str(nd-1) 'e'];
-                        val4 = sprintf(format, str2double(val3));
-                     else
-                        val4 = val3;
-                     end
-                     eNitrateStr = [eNitrateStr ',' val4];
+                  val = sprintf('%.8f', tabENitrate(id));
+                  idP = find(val == '.', 1);
+                  if (all(val(idP+1:end) == '0'))
+                     val(idP:end) = [];
                   end
+                  idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+                  if (any(val(1:idN) == '.'))
+                     nd = length(val(idN:end));
+                     format = ['%.' num2str(nd-1) 'e'];
+                     val = sprintf(format, str2double(val));
+                  end
+                  eNitrateStr = [eNitrateStr ',' val];
 
-                  if (tabEBisulfide(id) == 0)
-                     eBisulfideStr = [eBisulfideStr sprintf('%d,', tabEBisulfide(id))];
-                  else
-                     val = sprintf('%.8f', tabEBisulfide(id));
-                     val2 = fliplr(val);
-                     idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                     val2(1:idN-1) = [];
-                     val3 = fliplr(val2);
-                     idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                     if (any(val3(1:idN) == '.'))
-                        nd = length(val3(idN:end));
-                        format = ['%.' num2str(nd-1) 'e'];
-                        val4 = sprintf(format, str2double(val3));
-                     else
-                        val4 = val3;
-                     end
-                     eBisulfideStr = [eBisulfideStr ',' val4];
+                  val = sprintf('%.8f', tabEBisulfide(id));
+                  idP = find(val == '.', 1);
+                  if (all(val(idP+1:end) == '0'))
+                     val(idP:end) = [];
                   end
+                  idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+                  if (any(val(1:idN) == '.'))
+                     nd = length(val(idN:end));
+                     format = ['%.' num2str(nd-1) 'e'];
+                     val = sprintf(format, str2double(val));
+                  end
+                  eBisulfideStr = [eBisulfideStr ',' val];
                end
 
                o_preCalibCoef = [ ...
@@ -6378,7 +6601,6 @@ switch (a_decoderId)
                   sprintf('TEMP_CAL_NITRATE=%g; ', tempCalNitrate) ...
                   'E_SWA_NITRATE(PIXEL_FIT_START:PIXEL_FIT_END)=[' eSwaNitrateStr(2:end) ']; ' ...
                   'E_NITRATE(PIXEL_FIT_START:PIXEL_FIT_END)=[' eNitrateStr(2:end) ']' ...
-                  'E_BISULFIDE(PIXEL_FIT_START:PIXEL_FIT_END)=[' eBisulfideStr(2:end) ']' ...
                   ];
 
                o_preCalibComment = 'Nitrate concentration in umol/kg; see Processing Bio-Argo nitrate concentration at the DAC Level, Version 1.1, March 3rd 2018';
@@ -6447,85 +6669,58 @@ switch (a_decoderId)
             eBisulfideStr = [];
 
             for id = pixelBegin:pixelEnd
-               if (tabUvIntensityRefNitrate(id) == 0)
-                  uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr sprintf('%d,', tabUvIntensityRefNitrate(id))];
-               else
-                  val = sprintf('%.3f', tabUvIntensityRefNitrate(id));
-                  val2 = fliplr(val);
-                  idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                  val2(1:idN-1) = [];
-                  uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr ',' fliplr(val2)];
+               val = sprintf('%.3f', tabUvIntensityRefNitrate(id));
+               idP = find(val == '.', 1);
+               if (all(val(idP+1:end) == '0'))
+                  val(idP:end) = [];
                end
+               uvIntensityRefNitrateStr = [uvIntensityRefNitrateStr ',' val];
 
-               if (tabOpticalWavelengthUv(id) == 0)
-                  opticalWavelengthUvStr = [opticalWavelengthUvStr sprintf('%d,', tabOpticalWavelengthUv(id))];
-               else
-                  val = sprintf('%.2f', tabOpticalWavelengthUv(id));
-                  val2 = fliplr(val);
-                  idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                  val2(1:idN-1) = [];
-                  opticalWavelengthUvStr = [opticalWavelengthUvStr ',' fliplr(val2)];
+               val = sprintf('%.2f', tabOpticalWavelengthUv(id));
+               idP = find(val == '.', 1);
+               if (all(val(idP+1:end) == '0'))
+                  val(idP:end) = [];
                end
+               opticalWavelengthUvStr = [opticalWavelengthUvStr ',' val];
 
-               if (tabESwaNitrate(id) == 0)
-                  eSwaNitrateStr = [eSwaNitrateStr sprintf('%d,', tabESwaNitrate(id))];
-               else
-                  val = sprintf('%.8f', tabESwaNitrate(id));
-                  val2 = fliplr(val);
-                  idN = find(val2 ~= '0', 1, 'first');
-                  if (val2(idN) == '.')
-                     idN = idN + 1;
-                  end
-                  val2(1:idN-1) = [];
-                  val3 = fliplr(val2);
-                  idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                  if (any(val3(1:idN) == '.'))
-                     nd = length(val3(idN:end));
-                     format = ['%.' num2str(nd-1) 'e'];
-                     val4 = sprintf(format, str2double(val3));
-                  else
-                     val4 = val3;
-                  end
-                  eSwaNitrateStr = [eSwaNitrateStr ',' val4];
+               val = sprintf('%.8f', tabESwaNitrate(id));
+               idP = find(val == '.', 1);
+               if (all(val(idP+1:end) == '0'))
+                  val(idP:end) = [];
                end
+               idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+               if (any(val(1:idN) == '.'))
+                  nd = length(val(idN:end));
+                  format = ['%.' num2str(nd-1) 'e'];
+                  val = sprintf(format, str2double(val));
+               end
+               eSwaNitrateStr = [eSwaNitrateStr ',' val];
 
-               if (tabENitrate(id) == 0)
-                  eNitrateStr = [eNitrateStr sprintf('%d,', tabENitrate(id))];
-               else
-                  val = sprintf('%.8f', tabENitrate(id));
-                  val2 = fliplr(val);
-                  idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                  val2(1:idN-1) = [];
-                  val3 = fliplr(val2);
-                  idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                  if (any(val3(1:idN) == '.'))
-                     nd = length(val3(idN:end));
-                     format = ['%.' num2str(nd-1) 'e'];
-                     val4 = sprintf(format, str2double(val3));
-                  else
-                     val4 = val3;
-                  end
-                  eNitrateStr = [eNitrateStr ',' val4];
+               val = sprintf('%.8f', tabENitrate(id));
+               idP = find(val == '.', 1);
+               if (all(val(idP+1:end) == '0'))
+                  val(idP:end) = [];
                end
+               idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+               if (any(val(1:idN) == '.'))
+                  nd = length(val(idN:end));
+                  format = ['%.' num2str(nd-1) 'e'];
+                  val = sprintf(format, str2double(val));
+               end
+               eNitrateStr = [eNitrateStr ',' val];
 
-               if (tabEBisulfide(id) == 0)
-                  eBisulfideStr = [eBisulfideStr sprintf('%d,', tabEBisulfide(id))];
-               else
-                  val = sprintf('%.8f', tabEBisulfide(id));
-                  val2 = fliplr(val);
-                  idN = find((val2 ~= '0') & (val2 ~= '.'), 1, 'first');
-                  val2(1:idN-1) = [];
-                  val3 = fliplr(val2);
-                  idN = find((val3 ~= '0') & (val3 ~= '.') & (val3 ~= '-'), 1, 'first');
-                  if (any(val3(1:idN) == '.'))
-                     nd = length(val3(idN:end));
-                     format = ['%.' num2str(nd-1) 'e'];
-                     val4 = sprintf(format, str2double(val3));
-                  else
-                     val4 = val3;
-                  end
-                  eBisulfideStr = [eBisulfideStr ',' val4];
+               val = sprintf('%.8f', tabEBisulfide(id));
+               idP = find(val == '.', 1);
+               if (all(val(idP+1:end) == '0'))
+                  val(idP:end) = [];
                end
+               idN = find((val ~= '0') & (val ~= '.') & (val ~= '-'), 1, 'first');
+               if (any(val(1:idN) == '.'))
+                  nd = length(val(idN:end));
+                  format = ['%.' num2str(nd-1) 'e'];
+                  val = sprintf(format, str2double(val));
+               end
+               eBisulfideStr = [eBisulfideStr ',' val];
             end
 
             o_preCalibCoef = [ ...
@@ -6536,8 +6731,6 @@ switch (a_decoderId)
                g_decArgo_nitrate_a, g_decArgo_nitrate_b, g_decArgo_nitrate_c, g_decArgo_nitrate_d, g_decArgo_nitrate_e, g_decArgo_nitrate_opticalWavelengthOffset) ...
                'OPTICAL_WAVELENGTH_UV(PIXEL_FIT_START:PIXEL_FIT_END)=[' opticalWavelengthUvStr(2:end) ']; ' ...
                sprintf('TEMP_CAL_NITRATE=%g; ', tempCalNitrate) ...
-               'E_SWA_NITRATE(PIXEL_FIT_START:PIXEL_FIT_END)=[' eSwaNitrateStr(2:end) ']; ' ...
-               'E_NITRATE(PIXEL_FIT_START:PIXEL_FIT_END)=[' eNitrateStr(2:end) ']' ...
                'E_BISULFIDE(PIXEL_FIT_START:PIXEL_FIT_END)=[' eBisulfideStr(2:end) ']' ...
                ];
 
@@ -6701,7 +6894,7 @@ global g_decArgo_calibInfo;
 
 
 switch (a_decoderId)
-   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143}
       switch (a_paramName)
 
          case {'VRS_PH'}
@@ -7787,7 +7980,7 @@ if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('UVP', g_decArgo_sensor
    switch (uvpFirmVersion)
       case '2022.01'
          switch (a_decoderId)
-            case {129, 130, 131, 132, 133, 135, 137, 138, 139, 140, 141}
+            case {129, 130, 131, 132, 133, 135, 137, 138, 139, 140, 141, 142}
                paramList = [ ...
                   {'NB_IMAGE_PARTICLES'} ... % LPM_V2
                   {'TEMP_PARTICLES'} ... % LPM_V2
@@ -8139,6 +8332,544 @@ switch (a_paramName)
       o_preCalibCoef = sprintf('UvpPixelSize=%g', pixelSize);
       o_preCalibComment = '';
 
+end
+
+return
+
+% ------------------------------------------------------------------------------
+% Update parameter list for RAMSES_ACC associated parameters.
+%
+% SYNTAX :
+%  [o_metaData] = update_parameter_list_ramses_acc(a_metaData, a_decoderId)
+%
+% INPUT PARAMETERS :
+%   a_metaData  : input meta-data to be updated
+%   a_decoderId : float decoder Id
+%
+% OUTPUT PARAMETERS :
+%   o_metaData : output updated meta-data
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   03/20/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_metaData] = update_parameter_list_ramses_acc(a_metaData, a_decoderId)
+
+% parameter added "on the fly" to meta-data file
+global g_decArgo_addParamListRamsesAcc;
+
+% sensor list
+global g_decArgo_sensorMountedOnFloat;
+
+% lists of managed decoders
+global g_decArgo_decoderIdListNke;
+global g_decArgo_decoderIdListApex;
+
+
+paramList = [];
+if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('RAMSES', g_decArgo_sensorMountedOnFloat))
+   if (ismember(a_decoderId, g_decArgo_decoderIdListNke))
+      paramList = [ ...
+         {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'} ...
+         {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'} ...
+         {'RADIOMETER_DOWN_IRR_BEFORE_PRES'} ...
+         {'RADIOMETER_DOWN_IRR_AFTER_PRES'} ...
+         {'RADIOMETER_DOWN_IRR_BEFORE_INCLINATION'} ...
+         {'RADIOMETER_DOWN_IRR_AFTER_INCLINATION'} ...
+         {'RADIOMETER_DOWN_IRR_DARK_AVERAGE'} ...
+         {'DOWN_IRRADIANCE_SPECTRUM'} ...
+         ];
+   elseif (ismember(a_decoderId, g_decArgo_decoderIdListApex))
+      paramList = [ ...
+         {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'} ...
+         {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'} ...
+         {'RADIOMETER_DOWN_IRR_BEFORE_PRES'} ...
+         {'RADIOMETER_DOWN_IRR_BEFORE_INCLINATION'} ...
+         {'RADIOMETER_DOWN_IRR_AFTER_INCLINATION'} ...
+         {'RADIOMETER_DOWN_IRR_TEMP'} ...
+         {'DOWN_IRRADIANCE_SPECTRUM'} ...
+         ];
+   end
+end
+
+if (~isempty(g_decArgo_addParamListRamsesAcc))
+   paramList = [paramList g_decArgo_addParamListRamsesAcc];
+end
+
+% add parameter associated fields
+o_metaData = generate_parameter_fields(a_metaData, paramList);
+
+return
+
+% ------------------------------------------------------------------------------
+% Update meta-data for RAMSES_ACC associated parameters.
+%
+% SYNTAX :
+%  [o_param, o_paramSensor, o_paramUnits, o_paramAccuracy, o_paramResolution, ...
+%    o_preCalibEq, o_preCalibCoef, o_preCalibComment] = get_meta_data_ramses_acc(a_paramName, a_decoderId)
+%
+% INPUT PARAMETERS :
+%   a_paramName : input parameter to be updated
+%   a_decoderId : float decoder Id
+%
+% OUTPUT PARAMETERS :
+%   o_param           : output updated PARAMETER information
+%   o_paramSensor     : output updated PARAMETER_SENSOR information
+%   o_paramUnits      : output updated PARAMETER_UNITS information
+%   o_paramAccuracy   : output updated PARAMETER_ACCURACY information
+%   o_paramResolution : output updated PARAMETER_RESOLUTION information
+%   o_preCalibEq      : output updated PREDEPLOYMENT_CALIB_EQUATION information
+%   o_preCalibCoef    : output updated PREDEPLOYMENT_CALIB_COEFFICIENT information
+%   o_preCalibComment : output updated PARAMETER_ACCURACY information
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   03/20/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_param, o_paramSensor, o_paramUnits, o_paramAccuracy, o_paramResolution, ...
+   o_preCalibEq, o_preCalibCoef, o_preCalibComment] = get_meta_data_ramses_acc(a_paramName, a_decoderId)
+
+% output parameters initialization
+o_param = '';
+o_paramSensor = '';
+o_paramUnits = '';
+o_paramAccuracy = '';
+o_paramResolution = '';
+o_preCalibEq = '';
+o_preCalibCoef = '';
+o_preCalibComment = '';
+
+% current float WMO number
+global g_decArgo_floatNum;
+
+% arrays to store calibration information
+global g_decArgo_calibInfo;
+
+% lists of managed decoders
+global g_decArgo_decoderIdListNke;
+global g_decArgo_decoderIdListApex;
+
+
+switch (a_paramName)
+
+   case {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'}
+      o_param = 'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'count';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_BEFORE_PRES'}
+      o_param = 'RADIOMETER_DOWN_IRR_BEFORE_PRES';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'decibar';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_AFTER_PRES'}
+      o_param = 'RADIOMETER_DOWN_IRR_AFTER_PRES';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'decibar';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_BEFORE_INCLINATION'}
+      o_param = 'RADIOMETER_DOWN_IRR_BEFORE_INCLINATION';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'degree';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_AFTER_INCLINATION'}
+      o_param = 'RADIOMETER_DOWN_IRR_AFTER_INCLINATION';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'degree';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'}
+      o_param = 'RADIOMETER_DOWN_IRR_INTEGRATION_TIME';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'msec';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_DARK_AVERAGE'}
+      o_param = 'RADIOMETER_DOWN_IRR_DARK_AVERAGE';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'count';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_TIME_OFFSET'}
+      o_param = 'RADIOMETER_DOWN_IRR_TIME_OFFSET';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'days';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'RADIOMETER_DOWN_IRR_TEMP'}
+      o_param = 'RADIOMETER_DOWN_IRR_TEMP';
+      o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+      o_paramUnits = 'degree_Celsius';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'DOWN_IRRADIANCE_SPECTRUM'}
+      if (ismember(a_decoderId, g_decArgo_decoderIdListNke))
+
+         % get calibration information
+         if (isempty(g_decArgo_calibInfo))
+            fprintf('ERROR: Float #%d: missing DOWN_IRRADIANCE_SPECTRUM calibration information\n', ...
+               g_decArgo_floatNum);
+            return
+         elseif (isfield(g_decArgo_calibInfo, 'RAMSES_ACC') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'CisCoef') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Wavelength') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Back1') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Back2') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Back1Dark') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Back2Dark') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'CalAq') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'RamsesAccVerticalOffset'))
+            cisCoef = g_decArgo_calibInfo.RAMSES_ACC.CisCoef;
+            wavelength = g_decArgo_calibInfo.RAMSES_ACC.Wavelength;
+            back1 = g_decArgo_calibInfo.RAMSES_ACC.Back1;
+            back2 = g_decArgo_calibInfo.RAMSES_ACC.Back2;
+            back1Dark = g_decArgo_calibInfo.RAMSES_ACC.Back1Dark;
+            back2Dark = g_decArgo_calibInfo.RAMSES_ACC.Back2Dark;
+            calAq = g_decArgo_calibInfo.RAMSES_ACC.CalAq;
+            ramsesAccVerticalOffset = g_decArgo_calibInfo.RAMSES_ACC.RamsesAccVerticalOffset;
+         else
+            fprintf('ERROR: Float #%d: inconsistent DOWN_IRRADIANCE_SPECTRUM calibration information\n', ...
+               g_decArgo_floatNum);
+            return
+         end
+
+         o_param = 'DOWN_IRRADIANCE_SPECTRUM';
+         o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+         o_paramUnits = 'W/m^2/nm';
+         o_paramAccuracy = '';
+         o_paramResolution = '';
+
+         o_preCalibEq = 'For i=1 to 255, WAVELENGTH_DOWN_IRR(i) = c0s+c1s(i+1)+c2s(i+1)^2+c3s(i+1)^3+c4s(i+1)^4; The wavelength region of interest is chosen by using the configuration parameters: imin=CONFIG_RamsesAccOutputPixelBegin_NUMBER, imax=CONFIG_RamsesAccOutputPixelEnd_NUMBER. The spectral resolution is reduced by using the configuration parameter Nbin=CONFIG_RamsesAccOutputBinningSize_NUMBER; N_VALUES= (imax - imin + 1) / Nbin; For ib=1 to N_VALUES, WAVELENGTH_DOWN_IRR(ib)=(1/Nbin)*SUM( WAVELENGTH_DOWN_IRR(i), (i=imin+(ib-1)*Nbin;i=imin+ib*Nbin-1)); For ib=1 to N_VALUES, Back1(ib)=(1/Nbin)*SUM(Back1(i), (i=imin+(ib-1)*Nbin; i=imin+ib*Nbin-1)); For ib=1 to N_VALUES, Back2(ib)=(1/Nbin)*SUM(Back2(i), (i=imin+(ib-1)*Nbin; i=imin+ib*Nbin-1)); For ib=1 to N_VALUES, CalAQ(ib)=(1/Nbin)*SUM(CalAQ(i), (i=imin+(ib-1)*Nbin; i=imin+ib*Nbin-1)); For ib=1 to N_VALUES, BACK(ib) = Back1(ib) + Back2(ib) * RADIOMETER_DOWN_IRR_INTEGRATION_TIME/8192; For ib=1 to N_VALUES, S1(ib) = RAW_DOWNWELLING_IRRADIANCE(ib)/65535 – BACK(ib); BACK_DARK is the average of BACK(idark) for all pixels with idark from configuration parameters idarkmin=CONFIG_RamsesAccDarkPixelBegin to idarkmax=CONFIG_RamsesAccDarkPixelEnd; S1_DARK_AVERAGE=RADIOMETER_DOWN_IRR_DARK_AVERAGE/65535 – BACK_DARK; For ib=1 to N_VALUES, DOWN_IRRADIANCE_SPECTRUM(ib)=0.01* [S1(ib) – S1_DARK_AVERAGE ]/CalAQ(ib) * 8192 / RADIOMETER_DOWN_IRR_INTEGRATION_TIME';
+         calAqStr = sprintf('%.8f,', calAq);
+         back1Str = sprintf('%.8f,', back1);
+         back2Str = sprintf('%.8f,', back2);
+
+         o_preCalibCoef = [ ...
+            sprintf('c0s=%g, c1s=%g, c2s=%g, c3s=%g, c4s=%g; ', ...
+            cisCoef.c0s, cisCoef.c1s , cisCoef.c2s, cisCoef.c3s, cisCoef.c4s), ...
+            'CalAQ=[', calAqStr(1:end-1), ']; ' ...
+            'Back1=[', back1Str(1:end-1), ']; ' ...
+            'Back2=[', back2Str(1:end-1), ']' ...
+            ];
+
+         o_preCalibComment = '';
+
+      elseif (ismember(a_decoderId, g_decArgo_decoderIdListApex))
+
+         % get calibration information
+         if (isempty(g_decArgo_calibInfo))
+            fprintf('ERROR: Float #%d: missing DOWN_IRRADIANCE_SPECTRUM calibration information\n', ...
+               g_decArgo_floatNum);
+            return
+         elseif (isfield(g_decArgo_calibInfo, 'RAMSES_ACC') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'CisCoef') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Wavelength') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Back1') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'Back2') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'CalAq') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'RamsesAccVerticalOffset') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'RamsesAccDarkPixelBegin') && ...
+               isfield(g_decArgo_calibInfo.RAMSES_ACC, 'RamsesAccDarkPixelEnd'))
+            cisCoef = g_decArgo_calibInfo.RAMSES_ACC.CisCoef; % unused because WAVELENGTH_DOWN_IRR is not provided anymore
+            wavelength = g_decArgo_calibInfo.RAMSES_ACC.Wavelength;
+            back1 = g_decArgo_calibInfo.RAMSES_ACC.Back1;
+            back2 = g_decArgo_calibInfo.RAMSES_ACC.Back2;
+            calAq = g_decArgo_calibInfo.RAMSES_ACC.CalAq;
+            ramsesAccVerticalOffset = g_decArgo_calibInfo.RAMSES_ACC.RamsesAccVerticalOffset;
+            ramsesAccDarkPixelBegin = g_decArgo_calibInfo.RAMSES_ACC.RamsesAccDarkPixelBegin;
+            ramsesAccDarkPixelEnd = g_decArgo_calibInfo.RAMSES_ACC.RamsesAccDarkPixelEnd;
+         else
+            fprintf('ERROR: Float #%d: inconsistent DOWN_IRRADIANCE_SPECTRUM calibration information\n', ...
+               g_decArgo_floatNum);
+            return
+         end
+
+         o_param = 'DOWN_IRRADIANCE_SPECTRUM';
+         o_paramSensor = 'AUX_RADIOMETER_DOWN_IRR';
+         o_paramUnits = 'W/m^2/nm';
+         o_paramAccuracy = '';
+         o_paramResolution = '';
+
+         o_preCalibEq = 'N_VALUES=255; For i=1 to N_VALUES, WAVELENGTH_DOWN_IRR(i) = c0s+c1s(i+1)+c2s(i+1)^2+c3s(i+1)^3+c4s(i+1)^4; For i=1 to N_VALUES, BACK(i) = Back1(i) + Back2(i) * RADIOMETER_DOWN_IRR_INTEGRATION_TIME/8192; For i=1 to N_VALUES, S1(i) = RAW_DOWNWELLING_IRRADIANCE(i)/65535 – BACK(i); S1_DARK_AVERAGE is the average of S1(idark) for all pixels with idark from configuration parameters idarkmin=CONFIG_RamsesAccDarkPixelBegin to idarkmax=CONFIG_RamsesAccDarkPixelEnd; For i=1 to N_VALUES, DOWN_IRRADIANCE_SPECTRUM(i)=0.01 * [S1(i) – S1_DARK_AVERAGE ]/CalAQ(i) * 8192 / RADIOMETER_DOWN_IRR_INTEGRATION_TIME';
+         calAqStr = sprintf('%.8f,', calAq);
+         back1Str = sprintf('%.8f,', back1);
+         back2Str = sprintf('%.8f,', back2);
+
+         o_preCalibCoef = [ ...
+            sprintf('c0s=%g, c1s=%g, c2s=%g, c3s=%g, c4s=%g; ', ...
+            cisCoef.c0s, cisCoef.c1s , cisCoef.c2s, cisCoef.c3s, cisCoef.c4s), ...
+            'CalAQ=[', calAqStr(1:end-1), ']; ' ...
+            'Back1=[', back1Str(1:end-1), ']; ' ...
+            'Back2=[', back2Str(1:end-1), ']' ...
+            ];
+
+         o_preCalibComment = '';
+
+      end
+end
+
+return
+
+% ------------------------------------------------------------------------------
+% Update parameter list for PAL associated parameters.
+%
+% SYNTAX :
+%  [o_metaData] = update_parameter_list_pal(a_metaData, a_decoderId)
+%
+% INPUT PARAMETERS :
+%   a_metaData  : input meta-data to be updated
+%   a_decoderId : float decoder Id
+%
+% OUTPUT PARAMETERS :
+%   o_metaData : output updated meta-data
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   03/20/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_metaData] = update_parameter_list_pal(a_metaData, a_decoderId)
+
+% parameter added "on the fly" to meta-data file
+global g_decArgo_addParamListPal;
+
+% sensor list
+global g_decArgo_sensorMountedOnFloat;
+
+
+paramList = [];
+if (~isempty(g_decArgo_sensorMountedOnFloat) && ismember('PAL', g_decArgo_sensorMountedOnFloat))
+   paramList = [ ...
+      {'PASSIVE_ACOUSTICS_THIRD_OCTAVE_LEVEL_SPECTRUM'} ...
+      ];
+end
+
+if (~isempty(g_decArgo_addParamListPal))
+   paramList = [paramList g_decArgo_addParamListPal];
+end
+
+% add parameter associated fields
+o_metaData = generate_parameter_fields(a_metaData, paramList);
+
+return
+
+% ------------------------------------------------------------------------------
+% Update meta-data for PAL associated parameters.
+%
+% SYNTAX :
+%  [o_param, o_paramSensor, o_paramUnits, o_paramAccuracy, o_paramResolution, ...
+%    o_preCalibEq, o_preCalibCoef, o_preCalibComment] = get_meta_data_pal(a_paramName, a_decoderId)
+%
+% INPUT PARAMETERS :
+%   a_paramName : input parameter to be updated
+%   a_decoderId : float decoder Id
+%
+% OUTPUT PARAMETERS :
+%   o_param           : output updated PARAMETER information
+%   o_paramSensor     : output updated PARAMETER_SENSOR information
+%   o_paramUnits      : output updated PARAMETER_UNITS information
+%   o_paramAccuracy   : output updated PARAMETER_ACCURACY information
+%   o_paramResolution : output updated PARAMETER_RESOLUTION information
+%   o_preCalibEq      : output updated PREDEPLOYMENT_CALIB_EQUATION information
+%   o_preCalibCoef    : output updated PREDEPLOYMENT_CALIB_COEFFICIENT information
+%   o_preCalibComment : output updated PARAMETER_ACCURACY information
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   03/20/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_param, o_paramSensor, o_paramUnits, o_paramAccuracy, o_paramResolution, ...
+   o_preCalibEq, o_preCalibCoef, o_preCalibComment] = get_meta_data_pal(a_paramName, a_decoderId)
+
+% output parameters initialization
+o_param = '';
+o_paramSensor = '';
+o_paramUnits = '';
+o_paramAccuracy = '';
+o_paramResolution = '';
+o_preCalibEq = '';
+o_preCalibCoef = '';
+o_preCalibComment = '';
+
+
+switch (a_paramName)
+
+   case {'PASSIVE_ACOUSTICS_THIRD_OCTAVE_LEVEL_SPECTRUM'}
+      o_param = 'PASSIVE_ACOUSTICS_THIRD_OCTAVE_LEVEL_SPECTRUM';
+      o_paramSensor = 'AUX_HYDROPHONE';
+      o_paramUnits = 'dB';
+      o_paramAccuracy = '';
+      o_paramResolution = '0.5';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+   case {'PASSIVE_ACOUSTICS_BAND_VARIANCE_CLASSIFICATION'}
+      o_param = 'PASSIVE_ACOUSTICS_BAND_VARIANCE_CLASSIFICATION';
+      o_paramSensor = 'AUX_HYDROPHONE';
+      o_paramUnits = 'dimensionless';
+      o_paramAccuracy = '';
+      o_paramResolution = '';
+      o_preCalibEq = 'none';
+      o_preCalibCoef = 'none';
+      o_preCalibComment = '';
+
+end
+
+return
+
+% ------------------------------------------------------------------------------
+% Update parameter list for IMU (mounted on Arvor PFV2) associated parameters.
+%
+% SYNTAX :
+%  [o_metaData] = update_parameter_list_imu(a_metaData, a_decoderId)
+%
+% INPUT PARAMETERS :
+%   a_metaData  : input meta-data to be updated
+%   a_decoderId : float decoder Id
+%
+% OUTPUT PARAMETERS :
+%   o_metaData : output updated meta-data
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   07/09/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_metaData] = update_parameter_list_imu(a_metaData, a_decoderId)
+
+% parameter added "on the fly" to meta-data file
+global g_decArgo_addParamListImu;
+
+% sensor list
+global g_decArgo_sensorMountedOnFloat;
+
+
+paramList = [];
+if (~isempty(g_decArgo_addParamListImu))
+   paramList = [paramList g_decArgo_addParamListImu];
+end
+
+% add parameter associated fields
+o_metaData = generate_parameter_fields(a_metaData, paramList);
+
+return
+
+% ------------------------------------------------------------------------------
+% Update meta-data for PAL associated parameters.
+%
+% SYNTAX :
+%  [o_param, o_paramSensor, o_paramUnits, o_paramAccuracy, o_paramResolution, ...
+%    o_preCalibEq, o_preCalibCoef, o_preCalibComment] = get_meta_data_pal(a_paramName, a_decoderId)
+%
+% INPUT PARAMETERS :
+%   a_paramName : input parameter to be updated
+%   a_decoderId : float decoder Id
+%
+% OUTPUT PARAMETERS :
+%   o_param           : output updated PARAMETER information
+%   o_paramSensor     : output updated PARAMETER_SENSOR information
+%   o_paramUnits      : output updated PARAMETER_UNITS information
+%   o_paramAccuracy   : output updated PARAMETER_ACCURACY information
+%   o_paramResolution : output updated PARAMETER_RESOLUTION information
+%   o_preCalibEq      : output updated PREDEPLOYMENT_CALIB_EQUATION information
+%   o_preCalibCoef    : output updated PREDEPLOYMENT_CALIB_COEFFICIENT information
+%   o_preCalibComment : output updated PARAMETER_ACCURACY information
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   07/09/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_param, o_paramSensor, o_paramUnits, o_paramAccuracy, o_paramResolution, ...
+   o_preCalibEq, o_preCalibCoef, o_preCalibComment] = get_meta_data_imu(a_paramName, a_decoderId)
+
+% output parameters initialization
+o_param = '';
+o_paramSensor = '';
+o_paramUnits = '';
+o_paramAccuracy = '';
+o_paramResolution = '';
+o_preCalibEq = '';
+o_preCalibCoef = '';
+o_preCalibComment = '';
+
+
+if (a_decoderId == 404)
+   switch (a_paramName)
+
+      case {'TILT'}
+         o_param = 'TILT';
+         o_paramSensor = 'AUX_INERTIAL_SENSOR';
+         o_paramUnits = 'degree';
+         o_paramAccuracy = '';
+         o_paramResolution = '';
+         o_preCalibEq = 'none';
+         o_preCalibCoef = 'none';
+         o_preCalibComment = '';
+
+   end
 end
 
 return

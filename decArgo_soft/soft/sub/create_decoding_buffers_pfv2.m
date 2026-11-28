@@ -31,14 +31,17 @@ global g_decArgo_floatNum;
 switch (a_decoderId)
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-   case {401} % Arvor PFV2 8.01
+   case {401} % Arvor PFV2 8.01.S
 
       [o_floatbuffers] = create_decoding_buffers_401(a_floatData);
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-   case {402} % Arvor PFV2 8.02
+   case {402, 403, 404}
+      % Arvor PFV2 8.02.S
+      % Arvor PFV2 8.51.R
+      % Arvor PFV2 8.03.S
 
-      [o_floatbuffers] = create_decoding_buffers_402(a_floatData);
+      [o_floatbuffers] = create_decoding_buffers_402_403_404(a_floatData);
 
    otherwise
       fprintf('WARNING: Float #%d: Nothing implemented yet in create_decoding_buffers_pfv2 for decoderId #%d\n', ...

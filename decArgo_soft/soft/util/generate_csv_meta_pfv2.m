@@ -42,7 +42,12 @@ else
    % JPR CONFIGURATION - START
 
    % meta-data file exported from Coriolis data base
-   dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\6990728_PFV2_8.02_dbExport.txt';
+   dataBaseFileName = 'C:\Users\jprannou\Desktop\SOS_VB\new_iridium_meta.txt';
+   dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\DBExport_PFV2Deep.txt';
+   dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbExport_protos_pfv2_deep.txt';
+   % dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\6990728_PFV2_8.02_dbExport.txt';
+   dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\3902763_dbexport_Arvor_pfv2_8.03.S.txt';
+   dataBaseFileName = 'C:\Users\jprannou\Desktop\SOS_VB\new_iridium_meta.txt';
 
    % directory to store the log and csv files
    DIR_LOG_CSV_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\csv\';
@@ -58,6 +63,9 @@ global g_decArgo_floatNum;
 % mode processing flags
 global g_decArgo_realtimeFlag;
 global g_decArgo_delayedModeFlag;
+
+% sensor list
+global g_decArgo_sensorMountedOnFloat;
 
 % default values initialization
 init_default_values;
@@ -155,7 +163,14 @@ for idFloat = 1:nbFloats
       continue
    end
    floatDecId = listDecId(idF);
-   
+
+   % get the list of sensors for this float
+   [sensorList] = get_sensor_list_from_decoder_id(floatNum, floatDecId, metaWmoList, metaData);
+   if (isempty(sensorList))
+      continue
+   end
+   g_decArgo_sensorMountedOnFloat = sensorList; % needed for get_wmo_inst_type_db
+
    % retrieve float version
    [floatVersion] = get_float_version(floatNum, metaWmoList, metaData);
    
@@ -167,13 +182,7 @@ for idFloat = 1:nbFloats
    
    [wmoInstType] = get_wmo_inst_type_db(floatNum, floatDecId, metaWmoList, metaData);
    fprintf(fidOut, '%d;13;1;%s;PR_PROBE_CODE;%s\n', floatNum, wmoInstType, floatVersion);
-   
-   % get the list of sensors for this float
-   [sensorList] = get_sensor_list_from_decoder_id(floatNum, floatDecId, metaWmoList, metaData);
-   if (isempty(sensorList))
-      continue
-   end
-   
+      
    % sensor information
    for idSensor = 1:length(sensorList)
       [sensorName, sensorDimLevel, sensorMaker, sensorModel, sensorSn] = ...
@@ -201,6 +210,17 @@ for idFloat = 1:nbFloats
          %          fprintf(fidOut, '%d;416;%d;%s;PREDEPLOYMENT_CALIB_EQUATION;%s\n', floatNum, paramDimLevel(idP), calibEquation{idP}, floatVersion);
          %          fprintf(fidOut, '%d;417;%d;%s;PREDEPLOYMENT_CALIB_COEFFICIENT;%s\n', floatNum, paramDimLevel(idP), calibCoef{idP}, floatVersion);
          %          fprintf(fidOut, '%d;418;%d;%s;PREDEPLOYMENT_CALIB_COMMENT;%s\n', floatNum, paramDimLevel(idP), calibComment{idP}, floatVersion);
+      end
+   end
+
+   % sensor misc information
+   % add OPTODE_VERTICAL_PRES_OFFSET and OPTODE_IN_AIR_MEASUREMENT
+   [techParId, techParDimLev, techParCode, techParValue] = ...
+      get_sensor_misc_info(sensorList, floatNum, floatDecId, metaWmoList, metaData);
+   if (~isempty(techParId))
+      for idT = 1:length(techParId)
+         fprintf(fidOut, '%d;%s;%s;%s;%s;%s\n', ...
+            floatNum, techParId{idT}, techParDimLev{idT}, techParValue{idT}, techParCode{idT}, floatVersion);
       end
    end
 end
@@ -451,7 +471,7 @@ idForWmo = find(a_metaWmoList == a_floatNum);
 % get the list of sensors for this decoder Id
 switch a_decId
 
-   case {401, 402}
+   case {401, 402, 403, 404}
 
       idF = find(strcmp(a_metaData(idForWmo, 5), 'SENSOR_MAKER'));
       if (any(strcmp(a_metaData(idForWmo(idF), 4), 'RBR')))
@@ -725,14 +745,14 @@ switch a_inputSensorName
 
    case 'CTD_RBR'
       o_paramName = [ ...
-         {'PRES'} {'TEMP'} {'PSAL'} {'TEMP_CNDC'} ...
+         {'PRES'} {'TEMP'} {'PSAL'} ...
          ];
-      o_paramDimLevel = [1 2 3 4];
+      o_paramDimLevel = [1 2 3];
       o_paramSensor = [ ...
-         {'CTD_PRES'} {'CTD_TEMP'} {'CTD_CNDC'} {'CTD_CNDC'} ...
+         {'CTD_PRES'} {'CTD_TEMP'} {'CTD_CNDC'} ...
          ];
       o_paramUnits = [ ...
-         {'decibar'} {'degree_Celsius'} {'psu'}  {'degree_Celsius'} ...
+         {'decibar'} {'degree_Celsius'} {'psu'} ...
          ];
 
    case 'OPTODE'
@@ -879,6 +899,100 @@ if (~isempty(idF1))
       o_predCalibComment = regexprep(a_metaData{idForWmo(idF6), 4}, ';', ',');
    else
       o_predCalibComment = '';
+   end
+end
+
+return
+
+% ------------------------------------------------------------------------------
+function [o_techParId, o_techParDimLev, o_techParCode, o_techParValue] = ...
+   get_sensor_misc_info(a_sensorList, a_floatNum, a_decId, a_metaWmoList, a_metaData)
+
+o_techParId = [];
+o_techParDimLev = [];
+o_techParCode = [];
+o_techParValue = [];
+
+for idSensor = 1:length(a_sensorList)
+   
+   techParId = [];
+   techParDimLev = [];
+   techParCode = [];
+   techParValue = [];
+   
+   switch a_sensorList{idSensor}
+      case  {'CTD', 'CTD_RBR'}
+         % none
+         
+      case 'OPTODE'
+         if (ismember(a_decId, [403]))
+            codeList = [ ...
+               {'OPTODE_VERTICAL_PRES_OFFSET'} ...
+               {'OPTODE_IN_AIR_MEASUREMENT'} ...
+               ];
+            ifEmptyList = [ ...
+               {'-0.2'} ...
+               {'yes'} ...
+               ];
+            techParIdList = [ ...
+               {'2199'} ...
+               {'2346'} ...
+               ];
+            [techParId, techParDimLev, techParCode, techParValue] = ...
+               get_data(codeList, ifEmptyList, techParIdList, a_floatNum, a_metaWmoList, a_metaData);
+         end
+
+      otherwise
+         fprintf('ERROR: No sensor misc information for %s\n', a_sensorList{idSensor});
+   end
+   
+   if (~isempty(techParId))
+      o_techParId = [o_techParId; techParId];
+      o_techParDimLev = [o_techParDimLev; techParDimLev];
+      o_techParCode = [o_techParCode; techParCode];
+      o_techParValue = [o_techParValue; techParValue];
+   end
+end
+
+return
+
+% ------------------------------------------------------------------------------
+function [o_techParId, o_techParDimLev, o_techParCode, o_techParValue] = ...
+   get_data(a_codeList, a_ifEmptyList, a_techParIdList, a_floatNum, a_metaWmoList, a_metaData)
+
+o_techParId = [];
+o_techParDimLev = [];
+o_techParCode = [];
+o_techParValue = [];
+
+idForWmo = find(a_metaWmoList == a_floatNum);
+
+for idC = 1:length(a_codeList)
+   
+   idF1 = find(strcmp(a_metaData(idForWmo, 5), a_codeList{idC}));
+   if (~isempty(idF1))
+      o_techParId = [o_techParId; a_metaData(idForWmo(idF1), 2)];
+      o_techParDimLev = [o_techParDimLev; a_metaData(idForWmo(idF1), 3)];
+      o_techParCode = [o_techParCode; a_metaData(idForWmo(idF1), 5)];
+      o_techParValue = [o_techParValue; a_metaData(idForWmo(idF1), 4)];
+   elseif (~isempty(a_ifEmptyList{idC}))
+      emptyList = a_ifEmptyList{idC};
+      if (size(emptyList, 1) > 1)
+         for id = 1:size(emptyList, 1)
+            o_techParId = [o_techParId; a_techParIdList(idC)];
+            o_techParDimLev = [o_techParDimLev; {num2str(id)}];
+            o_techParCode = [o_techParCode; a_codeList(idC)];
+            o_techParValue = [o_techParValue; emptyList(id)];
+         end
+      else
+         o_techParId = [o_techParId; a_techParIdList(idC)];
+         o_techParDimLev = [o_techParDimLev; {'1'}];
+         o_techParCode = [o_techParCode; a_codeList(idC)];
+         o_techParValue = [o_techParValue; a_ifEmptyList(idC)];
+      end
+      
+      fprintf('INFO: Sensor info ''%s'' is missing for float #%d - value set to default\n', ...
+         a_codeList{idC}, a_floatNum);
    end
 end
 

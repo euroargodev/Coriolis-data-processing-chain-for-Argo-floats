@@ -4,11 +4,12 @@
 %
 % SYNTAX :
 %  generate_json_float_meta_nemo_ir_sbd_( ...
-%    a_floatMetaFileName, a_floatListFileName, a_outputDirName, a_rtVersionFlag)
+%    a_floatMetaFileName, a_floatListFileName, a_ctdConfigDirName, a_outputDirName, a_rtVersionFlag)
 %
 % INPUT PARAMETERS :
 %   a_floatMetaFileName : meta-data file exported from Coriolis data base
 %   a_floatListFileName : list of concerned floats
+%   a_ctdConfigDirName  : directory of CTD configuration files
 %   a_outputDirName     : directory of individual json float meta-data files
 %   a_rtVersionFlag     : 1 if it is the RT version of the tool, 0 otherwise
 %
@@ -23,26 +24,32 @@
 %   02/03/2020 - RNU - creation
 % ------------------------------------------------------------------------------
 function generate_json_float_meta_nemo_ir_sbd_( ...
-   a_floatMetaFileName, a_floatListFileName, a_outputDirName, a_rtVersionFlag)
+   a_floatMetaFileName, a_floatListFileName, a_ctdConfigDirName, a_outputDirName, a_rtVersionFlag)
 
 % report information structure
 global g_cogj_reportData;
 
 
 % check inputs
-fprintf('Generating json meta-data files from input file: %s\n', a_floatMetaFileName);
-
+fprintf('Generating json meta-data files from input file: \n FLOAT_META_FILE_NAME = %s\n', a_floatMetaFileName);
 if ~(exist(a_floatMetaFileName, 'file') == 2)
    fprintf('ERROR: Meta-data file not found: %s\n', a_floatMetaFileName);
    return
 end
 
-fprintf('Generating json meta-data files for floats of the list: %s\n', a_floatListFileName);
-
+fprintf('Generating json meta-data files for floats of the list: \n FLOAT_LIST_FILE_NAME = %s\n', a_floatListFileName);
 if ~(exist(a_floatListFileName, 'file') == 2)
    fprintf('ERROR: Float file list not found: %s\n', a_floatListFileName);
    return
 end
+
+fprintf('Directory of CTD configuration files used: \n CTD_CONFIG_DIR_NAME = %s\n', a_ctdConfigDirName);
+if ~(exist(a_ctdConfigDirName, 'dir') == 7)
+   fprintf('ERROR: Directory not found: %s\n', a_ctdConfigDirName);
+   return
+end
+
+fprintf('Output directory of json meta-data files: \n OUTPUT_DIR_NAME = %s\n', a_outputDirName);
 
 % lists of mandatory meta-data
 mandatoryList1 = [ ...
@@ -87,6 +94,12 @@ metaData = reshape(fileContents, 5, size(fileContents, 1)/5)';
 % get the mapping structure
 metaBddStruct = get_meta_bdd_struct();
 metaBddStructNames = fieldnames(metaBddStruct);
+
+% items with multiple entries to be concatenated
+multiInputs = [ ...
+   {'PROJECT_NAME'}, ...
+   {'PI_NAME'}, ...
+   ];
 
 % process the meta-data to fill the structure
 % wmoList = str2num(cell2mat(metaData(:, 1))); % works only if all raws have the same number of digits
@@ -133,9 +146,17 @@ for idFloat = 1:length(floatList)
       metaBddStructField = metaBddStructNames{idBSN};
       metaBddStructValue = metaBddStruct.(metaBddStructField);
       if (~isempty(metaBddStructValue))
-         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue) == 1, 1);
+         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue));
          if (~isempty(idF))
-            metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            if (length(idF) > 1)
+               if (any(strcmp(metaBddStructField, multiInputs)))
+                  [~, idSort] = sort(metaData(idF, 3));
+                  multiValStr = sprintf('%s,', metaData{idF(idSort), 4});
+                  metaStruct.(metaBddStructField) = multiValStr(1:end-1);
+               end
+            else
+               metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            end
          else
             if (~isempty(find(strcmp(mandatoryList1, metaBddStructField) == 1, 1)))
                metaStruct.(metaBddStructField) = 'n/a';
@@ -277,6 +298,12 @@ for idFloat = 1:length(floatList)
    metaStruct.CONFIG_REPETITION_RATE = configRepRate;
    metaStruct.CONFIG_PARAMETER_VALUE = configParamVal;
    
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % add the calibration information for CTD sensor (coming from dedicated
+   % files stored in a_ctdConfigDirName directory)
+
+   metaStruct = add_ctd_meta_data(metaStruct, a_ctdConfigDirName, floatNum);
+
    % RT_OFFSET
    if (any(strcmp(metaData(idForWmo, 5), 'CALIB_RT_PARAMETER')))
       metaStruct.RT_OFFSET = get_rt_offset(metaData, idForWmo);

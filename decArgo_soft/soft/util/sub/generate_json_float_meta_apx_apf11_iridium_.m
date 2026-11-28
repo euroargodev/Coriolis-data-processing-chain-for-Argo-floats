@@ -5,7 +5,7 @@
 % SYNTAX :
 %  generate_json_float_meta_apx_apf11_iridium_( ...
 %   a_floatMetaFileName, a_sensorListFileName, a_floatListFileName, ...
-%   a_calibFileName, a_configDirName, a_ramsesConfigDirName, ...
+%   a_calibFileName, a_configDirName, a_ctdConfigDirName, a_ramsesConfigDirName, ...
 %   a_outputDirName, a_csvDirName, a_rudicsFlag, a_rtVersionFlag)
 %
 % INPUT PARAMETERS :
@@ -14,6 +14,7 @@
 %   a_floatListFileName   : list of concerned floats
 %   a_calibFileName       : list of calibration coefficient
 %   a_configDirName       : directory of float configuration at launch files
+%   a_ctdConfigDirName    : directory of CTD configuration files
 %   a_ramsesConfigDirName : directory of RAMSES configuration files
 %   a_outputDirName       : directory of individual json float meta-data files
 %   a_csvDirName          : directory to store the CSV file (when DB update is needed)
@@ -33,11 +34,16 @@
 % ------------------------------------------------------------------------------
 function generate_json_float_meta_apx_apf11_iridium_( ...
    a_floatMetaFileName, a_sensorListFileName, a_floatListFileName, ...
-   a_calibFileName, a_configDirName, a_ramsesConfigDirName, ...
+   a_calibFileName, a_configDirName, a_ctdConfigDirName, a_ramsesConfigDirName, ...
    a_outputDirName, a_csvDirName, a_rudicsFlag, a_rtVersionFlag)
 
 % report information structure
 global g_cogj_reportData;
+
+% list of experimental sensors (used to add EXPERIMENTAL_PARAMETER in
+% SPECIAL_FEATURES)
+global g_decArgo_experimentalSensorList;
+
 
 % file to store DB update
 csvFileId = -1;
@@ -45,37 +51,38 @@ csvFileId = -1;
 
 % check inputs
 fprintf('Generating json meta-data files from input file: \n FLOAT_META_FILE_NAME = %s\n', a_floatMetaFileName);
-
 if ~(exist(a_floatMetaFileName, 'file') == 2)
    fprintf('ERROR: Meta-data file not found: %s\n', a_floatMetaFileName);
    return
 end
 
 fprintf('Using sensor list from file: \n SENSOR_LIST_FILE_NAME = %s\n', a_sensorListFileName);
-
 if ~(exist(a_sensorListFileName, 'file') == 2)
    fprintf('ERROR: Sensor list file not found: %s\n', a_sensorListFileName);
    return
 end
 
 fprintf('Generating json meta-data files for floats of the list: \n FLOAT_LIST_FILE_NAME = %s\n', a_floatListFileName);
-
 if ~(exist(a_floatListFileName, 'file') == 2)
    fprintf('ERROR: Float file list not found: %s\n', a_floatListFileName);
    return
 end
 
 fprintf('Calibration coefficient file: \n CALIB_FILE_NAME = %s\n', a_calibFileName);
-
 if ~(exist(a_calibFileName, 'file') == 2)
    fprintf('ERROR: Float file list not found: %s\n', a_calibFileName);
    return
 end
 
 fprintf('Directory of float launch configuration files used: \n CONFIG_DIR_NAME = %s\n', a_configDirName);
-
 if ~(exist(a_configDirName, 'dir') == 7)
    fprintf('ERROR: Directory not found: %s\n', a_configDirName);
+   return
+end
+
+fprintf('Directory of CTD configuration files used: \n CTD_CONFIG_DIR_NAME = %s\n', a_ctdConfigDirName);
+if ~(exist(a_ctdConfigDirName, 'dir') == 7)
+   fprintf('ERROR: Directory not found: %s\n', a_ctdConfigDirName);
    return
 end
 
@@ -149,6 +156,12 @@ calibData = reshape(calibData, 4, size(calibData, 1)/4)';
 metaBddStruct = get_meta_bdd_struct();
 metaBddStructNames = fieldnames(metaBddStruct);
 
+% items with multiple entries to be concatenated
+multiInputs = [ ...
+   {'PROJECT_NAME'}, ...
+   {'PI_NAME'}, ...
+   ];
+
 % process the meta-data to fill the structure
 wmoList = metaData(:, 1);
 for id = 1:length(wmoList)
@@ -194,9 +207,17 @@ for idFloat = 1:length(floatList)
       metaBddStructField = metaBddStructNames{idBSN};
       metaBddStructValue = metaBddStruct.(metaBddStructField);
       if (~isempty(metaBddStructValue))
-         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue), 1);
+         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue));
          if (~isempty(idF))
-            metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            if (length(idF) > 1)
+               if (any(strcmp(metaBddStructField, multiInputs)))
+                  [~, idSort] = sort(metaData(idF, 3));
+                  multiValStr = sprintf('%s,', metaData{idF(idSort), 4});
+                  metaStruct.(metaBddStructField) = multiValStr(1:end-1);
+               end
+            else
+               metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            end
          else
             if (~isempty(find(strcmp(mandatoryList1, metaBddStructField), 1)))
                if (strcmp(metaBddStructField, 'CONTROLLER_BOARD_TYPE_PRIMARY'))
@@ -402,6 +423,12 @@ for idFloat = 1:length(floatList)
       end
    end
    
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % add the calibration information for CTD sensor (coming from dedicated
+   % files stored in a_ctdConfigDirName directory)
+
+   metaStruct = add_ctd_meta_data(metaStruct, a_ctdConfigDirName, floatNum);
+
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % add the calibration coefficients for OPTODE sensor (coming from the data
    % base)
@@ -862,9 +889,9 @@ for idFloat = 1:length(floatList)
    dbConfigParamName = dbConfigParamNameCode(:, 1);
    configParamCode = dbConfigParamNameCode(:, 2);
    for idConfParam = 1:length(dbConfigParamName)
-      [dbConfigParamNames, dbConfigParamValues] = get_conf_param( ...
+      [dbConfigParamNames, dbConfigParamValues] = get_conf_param_from_db( ...
          dbConfigParamName{idConfParam}, configParamCode{idConfParam}, ...
-         metaData, idForWmo, dimLevlist);
+         metaData, idForWmo, dimLevlist, floatNum);
       if (~isempty(dbConfigParamNames))
          for id = 1:length(dbConfigParamValues)
             if ((strcmpi(dbConfigParamValues{id}, 'yes')) || (strcmpi(dbConfigParamValues{id}, 'y')))
@@ -878,12 +905,48 @@ for idFloat = 1:length(floatList)
          metaStruct.CONFIG_PARAMETER_VALUE = [metaStruct.CONFIG_PARAMETER_VALUE; dbConfigParamValues];
       end
    end
+
+   if (length(metaStruct.CONFIG_PARAMETER_NAME) ~= length(metaStruct.CONFIG_PARAMETER_VALUE))
+      fprintf('ERROR: length of CONFIG_PARAMETER_NAME and CONFIG_PARAMETER_VALUE differ (%d vs %d) for float %d\n', ...
+         length(metaStruct.CONFIG_PARAMETER_NAME), ...
+         length(metaStruct.CONFIG_PARAMETER_VALUE), ...
+         floatNum);
+   end
    
    % RT_OFFSET
    if (any(strcmp(metaData(idForWmo, 5), 'CALIB_RT_PARAMETER')))
       metaStruct.RT_OFFSET = get_rt_offset(metaData, idForWmo);
    end
    
+   % add auxiliary sensor tags in SPECIAL_FEATURES
+   auxSensorList = get_aux_sensor_list(metaStruct.SENSOR_MOUNTED_ON_FLOAT);
+   if (~isempty(auxSensorList))
+      specialFeaturesStr = strtrim(metaStruct.SPECIAL_FEATURES);
+      if (isempty(specialFeaturesStr))
+         auxSensorListStr = sprintf('AUXILIARY_SENSOR_%s;', auxSensorList{:});
+         metaStruct.SPECIAL_FEATURES = auxSensorListStr(1:end-1);
+      else
+         auxSensorListStr = '';
+         for idS = 1:length(auxSensorList)
+            label = sprintf('AUXILIARY_SENSOR_%s', auxSensorList{idS});
+            if (~any(strfind(specialFeaturesStr, label)))
+               if (isempty(auxSensorListStr))
+                  auxSensorListStr = label;
+               else
+                  auxSensorListStr = [auxSensorListStr ';' label];
+               end
+            end
+         end
+         if (~isempty(auxSensorListStr))
+            if (specialFeaturesStr(end) ~= ';')
+               specialFeaturesStr = [specialFeaturesStr ';'];
+            end
+            specialFeaturesStr = [specialFeaturesStr auxSensorListStr];
+            metaStruct.SPECIAL_FEATURES = specialFeaturesStr;
+         end
+      end
+   end
+
    if (~check_json_meta_data(metaStruct, floatNum))
       skipFloat = 1;
    end
@@ -1584,65 +1647,6 @@ switch (a_techName)
       o_techId = 2460;
    otherwise
       fprintf('WARNING: Nothing done yet in get_tech_id for tech name %s\n', a_techName);
-end
-
-return
-
-% ------------------------------------------------------------------------------
-% Get static configuration parameters from data base
-%
-% SYNTAX :
-%  [a_configParamNames, a_configParamValues] = get_conf_param( ...
-%    a_dbName, a_confName, ...
-%    a_metaData, a_idForWmo, a_dimLevlist)
-%
-% INPUT PARAMETERS :
-%   a_dbName     : names in the DB
-%   a_confName   : names in the decoder
-%   a_metaData   : DB meta-data information
-%   a_idForWmo   : DB meta-data information
-%   a_dimLevlist : DB meta-data information
-%
-% OUTPUT PARAMETERS :
-%   a_configParamNames  : list of configuration parameter names
-%   a_configParamValues : list of configuration parameter values
-%
-% EXAMPLES :
-%
-% SEE ALSO :
-% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
-% ------------------------------------------------------------------------------
-% RELEASES :
-%   06/17/2013 - RNU - creation
-%   09/01/2017 - RNU - RT version added
-% ------------------------------------------------------------------------------
-function [a_configParamNames, a_configParamValues] = get_conf_param( ...
-   a_dbName, a_confName, ...
-   a_metaData, a_idForWmo, a_dimLevlist)
-
-a_configParamNames = [];
-a_configParamValues = [];
-
-idF = find(strcmp(a_metaData(a_idForWmo, 5), a_dbName));
-if (~isempty(idF))
-   
-   pattern = '<I>';
-   idPos = strfind(a_confName, pattern);
-   
-   if (isempty(idPos))
-      a_configParamNames = {a_confName};
-      a_configParamValues = a_metaData(a_idForWmo(idF), 4);
-   else
-      dimLev = a_dimLevlist(a_idForWmo(idF));
-      [~, idSort] = sort(dimLev);
-      
-      a_configParamNames = cell(length(dimLev), 1);
-      a_configParamValues = cell(length(dimLev), 1);
-      for id = 1:length(dimLev)
-         a_configParamNames{id, 1} = [a_confName(1:idPos-1) num2str(dimLev(id)) a_confName(idPos+length(pattern):end)];
-         a_configParamValues{id, 1} = a_metaData{a_idForWmo(idF(idSort(id))), 4};
-      end
-   end
 end
 
 return

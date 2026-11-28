@@ -40,25 +40,27 @@ o_locQc = [];
 % use the Iridium fixes associated to the current cycle with a CEP radius < 5
 
 % process the contents of the Iridium mail associated to the current cycle
-idFCyNum = find(([a_iridiumMailData.cycleNumber] == a_cycleNumber) & ...
-   ([a_iridiumMailData.cepRadius] ~= 0) & ([a_iridiumMailData.cepRadius] < 5));
-if (~isempty(idFCyNum))
-   timeList = [a_iridiumMailData(idFCyNum).timeOfSessionJuld];
-   latList = [a_iridiumMailData(idFCyNum).unitLocationLat];
-   lonList = [a_iridiumMailData(idFCyNum).unitLocationLon];
-   radiusList = [a_iridiumMailData(idFCyNum).cepRadius];
-      
-   % longitudes must be in the [-180, 180[ interval
-   % (see cycle #18 of float #6903190)
-   idToShift = find(lonList >= 180);
-   lonList(idToShift) = lonList(idToShift) - 360;
+if (any([a_iridiumMailData.cycleNumber] == a_cycleNumber))
+   idFCyNum = find(([a_iridiumMailData.cycleNumber] == a_cycleNumber) & ...
+      ([a_iridiumMailData.cepRadius] ~= 0) & ([a_iridiumMailData.cepRadius] < 5));
+   if (~isempty(idFCyNum))
+      timeList = [a_iridiumMailData(idFCyNum).timeOfSessionJuld];
+      latList = [a_iridiumMailData(idFCyNum).unitLocationLat];
+      lonList = [a_iridiumMailData(idFCyNum).unitLocationLon];
+      radiusList = [a_iridiumMailData(idFCyNum).cepRadius];
 
-   if (~isempty(timeList))
-      weight = 1./(radiusList.*radiusList);
-      o_locDate = mean(timeList);
-      o_locLon = sum(lonList.*weight)/sum(weight);
-      o_locLat = sum(latList.*weight)/sum(weight);
-      o_locQc = g_decArgo_qcStrGood;
+      % longitudes must be in the [-180, 180[ interval
+      % (see cycle #18 of float #6903190)
+      idToShift = find(lonList >= 180);
+      lonList(idToShift) = lonList(idToShift) - 360;
+
+      if (~isempty(timeList))
+         weight = 1./(radiusList.*radiusList);
+         o_locDate = mean(timeList);
+         o_locLon = sum(lonList.*weight)/sum(weight);
+         o_locLat = sum(latList.*weight)/sum(weight);
+         o_locQc = g_decArgo_qcStrGood;
+      end
    end
 end
 

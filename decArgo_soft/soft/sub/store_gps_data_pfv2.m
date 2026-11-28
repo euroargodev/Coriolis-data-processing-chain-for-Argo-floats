@@ -65,17 +65,19 @@ for file = 1:4
       techTimeData = inputData{idL, 2};
       techTrajData = inputData{idL, 3};
 
-      idLoc = find([techTrajData.techId] == 700000);
-      idValid = find([techTimeData.techId] == 700004);
+      if (~isempty(techTimeData) && ~isempty(techTrajData))
+         idLoc = find([techTrajData.techId] == 700000);
+         idValid = find([techTimeData.techId] == 700004);
 
-      for idP = 1:length(idLoc)
-         if (techTimeData(idValid(idP)).value)
-            gpsLocCycleNum = [gpsLocCycleNum; a_cycleNum];
-            gpsLocDate = [gpsLocDate; techTrajData(idLoc(idP)).julD];
-            gpsLocLon = [gpsLocLon; techTrajData(idLoc(idP)).lon];
-            gpsLocLat = [gpsLocLat; techTrajData(idLoc(idP)).lat];
-            gpsLocQc = [gpsLocQc; 0];
-            gpsLocAccuracy = [gpsLocQc; 'G'];
+         for idP = 1:length(idLoc)
+            if (techTimeData(idValid(idP)).value)
+               gpsLocCycleNum = [gpsLocCycleNum; a_cycleNum];
+               gpsLocDate = [gpsLocDate; techTrajData(idLoc(idP)).julD];
+               gpsLocLon = [gpsLocLon; techTrajData(idLoc(idP)).lon];
+               gpsLocLat = [gpsLocLat; techTrajData(idLoc(idP)).lat];
+               gpsLocQc = [gpsLocQc; 0];
+               gpsLocAccuracy = [gpsLocAccuracy; 'G'];
+            end
          end
       end
    end

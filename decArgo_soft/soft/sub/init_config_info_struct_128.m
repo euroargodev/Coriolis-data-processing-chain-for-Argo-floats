@@ -1224,7 +1224,7 @@ for idP = 0:2
          param.fmtIn = '%u';
          param.name = 'pressure threshold for mission activation (dbar)';
          param.fmtOut = '%d';
-      case 0
+      case 2
          param.fmtIn = '%u';
          param.name = 'maximum duration of the pressure test (sec)';
          param.fmtOut = '%d';

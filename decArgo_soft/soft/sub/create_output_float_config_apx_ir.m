@@ -46,24 +46,14 @@ finalConfigNum = g_decArgo_floatConfig.NUMBER;
 finalConfigName = g_decArgo_floatConfig.NAMES;
 finalConfigValue = g_decArgo_floatConfig.VALUES;
 
-% delete the unused configuration parameters
-idDel = [];
-for idL = 1:size(finalConfigValue, 1)
-   if (sum(isnan(finalConfigValue(idL, :))) == size(finalConfigValue, 2))
-      idDel = [idDel; idL];
-   end
-end
-finalConfigName(idDel) = [];
-finalConfigValue(idDel, :) = [];
-
 % APF11 floats
 if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium))
-   
+
    % convert CONFIG_AR_AscentRate from dbar/s to mm/s
    idF1 = find(strcmp(finalConfigName, 'CONFIG_AR_AscentRate'));
    idF2 = find(~isnan(finalConfigValue(idF1, :)));
    finalConfigValue(idF1, idF2) = finalConfigValue(idF1, idF2) * 1000;
-   
+
    % if CONFIG_ICEM_IceDetectionMask = 0, remove Ice relative configuration
    % parameters
    idF = find(strcmp(finalConfigName, 'CONFIG_ICEM_IceDetectionMask'));
@@ -82,12 +72,22 @@ if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium))
       finalConfigName(idDel) = [];
       finalConfigValue(idDel, :) = [];
    end
-   
+
    % merge PT and PTS SAMPLE configurations (see 3901667 #18 and #19)
    % if SAMPE PT and PTS configurations are simultaneously present this will
    % cause duplicates in configuration labels (because both reported with 'Ctd')
    [finalConfigName, finalConfigValue] = merge_pt_pts_config(finalConfigName, finalConfigValue);
 
+   % delete the unused configuration parameters
+   idDel = [];
+   for idL = 1:size(finalConfigValue, 1)
+      if (sum(isnan(finalConfigValue(idL, :))) == size(finalConfigValue, 2))
+         idDel = [idDel; idL];
+      end
+   end
+   finalConfigName(idDel) = [];
+   finalConfigValue(idDel, :) = [];
+   
    % link between sensor names (to create Argo names from float ones)
    floatToNcSensorList = [ ...
       {'PT'} {'Ctd'}; ...
@@ -100,12 +100,12 @@ if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium))
       {'IRAD'} {'Ocr'}; ...
       {'RAFOS'} {''}; ...
       {'IRAD'} {'Ram'}; ...
-   ];
+      ];
 end
 
 % convert decoder names into NetCDF ones
 if (~isempty(a_decArgoConfParamNames))
-   
+
    idDel = [];
    finalConfigId = cell(size(finalConfigName));
    for idConfParam = 1:length(finalConfigName)
@@ -119,7 +119,7 @@ if (~isempty(a_decArgoConfParamNames))
          finalConfigName{idConfParam} = a_ncConfParamNames{idF};
          finalConfigId{idConfParam} = a_ncConfParamIds{idF};
       else
-         
+
          % Apex APF11 floats
          if (ismember(a_decoderId, g_decArgo_decoderIdListApexApf11Iridium))
             if (ismember(finalConfigName{idConfParam}(1:idFUs(2)-1), ...
@@ -142,7 +142,7 @@ if (~isempty(a_decArgoConfParamNames))
                      finalConfigName{idConfParam});
                   continue
                end
-               
+
                % retrieve sensor name
                sensorNameOut = '';
                sensorNameIn = finalConfigName{idConfParam}(idFUs(3)+1:idFUs(4)-1);
@@ -168,9 +168,9 @@ if (~isempty(a_decArgoConfParamNames))
                      continue
                   end
                end
-               
+
                if (strcmp(finalConfigName{idConfParam}(1:idFUs(2)-1), 'CONFIG_SAMPLE'))
-                  
+
                   if (~ismember(phaseName, [{'IceDescentPhase'} {'IceAscentPhase'}]))
 
                      switch (finalConfigName{idConfParam}(idFUs(end)+1:end))
@@ -241,11 +241,13 @@ if (~isempty(a_decArgoConfParamNames))
                            finalConfigId{idConfParam} = a_ncConfParamIds{idF2};
                         case 'MaxNumberOfSamples'
                            idF2 = find(strcmp(a_decArgoConfParamNames, 'CONFIG_SAMPLE07'));
-                           finalConfigName{idConfParam} = create_param_name_ir_rudics_sbd2(a_ncConfParamNames{idF2}, ...
-                              [{'<short_sensor_name>'} {sensorNameOut} ...
-                              {'<cycle_phase_name>'} {phaseName} ...
-                              {'<N>'} {num2str(finalConfigName{idConfParam}(idFUs(4)+1:idFUs(5)-1))}]);
-                           finalConfigId{idConfParam} = a_ncConfParamIds{idF2};
+                           if (~isempty(idF2))
+                              finalConfigName{idConfParam} = create_param_name_ir_rudics_sbd2(a_ncConfParamNames{idF2}, ...
+                                 [{'<short_sensor_name>'} {sensorNameOut} ...
+                                 {'<cycle_phase_name>'} {phaseName} ...
+                                 {'<N>'} {num2str(finalConfigName{idConfParam}(idFUs(4)+1:idFUs(5)-1))}]);
+                              finalConfigId{idConfParam} = a_ncConfParamIds{idF2};
+                           end
                         otherwise
                            fprintf('WARNING: Float #%d: Configuration parameter (*%s) not managed yet for decoderId #%d\n', ...
                               g_decArgo_floatNum, ...
@@ -310,21 +312,23 @@ if (~isempty(a_decArgoConfParamNames))
                            finalConfigId{idConfParam} = a_ncConfParamIds{idF2};
                         case 'MaxNumberOfSamples'
                            idF2 = find(strcmp(a_decArgoConfParamNames, 'CONFIG_SAMPLE007'));
-                           finalConfigName{idConfParam} = create_param_name_ir_rudics_sbd2(a_ncConfParamNames{idF2}, ...
-                              [{'<short_sensor_name>'} {sensorNameOut} ...
-                              {'<cycle_phase_name>'} {phaseName} ...
-                              {'<N>'} {num2str(finalConfigName{idConfParam}(idFUs(4)+1:idFUs(5)-1))}]);
-                           finalConfigId{idConfParam} = a_ncConfParamIds{idF2};
+                           if (~isempty(idF2))
+                              finalConfigName{idConfParam} = create_param_name_ir_rudics_sbd2(a_ncConfParamNames{idF2}, ...
+                                 [{'<short_sensor_name>'} {sensorNameOut} ...
+                                 {'<cycle_phase_name>'} {phaseName} ...
+                                 {'<N>'} {num2str(finalConfigName{idConfParam}(idFUs(4)+1:idFUs(5)-1))}]);
+                              finalConfigId{idConfParam} = a_ncConfParamIds{idF2};
+                           end
                         otherwise
                            fprintf('WARNING: Float #%d: Configuration parameter (*%s) not managed yet for decoderId #%d\n', ...
                               g_decArgo_floatNum, ...
                               finalConfigName{idConfParam}(idFUs(end)+1:end), ...
                               a_decoderId);
-                     end                     
+                     end
                   end
-                  
+
                elseif (strcmp(finalConfigName{idConfParam}(1:idFUs(2)-1), 'CONFIG_PROFILE'))
-                  
+
                   switch (finalConfigName{idConfParam}(idFUs(end)+1:end))
                      case 'NumberOfZones'
                         idF2 = find(strcmp(a_decArgoConfParamNames, 'CONFIG_PROFILE01'));
@@ -367,9 +371,9 @@ if (~isempty(a_decArgoConfParamNames))
                            finalConfigName{idConfParam}(idFUs(end)+1:end), ...
                            a_decoderId);
                   end
-                  
+
                elseif (strcmp(finalConfigName{idConfParam}(1:idFUs(2)-1), 'CONFIG_MEASURE'))
-                  
+
                   switch (finalConfigName{idConfParam}(idFUs(end)+1:end))
                      case 'NumberOfSamples'
                         idF2 = find(strcmp(a_decArgoConfParamNames, 'CONFIG_MEASURE01'));
@@ -387,9 +391,9 @@ if (~isempty(a_decArgoConfParamNames))
                            finalConfigName{idConfParam}(idFUs(end)+1:end), ...
                            a_decoderId);
                   end
-                  
+
                elseif (strcmp(finalConfigName{idConfParam}(1:idFUs(2)-1), 'CONFIG_LISTEN'))
-                  
+
                   switch (finalConfigName{idConfParam}(idFUs(end)+1:end))
                      case 'StartDayTime'
                         idF2 = find(strcmp(a_decArgoConfParamNames, 'CONFIG_LISTEN_START'));
@@ -405,9 +409,9 @@ if (~isempty(a_decArgoConfParamNames))
                            finalConfigName{idConfParam}(idFUs(end)+1:end), ...
                            a_decoderId);
                   end
-                  
+
                elseif (strcmp(finalConfigName{idConfParam}(1:idFUs(2)-1), 'CONFIG_POWER'))
-                  
+
                   switch (finalConfigName{idConfParam}(idFUs(end)+1:end))
                      case 'StartPressure'
                         idF2 = find(strcmp(a_decArgoConfParamNames, 'CONFIG_POWER_START'));
@@ -428,7 +432,7 @@ if (~isempty(a_decArgoConfParamNames))
                            a_decoderId);
                   end
                end
-               
+
             else
                % some of the managed parameters are not saved in the meta.nc file
                idDel = [idDel; idConfParam];
@@ -515,7 +519,7 @@ if (~isempty(idF1))
          baseName = label(1:idF3-1);
          ptsNZ = a_configValue(strcmp(duplicateList{id}, o_configName), :);
          ptNZ = a_configValue(strcmp([baseName '_PT_NumberOfZones'], o_configName), :);
-         ptsConfig = nan(4*max([ptsNZ ptNZ])+1, size(a_configValue, 2));
+         ptsConfig = nan(5*max([ptsNZ ptNZ])+1, size(a_configValue, 2));
 
          idDel = [];
 
@@ -527,28 +531,38 @@ if (~isempty(idF1))
          for idZ = 1:max(ptsNZ)
             label = [baseName '_PTS_' num2str(idZ) '_StartPressure'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptsConfig(idZ+1+(idZ-1)*4, :) = a_configValue(idD, :);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptsConfig(idZ+1+(idZ-1)*4, :) = a_configValue(idD, :);
+            end
 
             label = [baseName '_PTS_' num2str(idZ) '_StopPressure'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptsConfig(idZ+2+(idZ-1)*4, :) = a_configValue(idD, :);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptsConfig(idZ+2+(idZ-1)*4, :) = a_configValue(idD, :);
+            end
 
             label = [baseName '_PTS_' num2str(idZ) '_DepthInterval'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptsConfig(idZ+3+(idZ-1)*4, :) = a_configValue(idD, :);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptsConfig(idZ+3+(idZ-1)*4, :) = a_configValue(idD, :);
+            end
 
             label = [baseName '_PTS_' num2str(idZ) '_NumberOfSamples'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptsConfig(idZ+4+(idZ-1)*4, :) = a_configValue(idD, :);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptsConfig(idZ+4+(idZ-1)*4, :) = a_configValue(idD, :);
+            end
 
             label = [baseName '_PTS_' num2str(idZ) '_MaxNumberOfSamples'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptsConfig(idZ+5+(idZ-1)*4, :) = a_configValue(idD, :);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptsConfig(idZ+5+(idZ-1)*4, :) = a_configValue(idD, :);
+            end
          end
 
          % add PT configuration
@@ -566,63 +580,73 @@ if (~isempty(idF1))
          for idZ = 1:max(ptNZ)
             label = [baseName '_PT_' num2str(idZ) '_StartPressure'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptStartPres = a_configValue(idD, :);
-            idNoNan = find(~isnan(ptsConfig(idZ+1+(idZ-1)*4, :)) & ~isnan(ptStartPres));
-            if (any(ptsConfig(idZ+1+(idZ-1)*4, idNoNan) ~= ptStartPres(idNoNan)))
-               fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
-                  g_decArgo_floatNum);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptStartPres = a_configValue(idD, :);
+               idNoNan = find(~isnan(ptsConfig(idZ+1+(idZ-1)*4, :)) & ~isnan(ptStartPres));
+               if (any(ptsConfig(idZ+1+(idZ-1)*4, idNoNan) ~= ptStartPres(idNoNan)))
+                  fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
+                     g_decArgo_floatNum);
+               end
+               idGo = find(isnan(ptsConfig(idZ+1+(idZ-1)*4, :)) & ~isnan(ptStartPres));
+               ptsConfig(idZ+1+(idZ-1)*4, idGo) = ptStartPres(idGo);
             end
-            idGo = find(isnan(ptsConfig(idZ+1+(idZ-1)*4, :)) & ~isnan(ptStartPres));
-            ptsConfig(idZ+1+(idZ-1)*4, idGo) = ptStartPres(idGo);
 
             label = [baseName '_PT_' num2str(idZ) '_StopPressure'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptStopPres = a_configValue(idD, :);
-            idNoNan = find(~isnan(ptsConfig(idZ+2+(idZ-1)*4, :)) & ~isnan(ptStopPres));
-            if (any(ptsConfig(idZ+2+(idZ-1)*4, idNoNan) ~= ptStopPres(idNoNan)))
-               fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
-                  g_decArgo_floatNum);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptStopPres = a_configValue(idD, :);
+               idNoNan = find(~isnan(ptsConfig(idZ+2+(idZ-1)*4, :)) & ~isnan(ptStopPres));
+               if (any(ptsConfig(idZ+2+(idZ-1)*4, idNoNan) ~= ptStopPres(idNoNan)))
+                  fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
+                     g_decArgo_floatNum);
+               end
+               idGo = find(isnan(ptsConfig(idZ+2+(idZ-1)*4, :)) & ~isnan(ptStopPres));
+               ptsConfig(idZ+2+(idZ-1)*4, idGo) = ptStopPres(idGo);
             end
-            idGo = find(isnan(ptsConfig(idZ+2+(idZ-1)*4, :)) & ~isnan(ptStopPres));
-            ptsConfig(idZ+2+(idZ-1)*4, idGo) = ptStopPres(idGo);
 
             label = [baseName '_PT_' num2str(idZ) '_DepthInterval'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptDepthInt = a_configValue(idD, :);
-            idNoNan = find(~isnan(ptsConfig(idZ+3+(idZ-1)*4, :)) & ~isnan(ptDepthInt));
-            if (any(ptsConfig(idZ+3+(idZ-1)*4, idNoNan) ~= ptDepthInt(idNoNan)))
-               fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
-                  g_decArgo_floatNum);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptDepthInt = a_configValue(idD, :);
+               idNoNan = find(~isnan(ptsConfig(idZ+3+(idZ-1)*4, :)) & ~isnan(ptDepthInt));
+               if (any(ptsConfig(idZ+3+(idZ-1)*4, idNoNan) ~= ptDepthInt(idNoNan)))
+                  fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
+                     g_decArgo_floatNum);
+               end
+               idGo = find(isnan(ptsConfig(idZ+3+(idZ-1)*4, :)) & ~isnan(ptDepthInt));
+               ptsConfig(idZ+3+(idZ-1)*4, idGo) = ptDepthInt(idGo);
             end
-            idGo = find(isnan(ptsConfig(idZ+3+(idZ-1)*4, :)) & ~isnan(ptDepthInt));
-            ptsConfig(idZ+3+(idZ-1)*4, idGo) = ptDepthInt(idGo);
 
             label = [baseName '_PT_' num2str(idZ) '_NumberOfSamples'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptNumOfSamp = a_configValue(idD, :);
-            idNoNan = find(~isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
-            if (any(ptsConfig(idZ+4+(idZ-1)*4, idNoNan) ~= ptNumOfSamp(idNoNan)))
-               fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
-                  g_decArgo_floatNum);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptNumOfSamp = a_configValue(idD, :);
+               idNoNan = find(~isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
+               if (any(ptsConfig(idZ+4+(idZ-1)*4, idNoNan) ~= ptNumOfSamp(idNoNan)))
+                  fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
+                     g_decArgo_floatNum);
+               end
+               idGo = find(isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
+               ptsConfig(idZ+4+(idZ-1)*4, idGo) = ptNumOfSamp(idGo);
             end
-            idGo = find(isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
-            ptsConfig(idZ+4+(idZ-1)*4, idGo) = ptNumOfSamp(idGo);
 
             label = [baseName '_PT_' num2str(idZ) '_MaxNumberOfSamples'];
             idD = find(strcmp(label, o_configName));
-            idDel = [idDel idD];
-            ptNumOfSamp = a_configValue(idD, :);
-            idNoNan = find(~isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
-            if (any(ptsConfig(idZ+4+(idZ-1)*4, idNoNan) ~= ptNumOfSamp(idNoNan)))
-               fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
-                  g_decArgo_floatNum);
+            if (~isempty(idD))
+               idDel = [idDel idD];
+               ptNumOfSamp = a_configValue(idD, :);
+               idNoNan = find(~isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
+               if (any(ptsConfig(idZ+4+(idZ-1)*4, idNoNan) ~= ptNumOfSamp(idNoNan)))
+                  fprintf('ERROR: Float #%d: PTS and PT configuration are not consistent - PTS used in merged configuration\n', ...
+                     g_decArgo_floatNum);
+               end
+               idGo = find(isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
+               ptsConfig(idZ+5+(idZ-1)*4, idGo) = ptNumOfSamp(idGo);
             end
-            idGo = find(isnan(ptsConfig(idZ+4+(idZ-1)*4, :)) & ~isnan(ptNumOfSamp));
-            ptsConfig(idZ+4+(idZ-1)*4, idGo) = ptNumOfSamp(idGo);
          end
 
          % remove existing configurations
@@ -646,7 +670,7 @@ if (~isempty(idF1))
             newConfigName{idZ+4+(idZ-1)*4} = label;
 
             label = [baseName '_PTS_' num2str(idZ) '_MaxNumberOfSamples'];
-            newConfigName{idZ+4+(idZ-1)*4} = label;
+            newConfigName{idZ+5+(idZ-1)*4} = label;
          end
 
          % add new configuration

@@ -2,10 +2,11 @@
 % Decode technical file.
 %
 % SYNTAX :
-% [o_techData] = decode_pfv2_tech_file_401(a_fileName)
+% [o_techData] = decode_pfv2_tech_file_401(a_fileName, a_decoderId)
 %
 % INPUT PARAMETERS :
-%   a_fileName : technical file name
+%   a_fileName  : technical file name
+%   a_decoderId : float decoder Id
 %
 % OUTPUT PARAMETERS :
 %   o_techData : decoded TECH data
@@ -18,7 +19,7 @@
 % RELEASES :
 %   06/10/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_techData] = decode_pfv2_tech_file_401(a_fileName)
+function [o_techData] = decode_pfv2_tech_file_401(a_fileName, a_decoderId)
 
 % output parameters initialization
 o_techData = [];
@@ -28,6 +29,9 @@ global g_decArgo_floatNum;
 
 % SBD sub-directories
 global g_decArgo_archiveDataDirectory;
+
+% decoder Id check flag
+global g_decArgo_decIdCheckFlag;
 
 % mission, loop and cycle management
 global g_decArgo_missionLoopCycle;
@@ -129,6 +133,8 @@ while (curByte <= length(dataIn))
 
    switch (evtNum)
       case 0
+         firmware = '';
+         checksum = '';
          if (~isempty(g_decArgo_outputCsvFileId))
             evt = get_pfv2_tech_event_data_init_struct(0);
             evt.class = 'PRODUCT INFORMATION';
@@ -152,7 +158,8 @@ while (curByte <= length(dataIn))
             [version, curByte] = get_bytes_pfv2(dataIn, curByte, 1);
             [subVersion, curByte] = get_bytes_pfv2(dataIn, curByte, 1);
             [release, curByte] = get_bytes_pfv2(dataIn, curByte, 1);
-            evt.valueStr = sprintf('%s v20%d.%d.%d', type, version, subVersion, release);
+            firmware = sprintf('%s v20%d.%d.%d', type, version, subVersion, release);
+            evt.valueStr = firmware;
             tabEvt = [tabEvt evt];
             if (isempty(g_decArgo_metaFromTech.techId) || ~any(g_decArgo_metaFromTech.techId == 1))
                g_decArgo_metaFromTech.techId = [g_decArgo_metaFromTech.techId 1];
@@ -163,11 +170,14 @@ while (curByte <= length(dataIn))
             evt.class = 'PRODUCT INFORMATION';
             evt.label = 'Firmware checksum';
             [data, curByte] = get_bytes_pfv2(dataIn, curByte, 4);
+            checksum = data;
             evt.valueStr = ['0x' dec2hex(data)];
             tabEvt = [tabEvt evt];
          else
             curByte = curByte + 32;
 
+            type = char(dataIn(curByte:curByte+6-1)');
+            type(end) = [];
             curByte = curByte + 6;
             [version, curByte] = get_bytes_pfv2(dataIn, curByte, 1);
             [subVersion, curByte] = get_bytes_pfv2(dataIn, curByte, 1);
@@ -178,6 +188,12 @@ while (curByte <= length(dataIn))
                g_decArgo_metaFromTech.techId = [g_decArgo_metaFromTech.techId 2];
                g_decArgo_metaFromTech.value = [g_decArgo_metaFromTech.value data];
             end
+            firmware = sprintf('%s v20%d.%d.%d', type, version, subVersion, release);
+            checksum = data;
+         end
+         % check decoder Id
+         if (g_decArgo_decIdCheckFlag == 0)
+            check_arvor_pfv2_decoder_id(firmware, checksum, a_decoderId, g_decArgo_floatNum);
          end
 
       case 1
@@ -1076,7 +1092,9 @@ while (curByte <= length(dataIn))
             % dataStruct.measCode = g_MC_AET;
             % dataStruct.julD = dataJuld;
             % tabTraj = [tabTraj dataStruct];
-            [~, curByte] = get_bytes_pfv2(dataIn, curByte, 4);
+            [dataEpoch, curByte] = get_bytes_pfv2(dataIn, curByte, 4);
+            dataJuld = epoch2000_2_julian(dataEpoch);
+            cycleLastDate = dataJuld;
          end
 
       case 1015
@@ -1097,7 +1115,8 @@ while (curByte <= length(dataIn))
             dataJuld = epoch2000_2_julian(dataEpoch);
             dataStruct.julD = dataJuld;
             dataStruct.value = datestr(dataJuld + g_decArgo_janFirst1950InMatlab, 'yyyymmddHHMMSS');
-            tabTech = [tabTech dataStruct];            
+            tabTech = [tabTech dataStruct];
+            cycleLastDate = dataJuld;
          end
 
       case 1016
@@ -4317,6 +4336,7 @@ while (curByte <= length(dataIn))
             oil = oil/10;
             evt.valueStr = sprintf('%s;%.1f;%.1f', julian_2_gregorian_dec_argo(dataJuld), pres, oil);
             tabEvt = [tabEvt evt];
+            cycleLastDate = dataJuld;
          else
             dataStruct = get_pfv2_buoy_data_init_struct(fileType, missionNum, cycleNum);
             dataStruct.label = 'PUMP ACTION: Time, Pres (dbar), Oil (cm3)';
@@ -4331,6 +4351,7 @@ while (curByte <= length(dataIn))
             dataStruct.pres = pres;
             dataStruct.oil = oil;
             tabBuoy = [tabBuoy dataStruct];
+            cycleLastDate = dataJuld;
          end
 
       case 8003
@@ -4632,7 +4653,7 @@ end
 reportedDate = nan;
 if (fileType == 10)
    reportedDate = selfTestDate;
-elseif (fileType > 11) % tech #2 and EOL
+elseif (fileType > 10) % tech #1, tech #2 and EOL
    reportedDate = cycleLastDate;
 end
 
@@ -4678,7 +4699,6 @@ notCheckedList = [ ...
    1020 ...
    1021 ...
    2001 ...
-   2002 ...
    2003 ...
    2004 ...
    2005 ...

@@ -266,7 +266,7 @@
 %   11/12/2025 - RNU - V 7.6: In DAC decoder, new mecanism to generate nc files
 %                             in a temporary directory.
 %   11/14/2025 - RNU - V 7.7: Correction of a typo introduced in version 4.1.
-%                             Test #18: frozen profile mean threshold for deltaT
+%                             TEST #18: frozen profile mean threshold for deltaT
 %                             is 0.02 °C not 0.002 °C.
 %   11/14/2025 - RNU - V 7.8: Correction of a bug introduced in version 7.6.
 %   12/23/2025 - RNU - V 7.9: Update of test done/failed list in the
@@ -275,6 +275,12 @@
 %   01/28/2026 - RNU - V 7.10: HISTORY_INSTITUTION is set from DATA_CENTRE
 %                              information stored in the META.json file (needed
 %                              by the docker version).
+%   04/12/2026 - RNU - V 7.11: TEST #58: new specific test defined for CDOM
+%                              (CDOM_QC=3).
+%   06/04/2026 - RNU - V 7.12: TEST #63: adjust CHLA with PHYSIO_RATIO
+%                              coefficients.
+%   10/09/2026 - RNU - V 7.13: Disable TEST #9 for CTD and DOXY, TEST #11 for
+%                              DOXY and TEST #14 for Baltic sea floats.
 % ------------------------------------------------------------------------------
 function add_rtqc_to_profile_file(a_floatNum, ...
    a_ncMonoProfInputPathFileName, a_ncMonoProfOutputPathFileName, ...
@@ -293,6 +299,11 @@ global g_decArgo_qcStrCorrectable;   % '3'
 global g_decArgo_qcStrBad;           % '4'
 global g_decArgo_qcStrInterpolated;  % '8'
 global g_decArgo_qcStrMissing;       % '9'
+
+% QC flag values (numerical)
+global g_decArgo_qcDef;           % -1
+global g_decArgo_qcNoQc;          % 0
+global g_decArgo_qcMissing;       % 9
 
 % CHLA range min/max for RTQC test 6 (global range test)
 global g_decArgo_rtqcTest6ChlaMin;
@@ -333,9 +344,15 @@ global g_rtqc_trajData;
 % configuration values
 global g_decArgo_dirOutputNetcdfFile;
 
+% profile data structure for TRAJ update
+global g_decArgo_profDataStruct;
+
+% CHLA adjustment: PHYSIO_RATIO value of the last profile with valid position
+global g_decArgo_physioRatioLastProfValidPos;
+
 % program version
 global g_decArgo_addRtqcToProfileVersion;
-g_decArgo_addRtqcToProfileVersion = '7.10';
+g_decArgo_addRtqcToProfileVersion = '7.13';
 
 
 % Argo data start date
@@ -353,6 +370,10 @@ MEDITERRANEAN_SEA_REGION = [[30 40 -5 40]; ...
    [45 50 10 15]; ...
    [40 41 25 30]; ...
    [35.2 36.6 -5.4 -5]];
+
+% region definition to disable some test
+BALTIC_SEA_REGION = [[53.5 57 9.2 22.5]; ...
+   [56.5 66.5 15.5 31]];
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % CHECK INPUTS
@@ -440,6 +461,7 @@ expectedTestList = [ ...
    {'TEST026_TEMP_CNDC'} ...
    {'TEST056_PH'} ...
    {'TEST057_DOXY'} ...
+   {'TEST058_CDOM'} ...
    {'TEST059_NITRATE'} ...
    {'TEST060_PAR'} ...
    {'TEST061_IRRADIANCE'} ...
@@ -1311,7 +1333,11 @@ if (monoBProfFileFlag == 1)
 
       data = get_data_from_name(paramName, ncMonoBProfData);
       data = permute(data, ndims(data):-1:1);
-      dataQc = get_data_from_name(paramNameQc, ncMonoBProfData)';
+      dataQc = get_data_from_name(paramNameQc, ncMonoBProfData);
+      dataQc = permute(dataQc, ndims(dataQc):-1:1);
+      if (isnumeric(dataQc))
+         dataQc = double(dataQc);
+      end
       nLevels = size(data, 2);
       if (nLevels ~= nLevelsCFile)
          nbLinesToAdd = nLevelsCFile - nLevels;
@@ -1320,7 +1346,11 @@ if (monoBProfFileFlag == 1)
          elseif (ndims(data) == 3)
             data = cat(2, data, ones(size(data, 1), nbLinesToAdd, size(data, 3))*paramInfo.fillValue);
          end
-         dataQc = cat(2, dataQc, repmat(g_decArgo_qcStrDef, size(data, 1), nbLinesToAdd));
+         if (ndims(dataQc) == 2)
+            dataQc = cat(2, dataQc, repmat(g_decArgo_qcStrDef, size(data, 1), nbLinesToAdd));
+         elseif (ndims(dataQc) == 3)
+            dataQc = cat(2, dataQc, ones(size(dataQc, 1), nbLinesToAdd, size(dataQc, 3))*g_decArgo_qcDef);
+         end
       end
 
       dataStruct.(paramNameData) = data;
@@ -1343,7 +1373,11 @@ if (monoBProfFileFlag == 1)
 
       data = get_data_from_name(paramAdjName, ncMonoBProfData);
       data = permute(data, ndims(data):-1:1);
-      dataQc = get_data_from_name(paramAdjNameQc, ncMonoBProfData)';
+      dataQc = get_data_from_name(paramAdjNameQc, ncMonoBProfData);
+      dataQc = permute(dataQc, ndims(dataQc):-1:1);
+      if (isnumeric(dataQc))
+         dataQc = double(dataQc);
+      end
       nLevels = size(data, 2);
       if (nLevels ~= nLevelsCFile)
          nbLinesToAdd = nLevelsCFile - nLevels;
@@ -1352,7 +1386,11 @@ if (monoBProfFileFlag == 1)
          elseif (ndims(data) == 3)
             data = cat(2, data, ones(size(data, 1), nbLinesToAdd, size(data, 3))*paramInfo.fillValue);
          end
-         dataQc = cat(2, dataQc, repmat(g_decArgo_qcStrDef, size(data, 1), nbLinesToAdd));
+         if (ndims(dataQc) == 2)
+            dataQc = cat(2, dataQc, repmat(g_decArgo_qcStrDef, size(data, 1), nbLinesToAdd));
+         elseif (ndims(dataQc) == 3)
+            dataQc = cat(2, dataQc, ones(size(dataQc, 1), nbLinesToAdd, size(dataQc, 3))*g_decArgo_qcDef);
+         end
       end
 
       dataStruct.(paramAdjNameData) = data;
@@ -1767,7 +1805,7 @@ for idProf = 1:nProf
                         data = dataStruct.(ncParamXDataList{idParam});
                         paramFillValue = ncParamXFillValueList{idParam};
                         if (~isempty(data))
-                           if (length(size(data)) < 3)
+                           if (ndims(data) < 3)
                               % parameter with (N_PROF, N_LEVELS) dimension
                               idNoDef = find(data(idProf, :) ~= paramFillValue);
                            else
@@ -1847,7 +1885,7 @@ for idProf = 1:nProf
                      paramFillValue = ncParamXFillValueList{idParam};
 
                      % initialize Qc flags
-                     if (length(size(data)) < 3)
+                     if (ndims(data) < 3)
                         % parameter with (N_PROF, N_LEVELS) dimension
                         if (a_justAfterDecodingFlag == 1)
                            % initialize Qc flags to g_decArgo_qcStrNoQc except for
@@ -1882,24 +1920,48 @@ for idProf = 1:nProf
                         dataStruct.(ncParamXDataQcList{idParam}) = dataQc;
                      else
                         % parameter with (N_PROF, N_LEVELS, N_VALUESXX) dimension
-                        if (a_justAfterDecodingFlag == 1)
-                           % initialize Qc flags to g_decArgo_qcStrNoQc except for%
-                           % those which have been set by the decoder (in
-                           % update_qc_from_sensor_state_ir_rudics_sbd2)
-                           dataQc(idProf, 1:nLevelsParam) = set_qc(dataQc(idProf, 1:nLevelsParam), g_decArgo_qcStrNoQc);
-                        else
-                           % initialize Qc flags to g_decArgo_qcStrNoQc
-                           dataQc(idProf, :) = g_decArgo_qcStrDef;
-                           dataQc(idProf, 1:nLevelsParam) = g_decArgo_qcStrNoQc;
-                        end
-                        idDef = [];
-                        for idL = 1:nLevelsParam
-                           if (sum(data(idProf, idL, :) == paramFillValue) == size(data, 3))
-                              idDef = [idDef idL];
+                        if (ndims(dataQc) < 3)
+                           if (a_justAfterDecodingFlag == 1)
+                              % initialize Qc flags to g_decArgo_qcStrNoQc except for
+                              % those which have been set by the decoder (in
+                              % update_qc_from_sensor_state_ir_rudics_sbd2)
+                              dataQc(idProf, 1:nLevelsParam) = set_qc(dataQc(idProf, 1:nLevelsParam), g_decArgo_qcStrNoQc);
+                           else
+                              % initialize Qc flags to g_decArgo_qcStrNoQc
+                              dataQc(idProf, :) = g_decArgo_qcStrDef;
+                              dataQc(idProf, 1:nLevelsParam) = g_decArgo_qcStrNoQc;
                            end
-                        end
-                        if (~isempty(idDef))
-                           dataQc(idProf, idDef) = set_qc(dataQc(idProf, idDef), g_decArgo_qcStrMissing);
+                           idDef = [];
+                           for idL = 1:nLevelsParam
+                              if (sum(data(idProf, idL, :) == paramFillValue) == size(data, 3))
+                                 idDef = [idDef idL];
+                              end
+                           end
+                           if (~isempty(idDef))
+                              dataQc(idProf, idDef) = set_qc(dataQc(idProf, idDef), g_decArgo_qcStrMissing);
+                           end
+                        else
+                           if (a_justAfterDecodingFlag == 1)
+                              % initialize Qc flags to g_decArgo_qcNoQc except for
+                              % those which have been set by the decoder (in
+                              % update_qc_from_sensor_state_ir_rudics_sbd2)
+                              profDataQc = squeeze(dataQc(idProf, :, :));
+                              profDataQcIndex = zeros(size(profDataQc));
+                              profDataQcIndex(1:nLevelsParam, :) = 1;
+                              dataQc(idProf, :, :) = set_qc2(profDataQc, logical(profDataQcIndex), g_decArgo_qcNoQc);
+                           else
+                              % initialize Qc flags to g_decArgo_qcNoQc
+                              dataQc(idProf, :, :) = g_decArgo_qcStrDef;
+                              dataQc(idProf, 1:nLevelsParam, :) = g_decArgo_qcStrNoQc;
+                           end
+                           profData = squeeze(data(idProf, :, :));
+                           profDataQc = squeeze(dataQc(idProf, :, :));
+                           if (any(any(profData(1:nLevelsParam, :) == paramFillValue)))
+                              profDataQcIndex = zeros(size(profDataQc));
+                              profDataQcIndex(1:nLevelsParam, :) = 1;
+                              profDataQcIndex = logical(profDataQcIndex);
+                              dataQc(idProf, :, :) = set_qc2(profDataQc, (profDataQcIndex & (profData == paramFillValue)), g_decArgo_qcMissing);
+                           end
                         end
                         dataStruct.(ncParamXDataQcList{idParam}) = dataQc;
                      end
@@ -1955,6 +2017,7 @@ end
 %    {'DOWN_IRRADIANCE665'} ...
 %    {'DOWN_IRRADIANCE670'} ...
 %    {'DOWNWELLING_PAR'} ...
+%    {'CDOM'} ...
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -1962,11 +2025,11 @@ end
 % Specific profiles generated by the Coriolis decoder
 %
 % PRES2, TEMP2, PSAL2 (SUNA sensor of Provor CTS5)
-% PRES2, TEMP2, PSAL2 (for Arvor Deep 2T proftotype, decId 229)
+% PRES2, TEMP2, PSAL2 (for Arvor Deep 2T prototype, decId 229)
 % PRES, TEMP, PSAL, TEMP_DOXY2, DOXY2 (Apex Ir (1201) i.e. Navis, Arvor 2-DO (209, 230))
 % PRES, CHLA2, CHLA_FLUORESCENCE2 (CYCLOPS sensor of Arvor CM (303))
-% (PRES2, TEMP2, PSAL2) and (PRES3, TEMP3, PSAL3, TEMP_CNDC) (for Arvor Deep 3T proftotype, decId 228)
-% (PRES2, TEMP2, PSAL2) (for Arvor Deep 2T proftotype, decId 229)
+% (PRES2, TEMP2, PSAL2) and (PRES3, TEMP3, PSAL3, TEMP_CNDC) (for Arvor Deep 3T prototype, decId 228)
+% (PRES2, TEMP2, PSAL2) (for Arvor Deep 2T prototype, decId 229)
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -3183,6 +3246,18 @@ if (testFlagList(9) == 1)
 
          for idProf = 1:length(juld)
 
+            % disable CTD and DOXY spike test in Baltic sea
+            if (strcmp(paramName(1:4), 'TEMP') || strcmp(paramName(1:4), 'PSAL') || strcmp(paramName(1:4), 'DOXY'))
+               if (~isempty(latitude) && ~isempty(longitude))
+                  if ((latitude(idProf) ~= paramLat.fillValue) && ...
+                        (longitude(idProf) ~= paramLon.fillValue))
+                     if (location_in_region(longitude(idProf), latitude(idProf), BALTIC_SEA_REGION))
+                        continue
+                     end
+                  end
+               end
+            end
+
             for idDM = 1:2
                if (idDM == 1)
                   dataMode = 'R';
@@ -3308,8 +3383,8 @@ if (testFlagList(9) == 1)
                      if (~isempty(latitude) && ~isempty(longitude))
                         if ((latitude(idProf) ~= paramLat.fillValue) && ...
                               (longitude(idProf) ~= paramLon.fillValue))
-                           if ((location_in_region(longitude(idProf), latitude(idProf), RED_SEA_REGION) == 1) || ...
-                                 (location_in_region(longitude(idProf), latitude(idProf), MEDITERRANEAN_SEA_REGION) == 1))
+                           if ((location_in_region(longitude(idProf), latitude(idProf), RED_SEA_REGION)) || ...
+                                 (location_in_region(longitude(idProf), latitude(idProf), MEDITERRANEAN_SEA_REGION)))
                               spikeThreshold = 1;
                            end
                         end
@@ -3387,13 +3462,23 @@ if (testFlagList(11) == 1)
       ];
 
    for idP = 1:size(test11ParameterList, 1)
-      paramName = test11ParameterList{idP, 1};
-      if (ismember(paramName, ncParamNameList))
-
+      if (ismember(test11ParameterList{idP, 1}, ncParamNameList))
+         
+         paramName = test11ParameterList{idP, 1};
          paramTestShallow = test11ParameterList{idP, 2};
          paramTestDeep = test11ParameterList{idP, 3};
 
          for idProf = 1:length(juld)
+
+            % disable DOXY gradient test in Baltic sea
+            if (~isempty(latitude) && ~isempty(longitude))
+               if ((latitude(idProf) ~= paramLat.fillValue) && ...
+                     (longitude(idProf) ~= paramLon.fillValue))
+                  if (location_in_region(longitude(idProf), latitude(idProf), BALTIC_SEA_REGION))
+                     continue
+                  end
+               end
+            end
 
             for idDM = 1:2
                if (idDM == 1)
@@ -3501,150 +3586,152 @@ if (testFlagList(25) == 1)
 
       for idProf = 1:length(juld)
 
-         if ((latitude(idProf) ~= paramLat.fillValue) && ...
-               (longitude(idProf) ~= paramLon.fillValue))
+         if (~isempty(latitude) && ~isempty(longitude))
+            if ((latitude(idProf) ~= paramLat.fillValue) && ...
+                  (longitude(idProf) ~= paramLon.fillValue))
 
-            for idDM = 1:2
-               if (idDM == 1)
-                  dataMode = 'R';
-               else
-                  dataMode = 'A';
-               end
-               if (presDataModeFlag == 1)
-                  presDataMode = '';
-               else
-                  presDataMode = dataMode;
-               end
+               for idDM = 1:2
+                  if (idDM == 1)
+                     dataMode = 'R';
+                  else
+                     dataMode = 'A';
+                  end
+                  if (presDataModeFlag == 1)
+                     presDataMode = '';
+                  else
+                     presDataMode = dataMode;
+                  end
 
-               % retrieve PRES data
-               [presData, presDataQc, presDataFillValue, ~, ~] = ...
-                  get_param_data(presName, dataStruct, idProf, presDataMode);
+                  % retrieve PRES data
+                  [presData, presDataQc, presDataFillValue, ~, ~] = ...
+                     get_param_data(presName, dataStruct, idProf, presDataMode);
 
-               % retrieve TEMP data
-               [tempData, tempDataQc, tempDataFillValue, ~, tempDataQcName] = ...
-                  get_param_data(tempName, dataStruct, idProf, dataMode);
+                  % retrieve TEMP data
+                  [tempData, tempDataQc, tempDataFillValue, ~, tempDataQcName] = ...
+                     get_param_data(tempName, dataStruct, idProf, dataMode);
 
-               if (~isempty(psalName))
+                  if (~isempty(psalName))
 
-                  % retrieve PSAL data
-                  [psalData, psalDataQc, psalDataFillValue, ~, psalDataQcName] = ...
-                     get_param_data(psalName, dataStruct, idProf, dataMode);
+                     % retrieve PSAL data
+                     [psalData, psalDataQc, psalDataFillValue, ~, psalDataQcName] = ...
+                        get_param_data(psalName, dataStruct, idProf, dataMode);
 
-                  if (~isempty(presData) && ~isempty(tempData) && ~isempty(psalData))
+                     if (~isempty(presData) && ~isempty(tempData) && ~isempty(psalData))
 
-                     profPres = presData(idProf, :);
-                     profPresQc = presDataQc(idProf, :);
-                     profTemp = tempData(idProf, :);
-                     profTempQc = tempDataQc(idProf, :);
-                     profPsal = psalData(idProf, :);
-                     profPsalQc = psalDataQc(idProf, :);
+                        profPres = presData(idProf, :);
+                        profPresQc = presDataQc(idProf, :);
+                        profTemp = tempData(idProf, :);
+                        profTempQc = tempDataQc(idProf, :);
+                        profPsal = psalData(idProf, :);
+                        profPsalQc = psalDataQc(idProf, :);
 
-                     % initialize Qc flags
-                     idNoDefTemp = find(profTemp ~= tempDataFillValue);
-                     tempDataQc(idProf, idNoDefTemp) = set_qc(tempDataQc(idProf, idNoDefTemp), g_decArgo_qcStrGood);
-                     dataStruct.(tempDataQcName) = tempDataQc;
+                        % initialize Qc flags
+                        idNoDefTemp = find(profTemp ~= tempDataFillValue);
+                        tempDataQc(idProf, idNoDefTemp) = set_qc(tempDataQc(idProf, idNoDefTemp), g_decArgo_qcStrGood);
+                        dataStruct.(tempDataQcName) = tempDataQc;
 
-                     idNoDefPsal = find(profPsal ~= psalDataFillValue);
-                     psalDataQc(idProf, idNoDefPsal) = set_qc(psalDataQc(idProf, idNoDefPsal), g_decArgo_qcStrGood);
-                     dataStruct.(psalDataQcName) = psalDataQc;
+                        idNoDefPsal = find(profPsal ~= psalDataFillValue);
+                        psalDataQc(idProf, idNoDefPsal) = set_qc(psalDataQc(idProf, idNoDefPsal), g_decArgo_qcStrGood);
+                        dataStruct.(psalDataQcName) = psalDataQc;
 
-                     testDoneList(25, idProf) = 1;
-                     testDoneListForTraj{25, idProf} = [testDoneListForTraj{25, idProf} idNoDefTemp];
-                     testDoneListForTraj{25, idProf} = [testDoneListForTraj{25, idProf} idNoDefPsal];
+                        testDoneList(25, idProf) = 1;
+                        testDoneListForTraj{25, idProf} = [testDoneListForTraj{25, idProf} idNoDefTemp];
+                        testDoneListForTraj{25, idProf} = [testDoneListForTraj{25, idProf} idNoDefPsal];
 
-                     idNoDefAndGood = find((profPres ~= presDataFillValue) & ...
-                        (profPresQc ~= g_decArgo_qcStrBad) & ...
-                        (profTemp ~= tempDataFillValue) & ...
-                        (profTempQc ~= g_decArgo_qcStrBad) & ...
-                        (profPsal ~= psalDataFillValue) & ...
-                        (profPsalQc ~= g_decArgo_qcStrBad));
-                     profPres = profPres(idNoDefAndGood);
-                     profTemp = profTemp(idNoDefAndGood);
-                     profPsal = profPsal(idNoDefAndGood);
+                        idNoDefAndGood = find((profPres ~= presDataFillValue) & ...
+                           (profPresQc ~= g_decArgo_qcStrBad) & ...
+                           (profTemp ~= tempDataFillValue) & ...
+                           (profTempQc ~= g_decArgo_qcStrBad) & ...
+                           (profPsal ~= psalDataFillValue) & ...
+                           (profPsalQc ~= g_decArgo_qcStrBad));
+                        profPres = profPres(idNoDefAndGood);
+                        profTemp = profTemp(idNoDefAndGood);
+                        profPsal = profPsal(idNoDefAndGood);
 
-                     if (~isempty(profPres) && ~isempty(profTemp) && ~isempty(profPsal))
+                        if (~isempty(profPres) && ~isempty(profTemp) && ~isempty(profPsal))
 
-                        % apply the test
+                           % apply the test
 
-                        % compute density using Seawater library
-                        inSituDensity = potential_density_gsw(profPres, profTemp, profPsal, 0, longitude(idProf), latitude(idProf));
+                           % compute density using Seawater library
+                           inSituDensity = potential_density_gsw(profPres, profTemp, profPsal, 0, longitude(idProf), latitude(idProf));
 
-                        % apply MEDD test
-                        [tempSpike, pSalSpike, ~, ~, ~, ~, ~, ~, ~, ~, ~ ,~, ~] = ...
-                           QTRT_spike_check_MEDD_main(profPres', profTemp', profPsal', inSituDensity', latitude(idProf));
+                           % apply MEDD test
+                           [tempSpike, pSalSpike, ~, ~, ~, ~, ~, ~, ~, ~, ~ ,~, ~] = ...
+                              QTRT_spike_check_MEDD_main(profPres', profTemp', profPsal', inSituDensity', latitude(idProf));
 
-                        tempSpike(isnan(tempSpike)) = 0;
-                        pSalSpike(isnan(pSalSpike)) = 0;
-                        idTempToFlag = find(tempSpike == 1);
-                        idPsalToFlag = find(pSalSpike == 1);
+                           tempSpike(isnan(tempSpike)) = 0;
+                           pSalSpike(isnan(pSalSpike)) = 0;
+                           idTempToFlag = find(tempSpike == 1);
+                           idPsalToFlag = find(pSalSpike == 1);
 
-                        if (~isempty(idTempToFlag))
-                           % set Qc flags according to test results
-                           tempDataQc(idProf, idNoDefAndGood(idTempToFlag)) = set_qc(tempDataQc(idProf, idNoDefAndGood(idTempToFlag)), g_decArgo_qcStrBad);
-                           dataStruct.(tempDataQcName) = tempDataQc;
-
-                           testFailedList(25, idProf) = 1;
-                           testFailedListForTraj{25, idProf} = [testFailedListForTraj{25, idProf} idNoDefAndGood(idTempToFlag)];
-                        end
-
-                        if (~isempty(psalData))
-                           if (~isempty(idPsalToFlag))
+                           if (~isempty(idTempToFlag))
                               % set Qc flags according to test results
-                              psalDataQc(idProf, idNoDefAndGood(idPsalToFlag)) = set_qc(psalDataQc(idProf, idNoDefAndGood(idPsalToFlag)), g_decArgo_qcStrBad);
-                              dataStruct.(psalDataQcName) = psalDataQc;
+                              tempDataQc(idProf, idNoDefAndGood(idTempToFlag)) = set_qc(tempDataQc(idProf, idNoDefAndGood(idTempToFlag)), g_decArgo_qcStrBad);
+                              dataStruct.(tempDataQcName) = tempDataQc;
 
                               testFailedList(25, idProf) = 1;
-                              testFailedListForTraj{25, idProf} = [testFailedListForTraj{25, idProf} idNoDefAndGood(idPsalToFlag)];
+                              testFailedListForTraj{25, idProf} = [testFailedListForTraj{25, idProf} idNoDefAndGood(idTempToFlag)];
+                           end
+
+                           if (~isempty(psalData))
+                              if (~isempty(idPsalToFlag))
+                                 % set Qc flags according to test results
+                                 psalDataQc(idProf, idNoDefAndGood(idPsalToFlag)) = set_qc(psalDataQc(idProf, idNoDefAndGood(idPsalToFlag)), g_decArgo_qcStrBad);
+                                 dataStruct.(psalDataQcName) = psalDataQc;
+
+                                 testFailedList(25, idProf) = 1;
+                                 testFailedListForTraj{25, idProf} = [testFailedListForTraj{25, idProf} idNoDefAndGood(idPsalToFlag)];
+                              end
                            end
                         end
                      end
-                  end
-               else
+                  else
 
-                  if (~isempty(presData) && ~isempty(tempData))
+                     if (~isempty(presData) && ~isempty(tempData))
 
-                     profPres = presData(idProf, :);
-                     profPresQc = presDataQc(idProf, :);
-                     profTemp = tempData(idProf, :);
-                     profTempQc = tempDataQc(idProf, :);
+                        profPres = presData(idProf, :);
+                        profPresQc = presDataQc(idProf, :);
+                        profTemp = tempData(idProf, :);
+                        profTempQc = tempDataQc(idProf, :);
 
-                     % initialize Qc flags
-                     idNoDefTemp = find(profTemp ~= tempDataFillValue);
-                     tempDataQc(idProf, idNoDefTemp) = set_qc(tempDataQc(idProf, idNoDefTemp), g_decArgo_qcStrGood);
-                     dataStruct.(tempDataQcName) = tempDataQc;
+                        % initialize Qc flags
+                        idNoDefTemp = find(profTemp ~= tempDataFillValue);
+                        tempDataQc(idProf, idNoDefTemp) = set_qc(tempDataQc(idProf, idNoDefTemp), g_decArgo_qcStrGood);
+                        dataStruct.(tempDataQcName) = tempDataQc;
 
-                     testDoneList(25, idProf) = 1;
-                     testDoneListForTraj{25, idProf} = [testDoneListForTraj{25, idProf} idNoDefTemp];
+                        testDoneList(25, idProf) = 1;
+                        testDoneListForTraj{25, idProf} = [testDoneListForTraj{25, idProf} idNoDefTemp];
 
-                     idNoDefAndGood = find((profPres ~= presDataFillValue) & ...
-                        (profPresQc ~= g_decArgo_qcStrBad) & ...
-                        (profTemp ~= tempDataFillValue) & ...
-                        (profTempQc ~= g_decArgo_qcStrBad));
-                     profPres = profPres(idNoDefAndGood);
-                     profTemp = profTemp(idNoDefAndGood);
-                     profPsal = nan(size(profPres));
+                        idNoDefAndGood = find((profPres ~= presDataFillValue) & ...
+                           (profPresQc ~= g_decArgo_qcStrBad) & ...
+                           (profTemp ~= tempDataFillValue) & ...
+                           (profTempQc ~= g_decArgo_qcStrBad));
+                        profPres = profPres(idNoDefAndGood);
+                        profTemp = profTemp(idNoDefAndGood);
+                        profPsal = nan(size(profPres));
 
-                     if (~isempty(profPres) && ~isempty(profTemp))
+                        if (~isempty(profPres) && ~isempty(profTemp))
 
-                        % apply the test
+                           % apply the test
 
-                        % compute density using Seawater library
-                        inSituDensity = nan(size(profTemp));
+                           % compute density using Seawater library
+                           inSituDensity = nan(size(profTemp));
 
-                        % apply MEDD test
-                        [tempSpike, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~ ,~, ~] = ...
-                           QTRT_spike_check_MEDD_main(profPres', profTemp', profPsal', inSituDensity', latitude(idProf));
+                           % apply MEDD test
+                           [tempSpike, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~ ,~, ~] = ...
+                              QTRT_spike_check_MEDD_main(profPres', profTemp', profPsal', inSituDensity', latitude(idProf));
 
-                        tempSpike(isnan(tempSpike)) = 0;
-                        idTempToFlag = find(tempSpike == 1);
+                           tempSpike(isnan(tempSpike)) = 0;
+                           idTempToFlag = find(tempSpike == 1);
 
-                        if (~isempty(idTempToFlag))
-                           % set Qc flags according to test results
-                           tempDataQc(idProf, idNoDefAndGood(idTempToFlag)) = set_qc(tempDataQc(idProf, idNoDefAndGood(idTempToFlag)), g_decArgo_qcStrBad);
-                           dataStruct.(tempDataQcName) = tempDataQc;
+                           if (~isempty(idTempToFlag))
+                              % set Qc flags according to test results
+                              tempDataQc(idProf, idNoDefAndGood(idTempToFlag)) = set_qc(tempDataQc(idProf, idNoDefAndGood(idTempToFlag)), g_decArgo_qcStrBad);
+                              dataStruct.(tempDataQcName) = tempDataQc;
 
-                           testFailedList(25, idProf) = 1;
-                           testFailedListForTraj{25, idProf} = [testFailedListForTraj{25, idProf} idNoDefAndGood(idTempToFlag)];
+                              testFailedList(25, idProf) = 1;
+                              testFailedListForTraj{25, idProf} = [testFailedListForTraj{25, idProf} idNoDefAndGood(idTempToFlag)];
+                           end
                         end
                      end
                   end
@@ -3829,109 +3916,116 @@ if (testFlagList(14) == 1)
 
    for idProf = 1:length(juld)
 
-      if ((latitude(idProf) ~= paramLat.fillValue) && ...
-            (longitude(idProf) ~= paramLon.fillValue))
+      if (~isempty(latitude) && ~isempty(longitude))
+         if ((latitude(idProf) ~= paramLat.fillValue) && ...
+               (longitude(idProf) ~= paramLon.fillValue))
 
-         if (~strncmp(vssList{idProf}, 'Near-surface sampling:', length('Near-surface sampling:')))
+            % disable density inversion test in Baltic sea
+            if (location_in_region(longitude(idProf), latitude(idProf), BALTIC_SEA_REGION))
+               continue
+            end
 
-            for idP = 1:size(test14ParameterList, 1)
-               presName = test14ParameterList{idP, 1};
-               tempName = test14ParameterList{idP, 2};
-               psalName = test14ParameterList{idP, 3};
+            if (~strncmp(vssList{idProf}, 'Near-surface sampling:', length('Near-surface sampling:')))
 
-               for idDM = 1:2
-                  if (idDM == 1)
-                     dataMode = 'R';
-                  else
-                     dataMode = 'A';
-                  end
+               for idP = 1:size(test14ParameterList, 1)
+                  presName = test14ParameterList{idP, 1};
+                  tempName = test14ParameterList{idP, 2};
+                  psalName = test14ParameterList{idP, 3};
 
-                  % retrieve PRES data
-                  [presData, presDataQc, presDataFillValue, ~, ~] = ...
-                     get_param_data(presName, dataStruct, idProf, dataMode);
+                  for idDM = 1:2
+                     if (idDM == 1)
+                        dataMode = 'R';
+                     else
+                        dataMode = 'A';
+                     end
 
-                  % retrieve TEMP data
-                  [tempData, tempDataQc, tempDataFillValue, ~, tempDataQcName] = ...
-                     get_param_data(tempName, dataStruct, idProf, dataMode);
+                     % retrieve PRES data
+                     [presData, presDataQc, presDataFillValue, ~, ~] = ...
+                        get_param_data(presName, dataStruct, idProf, dataMode);
 
-                  % retrieve PSAL data
-                  [psalData, psalDataQc, psalDataFillValue, ~, psalDataQcName] = ...
-                     get_param_data(psalName, dataStruct, idProf, dataMode);
+                     % retrieve TEMP data
+                     [tempData, tempDataQc, tempDataFillValue, ~, tempDataQcName] = ...
+                        get_param_data(tempName, dataStruct, idProf, dataMode);
 
-                  if (~isempty(presData) && ~isempty(tempData) && ~isempty(psalData))
+                     % retrieve PSAL data
+                     [psalData, psalDataQc, psalDataFillValue, ~, psalDataQcName] = ...
+                        get_param_data(psalName, dataStruct, idProf, dataMode);
 
-                     profPres = presData(idProf, :);
-                     profPresQc = presDataQc(idProf, :);
-                     profTemp = tempData(idProf, :);
-                     profTempQc = tempDataQc(idProf, :);
-                     profPsal = psalData(idProf, :);
-                     profPsalQc = psalDataQc(idProf, :);
+                     if (~isempty(presData) && ~isempty(tempData) && ~isempty(psalData))
 
-                     % initialize Qc flags
-                     idNoDefTemp = find(profTemp ~= tempDataFillValue);
-                     tempDataQc(idProf, idNoDefTemp) = set_qc(tempDataQc(idProf, idNoDefTemp), g_decArgo_qcStrGood);
-                     dataStruct.(tempDataQcName) = tempDataQc;
+                        profPres = presData(idProf, :);
+                        profPresQc = presDataQc(idProf, :);
+                        profTemp = tempData(idProf, :);
+                        profTempQc = tempDataQc(idProf, :);
+                        profPsal = psalData(idProf, :);
+                        profPsalQc = psalDataQc(idProf, :);
 
-                     idNoDefPsal = find(profPsal ~= psalDataFillValue);
-                     psalDataQc(idProf, idNoDefPsal) = set_qc(psalDataQc(idProf, idNoDefPsal), g_decArgo_qcStrGood);
-                     dataStruct.(psalDataQcName) = psalDataQc;
+                        % initialize Qc flags
+                        idNoDefTemp = find(profTemp ~= tempDataFillValue);
+                        tempDataQc(idProf, idNoDefTemp) = set_qc(tempDataQc(idProf, idNoDefTemp), g_decArgo_qcStrGood);
+                        dataStruct.(tempDataQcName) = tempDataQc;
 
-                     testDoneList(14, idProf) = 1;
-                     testDoneListForTraj{14, idProf} = [testDoneListForTraj{14, idProf} idNoDefTemp];
-                     testDoneListForTraj{14, idProf} = [testDoneListForTraj{14, idProf} idNoDefPsal];
+                        idNoDefPsal = find(profPsal ~= psalDataFillValue);
+                        psalDataQc(idProf, idNoDefPsal) = set_qc(psalDataQc(idProf, idNoDefPsal), g_decArgo_qcStrGood);
+                        dataStruct.(psalDataQcName) = psalDataQc;
 
-                     idNoDefAndGood = find((profPres ~= presDataFillValue) & ...
-                        (profPresQc ~= g_decArgo_qcStrBad) & ...
-                        (profTemp ~= tempDataFillValue) & ...
-                        (profTempQc ~= g_decArgo_qcStrBad) & ...
-                        (profPsal ~= psalDataFillValue) & ...
-                        (profPsalQc ~= g_decArgo_qcStrBad));
-                     profPres = profPres(idNoDefAndGood);
-                     profTemp = profTemp(idNoDefAndGood);
-                     profPsal = profPsal(idNoDefAndGood);
+                        testDoneList(14, idProf) = 1;
+                        testDoneListForTraj{14, idProf} = [testDoneListForTraj{14, idProf} idNoDefTemp];
+                        testDoneListForTraj{14, idProf} = [testDoneListForTraj{14, idProf} idNoDefPsal];
 
-                     if (~isempty(profPres) && ~isempty(profTemp) && ~isempty(profPsal))
+                        idNoDefAndGood = find((profPres ~= presDataFillValue) & ...
+                           (profPresQc ~= g_decArgo_qcStrBad) & ...
+                           (profTemp ~= tempDataFillValue) & ...
+                           (profTempQc ~= g_decArgo_qcStrBad) & ...
+                           (profPsal ~= psalDataFillValue) & ...
+                           (profPsalQc ~= g_decArgo_qcStrBad));
+                        profPres = profPres(idNoDefAndGood);
+                        profTemp = profTemp(idNoDefAndGood);
+                        profPsal = profPsal(idNoDefAndGood);
 
-                        % apply the test
+                        if (~isempty(profPres) && ~isempty(profTemp) && ~isempty(profPsal))
 
-                        % top to bottom check (the shallow level should be flagged)
-                        profPresRef = (profPres(1:end-1)+profPres(2:end))/2;
+                           % apply the test
 
-                        sigmaShallow = potential_density_gsw(profPres(1:end-1), profTemp(1:end-1), profPsal(1:end-1), profPresRef, longitude(idProf), latitude(idProf))';
-                        sigmaDeep = potential_density_gsw(profPres(2:end), profTemp(2:end), profPsal(2:end), profPresRef, longitude(idProf), latitude(idProf))';
+                           % top to bottom check (the shallow level should be flagged)
+                           profPresRef = (profPres(1:end-1)+profPres(2:end))/2;
 
-                        idToFlag = find((sigmaShallow - sigmaDeep) >= 0.03);
+                           sigmaShallow = potential_density_gsw(profPres(1:end-1), profTemp(1:end-1), profPsal(1:end-1), profPresRef, longitude(idProf), latitude(idProf))';
+                           sigmaDeep = potential_density_gsw(profPres(2:end), profTemp(2:end), profPsal(2:end), profPresRef, longitude(idProf), latitude(idProf))';
 
-                        % bottom to top check (the deep level should be flagged - add one
-                        % to the dected ids)
-                        idToFlag = sort(unique([idToFlag; find((sigmaDeep - sigmaShallow) <= -0.03) + 1]));
+                           idToFlag = find((sigmaShallow - sigmaDeep) >= 0.03);
 
-                        %                   for id = 1:length(idToFlag)
-                        %                      if (idD == 1)
-                        %                         fprintf('Density inversion detected: float %d cycle %d direction ''%c'' PRES %.1f TEMP %.3f PSAL %.3f\n', ...
-                        %                            a_floatNum, cycleNumber(idProf), direction(idProf), ...
-                        %                            profPres(idToFlag(id)), ...
-                        %                            profTemp(idToFlag(id)), ...
-                        %                            profPsal(idToFlag(id)));
-                        %                      else
-                        %                         fprintf('Density inversion detected: float %d cycle %d direction ''%c'' PRES_ADJUSTED %.1f TEMP_ADJUSTED %.3f PSAL_ADJUSTED %.3f\n', ...
-                        %                            a_floatNum, cycleNumber(idProf), direction(idProf), ...
-                        %                            profPres(idToFlag(id)), ...
-                        %                            profTemp(idToFlag(id)), ...
-                        %                            profPsal(idToFlag(id)));
-                        %                      end
-                        %                   end
+                           % bottom to top check (the deep level should be flagged - add one
+                           % to the dected ids)
+                           idToFlag = sort(unique([idToFlag; find((sigmaDeep - sigmaShallow) <= -0.03) + 1]));
 
-                        if (~isempty(idToFlag))
+                           %                   for id = 1:length(idToFlag)
+                           %                      if (idD == 1)
+                           %                         fprintf('Density inversion detected: float %d cycle %d direction ''%c'' PRES %.1f TEMP %.3f PSAL %.3f\n', ...
+                           %                            a_floatNum, cycleNumber(idProf), direction(idProf), ...
+                           %                            profPres(idToFlag(id)), ...
+                           %                            profTemp(idToFlag(id)), ...
+                           %                            profPsal(idToFlag(id)));
+                           %                      else
+                           %                         fprintf('Density inversion detected: float %d cycle %d direction ''%c'' PRES_ADJUSTED %.1f TEMP_ADJUSTED %.3f PSAL_ADJUSTED %.3f\n', ...
+                           %                            a_floatNum, cycleNumber(idProf), direction(idProf), ...
+                           %                            profPres(idToFlag(id)), ...
+                           %                            profTemp(idToFlag(id)), ...
+                           %                            profPsal(idToFlag(id)));
+                           %                      end
+                           %                   end
 
-                           tempDataQc(idProf, idNoDefAndGood(idToFlag)) = set_qc(tempDataQc(idProf, idNoDefAndGood(idToFlag)), g_decArgo_qcStrBad);
-                           dataStruct.(tempDataQcName) = tempDataQc;
+                           if (~isempty(idToFlag))
 
-                           psalDataQc(idProf, idNoDefAndGood(idToFlag)) = set_qc(psalDataQc(idProf, idNoDefAndGood(idToFlag)), g_decArgo_qcStrBad);
-                           dataStruct.(psalDataQcName) = psalDataQc;
+                              tempDataQc(idProf, idNoDefAndGood(idToFlag)) = set_qc(tempDataQc(idProf, idNoDefAndGood(idToFlag)), g_decArgo_qcStrBad);
+                              dataStruct.(tempDataQcName) = tempDataQc;
 
-                           testFailedList(14, idProf) = 1;
-                           testFailedListForTraj{14, idProf} = [testFailedListForTraj{14, idProf} idNoDefAndGood(idToFlag)];
+                              psalDataQc(idProf, idNoDefAndGood(idToFlag)) = set_qc(psalDataQc(idProf, idNoDefAndGood(idToFlag)), g_decArgo_qcStrBad);
+                              dataStruct.(psalDataQcName) = psalDataQc;
+
+                              testFailedList(14, idProf) = 1;
+                              testFailedListForTraj{14, idProf} = [testFailedListForTraj{14, idProf} idNoDefAndGood(idToFlag)];
+                           end
                         end
                      end
                   end
@@ -5105,6 +5199,53 @@ if (testFlagList(57) == 1)
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TEST 58: CDOM specific test
+%
+if (testFlagList(58) == 1)
+
+   %%%%%%%%%%%%%%%%%%%%%%
+   % CDOM specific test:
+   % set CDOM_QC = '3'
+
+   if (ismember('CDOM', ncParamNameList))
+
+      % list of parameters concerned by this test
+      test58ParameterList = [ ...
+         {'CDOM'} ...
+         ];
+
+      for idP = 1:length(test58ParameterList)
+         paramName = test58ParameterList{idP};
+         if (ismember(paramName, ncParamNameList))
+
+            for idProf = 1:length(juld)
+
+               % retrieve PARAM data
+               [paramData, paramDataQc, paramDataFillValue, ~, paramDataQcName] = ...
+                  get_param_data(paramName, dataStruct, idProf, 'R');
+
+               if (~isempty(paramData))
+
+                  profParam = paramData(idProf, :);
+
+                  % initialize Qc flags (with QC = '3')
+                  idNoDefParam = find(profParam ~= paramDataFillValue);
+                  paramDataQc(idProf, idNoDefParam) = set_qc(paramDataQc(idProf, idNoDefParam), g_decArgo_qcStrCorrectable);
+                  dataStruct.(paramDataQcName) = paramDataQc;
+
+                  testDoneList(58, idProf) = 1;
+                  testDoneListForTraj{58, idProf} = [testDoneListForTraj{58, idProf} idNoDefParam];
+
+                  testFailedList(58, idProf) = 1;
+                  testFailedListForTraj{58, idProf} = [testFailedListForTraj{58, idProf} idNoDefParam];
+               end
+            end
+         end
+      end
+   end
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % TEST 59: NITRATE specific test
 %
 if (testFlagList(59) == 1)
@@ -5525,6 +5666,8 @@ if (testFlagList(63) == 1)
          profPsalCtd, profPsalCtdQc, psalCtdDataFillValue] = ...
          get_ctd_data(a_floatNum, dataStruct, vssList, 'R');
 
+      idMtime = find(strcmp('MTIME', ncParamNameList) == 1, 1);
+
       idPres = find(strcmp('PRES', ncParamNameList) == 1, 1);
       idTemp = find(strcmp('TEMP', ncParamNameList) == 1, 1);
       idPsal = find(strcmp('PSAL', ncParamNameList) == 1, 1);
@@ -5538,6 +5681,11 @@ if (testFlagList(63) == 1)
       if (~isempty(idPres) && ~isempty(idTemp) && ~isempty(idPsal) && ...
             ~isempty(idFluoChla) && ~isempty(idChla) && ~isempty(idChlaAdj) && ...
             ~isempty(idChlaFluo) && ~isempty(idChlaFluoAdj))
+
+         mtimeData = [];
+         if (~isempty(idMtime))
+            mtimeData = dataStruct.(ncParamDataList{idMtime});
+         end
 
          presData = dataStruct.(ncParamDataList{idPres});
          presDataQc = dataStruct.(ncParamDataQcList{idPres});
@@ -5567,223 +5715,264 @@ if (testFlagList(63) == 1)
                ~isempty(chlaData) && ~isempty(chlaFluoData))
 
             for idProf = 1:length(juld)
-               if ((latitude(idProf) ~= paramLat.fillValue) && ...
-                     (longitude(idProf) ~= paramLon.fillValue))
 
-                  profPresFluoChla = presData(idProf, :);
-                  profPresFluoChlaQc = presDataQc(idProf, :);
-                  profFluoChla = fluoChlaData(idProf, :);
-                  profFluoChlaQc = fluoChlaDataQc(idProf, :);
-                  profChla = chlaData(idProf, :);
-                  profChlaQc = chlaDataQc(idProf, :);
-                  profChlaAdj = chlaDataAdj(idProf, :);
-                  profChlaAdjQc = chlaDataAdjQc(idProf, :);
-                  profChlaFluo = chlaFluoData(idProf, :);
-                  profChlaFluoQc = chlaFluoDataQc(idProf, :);
-                  profChlaFluoAdj = chlaFluoDataAdj(idProf, :);
-                  profChlaFluoAdjQc = chlaFluoDataAdjQc(idProf, :);
+               profMtimeChla = [];
+               if (~isempty(mtimeData))
+                  profMtimeChla = mtimeData(idProf, :);
+               end
+               profPresFluoChla = presData(idProf, :);
+               profPresFluoChlaQc = presDataQc(idProf, :);
+               profFluoChla = fluoChlaData(idProf, :);
+               profFluoChlaQc = fluoChlaDataQc(idProf, :);
+               profChla = chlaData(idProf, :);
+               profChlaQc = chlaDataQc(idProf, :);
+               profChlaAdj = chlaDataAdj(idProf, :);
+               profChlaAdjQc = chlaDataAdjQc(idProf, :);
+               profChlaFluo = chlaFluoData(idProf, :);
+               profChlaFluoQc = chlaFluoDataQc(idProf, :);
 
-                  if (any(profFluoChla ~= fluoChlaDataFillValue))
+               if (any(profFluoChla ~= fluoChlaDataFillValue))
 
-                     % if (direction(idProf) == 'D') && (cycleNumber(idProf) == 4)
-                     %    a=1
-                     % end
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % retrieve DARK_CHLA and SCALE_CHLA at launch from Json meta-data file
+                  darkChlaId = find(strcmp('TEST063_DARK_CHLA', a_testMetaData) == 1);
+                  if (~isempty(darkChlaId))
+                     darkChla = a_testMetaData{darkChlaId+1};
+                  else
+                     fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d: DARK_CHLA needed to perform test #63 - test #63 not performed\n', ...
+                        a_floatNum, cycleNumber(idProf));
+                     testFlagList(63) = 0;
+                     continue
+                  end
+                  scaleChlaId = find(strcmp('TEST063_SCALE_CHLA', a_testMetaData) == 1);
+                  if (~isempty(scaleChlaId))
+                     scaleChla = a_testMetaData{scaleChlaId+1};
+                  else
+                     fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d: SCALE_CHLA needed to perform test #63 - test #63 not performed\n', ...
+                        a_floatNum, cycleNumber(idProf));
+                     testFlagList(63) = 0;
+                     continue
+                  end
 
-                     % retrieve DARK_CHLA and SCALE_CHLA at launch from Json meta-data
-                     % file
-                     darkChlaId = find(strcmp('TEST063_DARK_CHLA', a_testMetaData) == 1);
-                     if (~isempty(darkChlaId))
-                        darkChla = a_testMetaData{darkChlaId+1};
+                  % fprintf('RTQC_VERB: TEST063: Float #%d Cycle #%d: launch DARK_CHLA = %g launch SCALE_CHLA = %g \n', ...
+                  %    a_floatNum, cycleNumber(idProf), darkChla, scaleChla);
+
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % retrieve PHYSIO_RATIO to adjust CHLA
+                  if ((positionQc(idProf) == g_decArgo_qcStrGood) || ...
+                        (positionQc(idProf) == g_decArgo_qcStrInterpolated))
+                     physioRatio = get_chla_cor_fact_data(longitude(idProf), latitude(idProf));
+                     chlaAdjQcValueToSet = g_decArgo_qcStrGood;
+                     commentType = 'extracted';
+                     if (isnan(physioRatio))
+                        if (~isnan(g_decArgo_physioRatioLastProfValidPos))
+                           physioRatio = g_decArgo_physioRatioLastProfValidPos;
+                           chlaAdjQcValueToSet = g_decArgo_qcStrProbablyGood;
+                           commentType = 'last good FV';
+                           % fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d%c: No PHYSIO_RATIO available, using the one of the last profile with valid position (PHYSIO_RATIO = %g)\n', ...
+                           %    a_floatNum, cycleNumber(idProf), direction(idProf), g_decArgo_physioRatioLastProfValidPos);
+                        else
+                           physioRatio = 2;
+                           chlaAdjQcValueToSet = g_decArgo_qcStrProbablyGood;
+                           commentType = 'default';
+                           % fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d%c: No PHYSIO_RATIO available, using (PHYSIO_RATIO = 2)\n', ...
+                           %    a_floatNum, cycleNumber(idProf), direction(idProf));
+                        end
                      else
-                        fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d: DARK_CHLA needed to perform test #63 - test #63 not performed\n', ...
-                           a_floatNum, cycleNumber(idProf));
-                        testFlagList(63) = 0;
-                        continue
+                        g_decArgo_physioRatioLastProfValidPos = physioRatio;
                      end
-                     scaleChlaId = find(strcmp('TEST063_SCALE_CHLA', a_testMetaData) == 1);
-                     if (~isempty(scaleChlaId))
-                        scaleChla = a_testMetaData{scaleChlaId+1};
+                  else
+                     if (~isnan(g_decArgo_physioRatioLastProfValidPos))
+                        physioRatio = g_decArgo_physioRatioLastProfValidPos;
+                        chlaAdjQcValueToSet = g_decArgo_qcStrProbablyGood;
+                        commentType = 'last good BP';
+                        % fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d%c: Profile with a missing or bad position, using PHYSIO_RATIO of the last profile with valid position (PHYSIO_RATIO = %g)\n', ...
+                        %    a_floatNum, cycleNumber(idProf), direction(idProf), g_decArgo_physioRatioLastProfValidPos);
                      else
-                        fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d: SCALE_CHLA needed to perform test #63 - test #63 not performed\n', ...
-                           a_floatNum, cycleNumber(idProf));
-                        testFlagList(63) = 0;
-                        continue
+                        physioRatio = 2;
+                        chlaAdjQcValueToSet = g_decArgo_qcStrProbablyGood;
+                        commentType = 'default';
+                        % fprintf('RTQC_WARNING: TEST063: Float #%d Cycle #%d%c: Profile with a missing or bad position, using (PHYSIO_RATIO = 2)\n', ...
+                        %    a_floatNum, cycleNumber(idProf), direction(idProf));
                      end
+                  end
 
-                     % fprintf('RTQC_VERB: TEST063: Float #%d Cycle #%d: launch DARK_CHLA = %g launch SCALE_CHLA = %g \n', ...
-                     %    a_floatNum, cycleNumber(idProf), darkChla, scaleChla);
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % retrieve PRELIM_DARK_CHLA from previous profile files
+                  prelimDarkChla = '';
+                  if (cycleNumber(idProf) > 1)
 
-                     prelimDarkChla = '';
-                     if (cycleNumber(idProf) > 1)
+                     % retrieve PRELIM_DARK_CHLA from NetCDF scientific calibration
+                     % information
+                     prelimDarkChlaStr = '';
+                     findInCyNum = cycleNumber(idProf) - 1;
+                     [~, fileName, fileExt] = fileparts(ncMonoProfInputPathFileName);
+                     while (isempty(prelimDarkChlaStr) && (findInCyNum > 0))
 
-                        % retrieve PRELIM_DARK_CHLA from NetCDF scientific calibration
-                        % information
-                        prelimDarkChlaStr = '';
-                        findInCyNum = cycleNumber(idProf) - 1;
-                        [~, fileName, fileExt] = fileparts(ncMonoProfInputPathFileName);
-                        while (isempty(prelimDarkChlaStr) && (findInCyNum > 0))
-
-                           bFileToFind = '';
-                           bfileName = ['B' fileName(1:end-3) sprintf('%03d', findInCyNum) fileExt];
-                           if (g_decArgo_realtimeFlag == 1)
-                              if (~isempty(g_decArgo_filesToMove))
-                                 idF = find(strcmp(bfileName, g_decArgo_filesToMove(:, 1)));
-                                 if (~isempty(idF))
-                                    bFileToFind = g_decArgo_filesToMove{idF, 2};
-                                 end
+                        bFileToFind = '';
+                        bfileName = ['B' fileName(1:end-3) sprintf('%03d', findInCyNum) fileExt];
+                        if (g_decArgo_realtimeFlag == 1)
+                           if (~isempty(g_decArgo_filesToMove))
+                              idF = find(strcmp(bfileName, g_decArgo_filesToMove(:, 1)));
+                              if (~isempty(idF))
+                                 bFileToFind = g_decArgo_filesToMove{idF, 2};
                               end
                            end
-                           if (isempty(bFileToFind))
-                              if (a_justAfterDecodingFlag == 1)
-                                 bFileToFind = [g_decArgo_dirOutputNetcdfFile '/' num2str(a_floatNum) '/profiles/' bfileName];
-                              else
-                                 [monoProfWithQc, ~, ~] = fileparts(ncMonoProfOutputPathFileName);
-                                 bFileToFind = [monoProfWithQc '/' bfileName];
-                              end
+                        end
+                        if (isempty(bFileToFind))
+                           if (a_justAfterDecodingFlag == 1)
+                              bFileToFind = [g_decArgo_dirOutputNetcdfFile '/' num2str(a_floatNum) '/profiles/' bfileName];
+                           else
+                              [monoProfWithQc, ~, ~] = fileparts(ncMonoProfOutputPathFileName);
+                              bFileToFind = [monoProfWithQc '/' bfileName];
                            end
+                        end
 
-                           if (exist(bFileToFind, 'file') == 2)
+                        if (exist(bFileToFind, 'file') == 2)
 
-                              % retrieve information on CHLA adjustments
-                              wantedVars = [ ...
-                                 {'PARAMETER'} ...
-                                 {'SCIENTIFIC_CALIB_COEFFICIENT'} ...
-                                 {'SCIENTIFIC_CALIB_DATE'} ...
-                                 ];
+                           % retrieve information on CHLA adjustments
+                           wantedVars = [ ...
+                              {'PARAMETER'} ...
+                              {'SCIENTIFIC_CALIB_COEFFICIENT'} ...
+                              {'SCIENTIFIC_CALIB_DATE'} ...
+                              ];
 
-                              [ncBFileData] = get_data_from_nc_file(bFileToFind, wantedVars);
+                           [ncBFileData] = get_data_from_nc_file(bFileToFind, wantedVars);
 
-                              chlaCalibDate = [];
-                              chlaCalibCoef = [];
+                           chlaCalibDate = [];
+                           chlaCalibCoef = [];
 
-                              parameter = get_data_from_name('PARAMETER', ncBFileData);
-                              scientificCalibCoefficient = get_data_from_name('SCIENTIFIC_CALIB_COEFFICIENT', ncBFileData);
-                              scientificCalibDate = get_data_from_name('SCIENTIFIC_CALIB_DATE', ncBFileData);
-                              [~, nParam, nCalib, nProf] = size(parameter);
-                              for idP = 1:nProf
-                                 for idCalib = 1:nCalib
-                                    for idParam = 1:nParam
-                                       paramName = deblank(parameter(:, idParam, idCalib, idP)');
-                                       if (~isempty(paramName))
-                                          if (strcmp(paramName, 'CHLA'))
-                                             calibDate = deblank(scientificCalibDate(:, idParam, idCalib, idP)');
-                                             if (~isempty(calibDate))
-                                                chlaCalibDate(end+1) = datenum(calibDate, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
-                                                chlaCalibCoef{end+1} = deblank(scientificCalibCoefficient(:, idParam, idCalib, idP)');
-                                             end
+                           parameter = get_data_from_name('PARAMETER', ncBFileData);
+                           scientificCalibCoefficient = get_data_from_name('SCIENTIFIC_CALIB_COEFFICIENT', ncBFileData);
+                           scientificCalibDate = get_data_from_name('SCIENTIFIC_CALIB_DATE', ncBFileData);
+                           [~, nParam, nCalib, nProf] = size(parameter);
+                           for idP = 1:nProf
+                              for idCalib = 1:nCalib
+                                 for idParam = 1:nParam
+                                    paramName = deblank(parameter(:, idParam, idCalib, idP)');
+                                    if (~isempty(paramName))
+                                       if (strcmp(paramName, 'CHLA'))
+                                          calibDate = deblank(scientificCalibDate(:, idParam, idCalib, idP)');
+                                          if (~isempty(calibDate))
+                                             chlaCalibDate(end+1) = datenum(calibDate, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+                                             chlaCalibCoef{end+1} = deblank(scientificCalibCoefficient(:, idParam, idCalib, idP)');
                                           end
                                        end
                                     end
                                  end
                               end
-                              if (~isempty(chlaCalibDate))
-                                 [~, idCalib] = max(chlaCalibDate);
-                                 calibCoef = chlaCalibCoef{idCalib};
-                                 prelimDarkChlaStr = parse_calib_coef(calibCoef, 'PRELIM_DARK_CHLA');
+                           end
+                           if (~isempty(chlaCalibDate))
+                              [~, idCalib] = max(chlaCalibDate);
+                              calibCoef = chlaCalibCoef{idCalib};
+                              prelimDarkChlaStr = parse_calib_coef(calibCoef, 'PRELIM_DARK_CHLA');
 
-                                 if (~isempty(prelimDarkChlaStr))
-                                    [prelimDarkChla, count, errmsg, nextIndex] = sscanf(prelimDarkChlaStr(2:end-1),'%g,');
-                                    if (isempty(errmsg))
-                                       prelimDarkChla = prelimDarkChla';
-                                    else
-                                       fprintf('RTQC_ERROR: TEST063: Float #%d Cycle #%d: error while parsing PRELIM_DARK_CHLA in file %s\n', ...
-                                          a_floatNum, cycleNumber(idProf), bFileToFind);
-                                       prelimDarkChlaStr = '';
-                                    end
-                                    % else
-                                    %    fprintf('RTQC_ERROR: TEST063: Float #%d Cycle #%d: PRELIM_DARK_CHLA not found in file %s\n', ...
-                                    %       a_floatNum, cycleNumber(idProf), bFileToFind);
+                              if (~isempty(prelimDarkChlaStr))
+                                 [prelimDarkChla, count, errmsg, nextIndex] = sscanf(prelimDarkChlaStr(2:end-1),'%g,');
+                                 if (isempty(errmsg))
+                                    prelimDarkChla = prelimDarkChla';
+                                 else
+                                    fprintf('RTQC_ERROR: TEST063: Float #%d Cycle #%d: error while parsing PRELIM_DARK_CHLA in file %s\n', ...
+                                       a_floatNum, cycleNumber(idProf), bFileToFind);
+                                    prelimDarkChlaStr = '';
                                  end
+                                 % else
+                                 %    fprintf('RTQC_ERROR: TEST063: Float #%d Cycle #%d: PRELIM_DARK_CHLA not found in file %s\n', ...
+                                 %       a_floatNum, cycleNumber(idProf), bFileToFind);
                               end
                            end
-                           if (isempty(prelimDarkChlaStr))
-                              findInCyNum = findInCyNum - 1;
-                           end
                         end
-                     end
-
-                     % fprintf('RTQC_VERB: TEST063: Float #%d Cycle #%d: length(PRELIM_DARK_CHLA) = %d\n', ...
-                     %    a_floatNum, cycleNumber(idProf), length(prelimDarkChla));
-                     % if (~isempty(prelimDarkChla))
-                     %    valuesStr = sprintf('%g, ', prelimDarkChla);
-                     %    fprintf('RTQC_VERB: TEST063: Float #%d Cycle #%d: PRELIM_DARK_CHLA = [%s]\n', ...
-                     %       a_floatNum, cycleNumber(idProf), valuesStr(1:end-2));
-                     % end
-
-                     [profChlaQc, profChlaAdj, profChlaAdjQc, ...
-                        profChlaFluoQc, profChlaFluoAdj, profChlaFluoAdjQc, chlaAdjInfo, ...
-                        testDoneList, testFailedList, ...
-                        testDoneListForTraj, testFailedListForTraj] = ...
-                        add_chla_rtqc_to_profile_file( ...
-                        a_floatNum, juld(idProf), cycleNumber(idProf), ...
-                        profPresFluoChla, profPresFluoChlaQc, presDataFillValue, ...
-                        profFluoChla, profFluoChlaQc, fluoChlaDataFillValue, ...
-                        profChla, profChlaQc, chlaDataFillValue, ...
-                        profChlaAdj, profChlaAdjQc, chlaDataAdjFillValue, ...
-                        profChlaFluo, profChlaFluoQc, chlaFluoDataFillValue, ...
-                        profChlaFluoAdj, profChlaFluoAdjQc, chlaFluoDataAdjFillValue, ...
-                        darkChla, scaleChla, prelimDarkChla, ...
-                        profPresCtd, profPresCtdQc, presCtdDataFillValue, ...
-                        profTempCtd, profTempCtdQc, tempCtdDataFillValue, ...
-                        profPsalCtd, profPsalCtdQc, psalCtdDataFillValue, ...
-                        longitude(idProf), latitude(idProf), ...
-                        testFlagList(6), idProf, ...
-                        testDoneList, testFailedList, ...
-                        testDoneListForTraj, testFailedListForTraj);
-
-                     if (~isempty(profChlaQc))
-                        chlaDataQc(idProf, :) = profChlaQc;
-                        dataStruct.(ncParamDataQcList{idChla}) = chlaDataQc;
-
-                        chlaDataAdj(idProf, :) = profChlaAdj;
-                        dataStruct.(ncParamAdjDataList{idChlaAdj}) = chlaDataAdj;
-                        chlaDataAdjQc(idProf, :) = profChlaAdjQc;
-                        dataStruct.(ncParamAdjDataQcList{idChlaAdj}) = chlaDataAdjQc;
-
-                        chlaFluoDataQc(idProf, :) = profChlaFluoQc;
-                        dataStruct.(ncParamDataQcList{idChlaFluo}) = chlaFluoDataQc;
-
-                        chlaFluoDataAdj(idProf, :) = profChlaFluoAdj;
-                        dataStruct.(ncParamAdjDataList{idChlaFluoAdj}) = chlaFluoDataAdj;
-                        chlaFluoDataAdjQc(idProf, :) = profChlaFluoAdjQc;
-                        dataStruct.(ncParamAdjDataQcList{idChlaFluoAdj}) = chlaFluoDataAdjQc;
-
-                        chlaAdjInfoList{idProf} = chlaAdjInfo;
-
-                        if (~isempty(find((profChlaQc == g_decArgo_qcStrProbablyGood) | ...
-                              (profChlaQc == g_decArgo_qcStrCorrectable), 1)))
-                           testFailedList(63, idProf) = 1;
-                           testFailedListForTraj{63, idProf} = [testFailedListForTraj{63, idProf} ...
-                              find((profChlaQc == g_decArgo_qcStrProbablyGood) | ...
-                              (profChlaQc == g_decArgo_qcStrCorrectable))];
+                        if (isempty(prelimDarkChlaStr))
+                           findInCyNum = findInCyNum - 1;
                         end
-
-                        testDoneList(63, idProf) = 1;
-                        testDoneListForTraj{63, idProf} = [testDoneListForTraj{63, idProf} find(profChlaQc ~= g_decArgo_qcStrDef)];
                      end
                   end
-               else
 
-                  % set CHLA_QC = '3' for not located profile
-                  profChla = chlaData(idProf, :);
+                  % fprintf('RTQC_VERB: TEST063: Float #%d Cycle #%d: length(PRELIM_DARK_CHLA) = %d\n', ...
+                  %    a_floatNum, cycleNumber(idProf), length(prelimDarkChla));
+                  % if (~isempty(prelimDarkChla))
+                  %    valuesStr = sprintf('%g, ', prelimDarkChla);
+                  %    fprintf('RTQC_VERB: TEST063: Float #%d Cycle #%d: PRELIM_DARK_CHLA = [%s]\n', ...
+                  %       a_floatNum, cycleNumber(idProf), valuesStr(1:end-2));
+                  % end
 
-                  if (any(profChla ~= chlaDataFillValue))
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % process profile data
 
-                     profChlaQc = chlaDataQc(idProf, :);
+                  [profChlaQc, profChlaAdj, profChlaAdjQc, ...
+                     profChlaFluoQc, profChlaFluoAdj, profChlaFluoAdjQc, ...
+                     chlaAdjInfo, ...
+                     testDoneList, testFailedList, ...
+                     testDoneListForTraj, testFailedListForTraj] = ...
+                     add_chla_rtqc_to_profile_file( ...
+                     a_floatNum, cycleNumber(idProf), ...
+                     profPresFluoChla, profPresFluoChlaQc, presDataFillValue, ...
+                     profFluoChla, profFluoChlaQc, fluoChlaDataFillValue, ...
+                     profChla, profChlaQc, chlaDataFillValue, ...
+                     profChlaAdj, profChlaAdjQc, chlaDataAdjFillValue, ...
+                     profChlaFluo, profChlaFluoQc, chlaFluoDataFillValue, ...
+                     darkChla, scaleChla, prelimDarkChla, ...
+                     physioRatio, chlaAdjQcValueToSet, ...
+                     profPresCtd, profPresCtdQc, presCtdDataFillValue, ...
+                     profTempCtd, profTempCtdQc, tempCtdDataFillValue, ...
+                     profPsalCtd, profPsalCtdQc, psalCtdDataFillValue, ...
+                     juld(idProf), juldQc(idProf), ...
+                     longitude(idProf), latitude(idProf), positionQc(idProf), ...
+                     testFlagList(6), idProf, ...
+                     testDoneList, testFailedList, ...
+                     testDoneListForTraj, testFailedListForTraj);
+                  chlaAdjInfo.commentType = commentType; % for SCIENTIFIC_CALIB_COMMENT
 
-                     idNoDefParam = find(profChla ~= chlaDataFillValue);
-                     profChlaQc(idNoDefParam) = set_qc(profChlaQc(idNoDefParam), g_decArgo_qcStrCorrectable);
+                  chlaDataQc(idProf, :) = profChlaQc;
+                  dataStruct.(ncParamDataQcList{idChla}) = chlaDataQc;
 
-                     chlaDataQc(idProf, :) = profChlaQc;
-                     dataStruct.(ncParamDataQcList{idChla}) = chlaDataQc;
+                  chlaDataAdj(idProf, :) = profChlaAdj;
+                  dataStruct.(ncParamAdjDataList{idChlaAdj}) = chlaDataAdj;
+                  chlaDataAdjQc(idProf, :) = profChlaAdjQc;
+                  dataStruct.(ncParamAdjDataQcList{idChlaAdj}) = chlaDataAdjQc;
 
+                  chlaFluoDataQc(idProf, :) = profChlaFluoQc;
+                  dataStruct.(ncParamDataQcList{idChlaFluo}) = chlaFluoDataQc;
+
+                  chlaFluoDataAdj(idProf, :) = profChlaFluoAdj;
+                  dataStruct.(ncParamAdjDataList{idChlaFluoAdj}) = chlaFluoDataAdj;
+                  chlaFluoDataAdjQc(idProf, :) = profChlaFluoAdjQc;
+                  dataStruct.(ncParamAdjDataQcList{idChlaFluoAdj}) = chlaFluoDataAdjQc;
+
+                  chlaAdjInfoList{idProf} = chlaAdjInfo;
+
+                  if (~isempty(find((profChlaQc == g_decArgo_qcStrProbablyGood) | ...
+                        (profChlaQc == g_decArgo_qcStrCorrectable), 1)))
                      testFailedList(63, idProf) = 1;
                      testFailedListForTraj{63, idProf} = [testFailedListForTraj{63, idProf} ...
-                        find(profChlaQc == g_decArgo_qcStrCorrectable)];
-
-                     testDoneList(63, idProf) = 1;
-                     testDoneListForTraj{63, idProf} = [testDoneListForTraj{63, idProf} find(profChlaQc ~= g_decArgo_qcStrDef)];
+                        find((profChlaQc == g_decArgo_qcStrProbablyGood) | ...
+                        (profChlaQc == g_decArgo_qcStrCorrectable))];
                   end
+
+                  testDoneList(63, idProf) = 1;
+                  testDoneListForTraj{63, idProf} = [testDoneListForTraj{63, idProf} find(profChlaQc ~= g_decArgo_qcStrDef)];
+
+                  g_decArgo_profDataStruct = [];
+                  g_decArgo_profDataStruct.cycleNumber = cycleNumber(idProf);
+                  g_decArgo_profDataStruct.direction = direction(idProf);
+                  g_decArgo_profDataStruct.juld = juld(idProf);
+                  g_decArgo_profDataStruct.scaleChla = scaleChla;
+                  g_decArgo_profDataStruct.darkPChla = chlaAdjInfo.darkPChla;
+                  g_decArgo_profDataStruct.physioRatio = physioRatio;
+                  g_decArgo_profDataStruct.chlaAdjQc = num2str(max(str2double(chlaAdjQcValueToSet), str2double(chlaAdjInfo.chlaAdjQc)));
+                  g_decArgo_profDataStruct.chlaFluoAdjQC = chlaAdjInfo.chlaFluoAdjQc;
+                  g_decArgo_profDataStruct.MTIME = profMtimeChla;
+                  g_decArgo_profDataStruct.PRES = profPresFluoChla;
+                  g_decArgo_profDataStruct.PRES_QC = profPresFluoChlaQc;
+                  g_decArgo_profDataStruct.FLUORESCENCE_CHLA = profFluoChla;
+                  g_decArgo_profDataStruct.CHLA = profChla;
+                  g_decArgo_profDataStruct.CHLA_QC = profChlaQc;
+                  g_decArgo_profDataStruct.CHLA_ADJUSTED = profChlaAdj;
+                  g_decArgo_profDataStruct.CHLA_ADJUSTED_QC = profChlaAdjQc;
+                  g_decArgo_profDataStruct.CHLA_FLUORESCENCE = profChlaFluo;
+                  g_decArgo_profDataStruct.CHLA_FLUORESCENCE_QC = profChlaFluoQc;
+                  g_decArgo_profDataStruct.CHLA_FLUORESCENCE_ADJUSTED = profChlaFluoAdj;
+                  g_decArgo_profDataStruct.CHLA_FLUORESCENCE_ADJUSTED_QC = profChlaFluoAdjQc;
                end
             end
          end
@@ -6030,46 +6219,63 @@ if (~isempty(g_rtqc_trajData))
 
       % collect profile data
       dataProf = [];
+      dataProfPres = [];
       dimNValuesProf = [];
+      paramNValuesProf = [];
       for idProf = 1:length(juld)
          dataBis = [];
          for idP = 1:length(ncProfTrajNameList)
-            idParam = find(strcmp(ncProfTrajNameList{idP}, ncParamNameList) == 1, 1);
+            idParam = find(strcmp(ncProfTrajNameList{idP}, ncParamNameList), 1);
             data = dataStruct.(ncParamDataList{idParam});
             if (ismember(ncProfTrajNameList{idP}, g_decArgo_paramWithExtraDimList))
                dimNValuesProf = [dimNValuesProf size(data, 3)];
+               paramNValuesProf{end+1} = ncProfTrajNameList{idP};
             end
             if (ndims(data) == 3)
                dataBis = [dataBis permute(data(idProf, :, :), [2 3 1])];
             else
                dataBis = [dataBis data(idProf, :)'];
+               if (strcmp(ncProfTrajNameList{idP}, 'PRES'))
+                  dataProfPres{idProf} = data(idProf, :)';
+               end
             end
          end
          dataProf{idProf} = dataBis;
       end
-      dimNValuesProf = unique(dimNValuesProf);
+      % dimNValuesProf = unique(dimNValuesProf);
 
       % collect traj data
       dataTraj = [];
       dataTrajFillValue = [];
+      dataTrajPres = [];
+      dataTrajPresFillValue = [];
       for idP = 1:length(ncProfTrajNameList)
          idParam = find(strcmp(ncProfTrajNameList{idP}, g_rtqc_trajData.ncTrajParamNameList) == 1, 1);
          data = g_rtqc_trajData.(g_rtqc_trajData.ncTrajParamDataList{idParam});
          if (ismember(ncProfTrajNameList{idP}, g_decArgo_paramWithExtraDimList))
             dimNValuesTraj = size(data, 2);
-            if (dimNValuesTraj > dimNValuesProf)
+            idF = find(strcmp(ncProfTrajNameList{idP}, paramNValuesProf));
+            dimNValuesProfParam = max(dimNValuesProf(idF));
+            if (dimNValuesTraj > dimNValuesProfParam)
                % anomaly in Remocean floats (Ex:6901440 #10)
                % N_VALUES = 45 for some profiles instead of 42
                % - N_VALUES = 45 in traj file - we do not consider additional
                % data
-               data = data(:, 1:dimNValuesProf);
-               fprintf('RTQC_WARNING: Float #%d: N_VALUES = %d in PROF file and N_VALUES = %d in TRAJ file - additional TRAJ data are ignored in the comparison\n', ...
-                  a_floatNum, dimNValuesProf, dimNValuesTraj);
+               % for other floats or variables (Ex: 1902578 and
+               % 'DOWN_IRRADIANCE_SPECTRUM') the N_VALUES may differ (68 and 70)
+               % from one profile to the other
+               data = data(:, 1:dimNValuesProfParam);
+               fprintf('RTQC_WARNING: Float #%d: N_VALUES = %d in PROF file and N_VALUES = %d in TRAJ file for parameter ''%s'' - additional TRAJ data are ignored in the comparison\n', ...
+                  a_floatNum, dimNValuesProfParam, dimNValuesTraj, ncProfTrajNameList{idP});
             end
          end
          dataFillValue = g_rtqc_trajData.ncTrajParamFillValueList{idParam};
          dataTraj = [dataTraj data];
          dataTrajFillValue = [dataTrajFillValue repmat(dataFillValue, 1, size(data, 2))];
+         if (strcmp(ncProfTrajNameList{idP}, 'PRES'))
+            dataTrajPres = data;
+            dataTrajPresFillValue = dataFillValue;
+         end
       end
 
       % link profile and trajectory data for concerned MC
@@ -6085,20 +6291,27 @@ if (~isempty(g_rtqc_trajData))
          if (any(dataTraj(idMeas, :) ~= dataTrajFillValue))
             for idProf = 1:size(profNmeasIndex, 2)
                profData = dataProf{idProf};
-               idLev = find(sum(profData == dataTraj(idMeas, :), 2) == size(profData, 2), 1, 'first');
-               if (~isempty(idLev))
-                  idLength = 1;
-                  while ((idLength <= size(profNmeasIndex, 1)) && ...
-                        (profNmeasIndex(idLength, idProf, idLev) ~= 0))
-                     idLength = idLength + 1;
+               profDataPres = dataProfPres{idProf};
+               if (dataTrajPres(idMeas) ~= dataTrajPresFillValue)
+                  idLev1 = find(profDataPres == dataTrajPres(idMeas)); % first search with PRES only to speed up the process
+                  if (~isempty(idLev1))
+                     idLev2 = find(sum(profData(idLev1, :) == dataTraj(idMeas, :), 2) == size(profData, 2), 1, 'first'); % second search will all parameter values
+                     if (~isempty(idLev2))
+                        idLev = idLev1(idLev2);
+                        idLength = 1;
+                        while ((idLength <= size(profNmeasIndex, 1)) && ...
+                              (profNmeasIndex(idLength, idProf, idLev) ~= 0))
+                           idLength = idLength + 1;
+                        end
+                        if (idLength > size(profNmeasIndex, 1))
+                           profNmeasIndex = cat(1, profNmeasIndex, ...
+                              zeros(1, length(dataProf), size(dataProf{1}, 1)));
+                        end
+                        profNmeasIndex(idLength, idProf, idLev) = idMeas;
+                        found = 1;
+                        break
+                     end
                   end
-                  if (idLength > size(profNmeasIndex, 1))
-                     profNmeasIndex = cat(1, profNmeasIndex, ...
-                        zeros(1, length(dataProf), size(dataProf{1}, 1)));
-                  end
-                  profNmeasIndex(idLength, idProf, idLev) = idMeas;
-                  found = 1;
-                  break
                end
             end
             if (found == 0)
@@ -6199,11 +6412,11 @@ end
 
 % update test done/failed lists according to C and B file tests
 testDoneListCFile = testDoneList;
-testDoneListCFile([11 56 57 59:63], :) = 0;
+testDoneListCFile([11 56 57:63], :) = 0;
 testDoneListBFile = testDoneList;
 testDoneListBFile([8 14 24 25 26], :) = 0;
 testFailedListCFile = testFailedList;
-testFailedListCFile([11 56 57 59:63], :) = 0;
+testFailedListCFile([11 56 57:63], :) = 0;
 testFailedListBFile = testFailedList;
 testFailedListBFile([8 14 24 25 26], :) = 0;
 
@@ -6411,9 +6624,9 @@ function [o_inRegionFlag] = location_in_region(a_lon, a_lat, a_region)
 % output parameters initialization
 o_inRegionFlag = -1;
 
-for idR = 1:length(a_region)
+for idR = 1:size(a_region, 1)
    region = a_region(idR, :);
-   if ((a_lat >= region(1)) && (a_lat <= region(2)) && (a_lon >= region(3)) && (a_lon <= region(4)));
+   if ((a_lat >= region(1)) && (a_lat <= region(2)) && (a_lon >= region(3)) && (a_lon <= region(4)))
       o_inRegionFlag = 1;
       return
    end
@@ -6522,7 +6735,7 @@ global g_decArgo_jsonMetaData;
 % date of the file update
 dateUpdate = datestr(now_utc, 'yyyymmddHHMMSS');
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -6585,6 +6798,7 @@ for idFile = 1:2
       % update misc data (JULD_QC and POSITION_QC), <PARAM>_QC and PROFILE_<PARAM>_QC values
       for idParamQc = 1:2:length(a_dataQc)
          paramQcName = a_dataQc{idParamQc};
+
          if (var_is_present_dec_argo(fCdf, paramQcName))
 
             % <PARAM>_QC values
@@ -6592,33 +6806,68 @@ for idFile = 1:2
             if (strcmp(paramQcName, 'JULD_QC') || strcmp(paramQcName, 'POSITION_QC'))
                netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, paramQcName), dataQc');
             else
-               if (size(dataQc, 2) > nLevels)
-                  dataQc = dataQc(:, 1:nLevels);
-               end
-               netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, paramQcName), dataQc');
-
-               % PROFILE_<PARAM>_QC values
-               % the <PARAM>_ADJUSTED_QC values are after the <PARAM>_QC values in
-               % the a_dataQc list. So, if <PARAM>_ADJUSTED_QC values differ from
-               % FillValue, they will be used to compute PROFILE_<PARAM>_QC values.
-               profParamQcName = ['PROFILE_' paramQcName];
-               if (var_is_present_dec_argo(fCdf, profParamQcName))
-                  % compute PROFILE_<PARAM>_QC from <PARAM>_QC values
-                  newProfParamQc = repmat(g_decArgo_qcStrDef, 1, size(dataQc, 1));
-                  for idProf = 1:size(dataQc, 1)
-                     newProfParamQc(idProf) = compute_profile_quality_flag(dataQc(idProf, :));
+               if (ndims(dataQc) < 3)
+                  if (size(dataQc, 2) > nLevels)
+                     dataQc = dataQc(:, 1:nLevels);
                   end
-                  netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profParamQcName), newProfParamQc);
+                  netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, paramQcName), dataQc');
+
+                  % PROFILE_<PARAM>_QC values
+                  % the <PARAM>_ADJUSTED_QC values are after the <PARAM>_QC values in
+                  % the a_dataQc list. So, if <PARAM>_ADJUSTED_QC values differ from
+                  % FillValue, they will be used to compute PROFILE_<PARAM>_QC values.
+                  profParamQcName = ['PROFILE_' paramQcName];
+                  if (var_is_present_dec_argo(fCdf, profParamQcName))
+                     % compute PROFILE_<PARAM>_QC from <PARAM>_QC values
+                     newProfParamQc = repmat(g_decArgo_qcStrDef, 1, size(dataQc, 1));
+                     for idProf = 1:size(dataQc, 1)
+                        newProfParamQc(idProf) = compute_profile_quality_flag(dataQc(idProf, :));
+                     end
+                     netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profParamQcName), newProfParamQc);
+                  else
+                     if (~isempty(strfind(paramQcName, '_ADJUSTED_QC')))
+                        profParamQcName = ['PROFILE_' regexprep(paramQcName, '_ADJUSTED', '')];
+                        if (var_is_present_dec_argo(fCdf, profParamQcName))
+                           % compute PROFILE_<PARAM>_QC from <PARAM>_ADJUSTED_QC values
+                           for idProf = 1:size(dataQc, 1)
+                              if (any(dataQc(idProf, :) ~= g_decArgo_qcStrDef))
+                                 % the parameter is adjusted
+                                 newProfParamQc = compute_profile_quality_flag(dataQc(idProf, :));
+                                 netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profParamQcName), idProf-1, newProfParamQc);
+                              end
+                           end
+                        end
+                     end
+                  end
                else
-                  if (~isempty(strfind(paramQcName, '_ADJUSTED_QC')))
-                     profParamQcName = ['PROFILE_' regexprep(paramQcName, '_ADJUSTED', '')];
-                     if (var_is_present_dec_argo(fCdf, profParamQcName))
-                        % compute PROFILE_<PARAM>_QC from <PARAM>_ADJUSTED_QC values
-                        for idProf = 1:size(dataQc, 1)
-                           if (any(dataQc(idProf, :) ~= g_decArgo_qcStrDef))
-                              % the parameter is adjusted
-                              newProfParamQc = compute_profile_quality_flag(dataQc(idProf, :));
-                              netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profParamQcName), idProf-1, newProfParamQc);
+                  if (size(dataQc, 2) > nLevels)
+                     dataQc = dataQc(:, 1:nLevels, :);
+                  end
+                  netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, paramQcName), permute(dataQc, ndims(dataQc):-1:1));
+
+                  % PROFILE_<PARAM>_QC values
+                  % the <PARAM>_ADJUSTED_QC values are after the <PARAM>_QC values in
+                  % the a_dataQc list. So, if <PARAM>_ADJUSTED_QC values differ from
+                  % FillValue, they will be used to compute PROFILE_<PARAM>_QC values.
+                  profParamQcName = ['PROFILE_' paramQcName];
+                  if (var_is_present_dec_argo(fCdf, profParamQcName))
+                     % compute PROFILE_<PARAM>_QC from <PARAM>_QC values
+                     newProfParamQc = repmat(g_decArgo_qcStrDef, 1, size(dataQc, 1));
+                     for idProf = 1:size(dataQc, 1)
+                        newProfParamQc(idProf) = compute_profile_quality_flag(dataQc(idProf, :, :));
+                     end
+                     netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profParamQcName), newProfParamQc);
+                  else
+                     if (~isempty(strfind(paramQcName, '_ADJUSTED_QC')))
+                        profParamQcName = ['PROFILE_' regexprep(paramQcName, '_ADJUSTED', '')];
+                        if (var_is_present_dec_argo(fCdf, profParamQcName))
+                           % compute PROFILE_<PARAM>_QC from <PARAM>_ADJUSTED_QC values
+                           for idProf = 1:size(dataQc, 1)
+                              if (any(dataQc(idProf, :, :) ~= g_decArgo_qcStrDef))
+                                 % the parameter is adjusted
+                                 newProfParamQc = compute_profile_quality_flag(dataQc(idProf, :, :));
+                                 netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profParamQcName), idProf-1, newProfParamQc);
+                              end
                            end
                         end
                      end
@@ -6764,68 +7013,42 @@ for idFile = 1:2
                      idCalib = nCalib;
                   end
 
-                  if (1)
-
-                     if (idName == 1)
-                        if (isempty(a_chlaAdjInfo{idProf}.depthNPQ))
-                           equation = 'CHLA_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)/2';
-                        else
-                           equation = 'CHLA_ADJUSTED = CHLA_NPQ for PRES in [0,ZMaxFluo], CHLA_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)/2 otherwise';
-                        end
-
-                        if (isempty(a_chlaAdjInfo{idProf}.depthNPQ))
-                           coefficient = sprintf('PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g', ...
-                              a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla);
-                        else
-                           coefficient = sprintf('CHLA_NPQ = %g, ZMaxFluo = %g, PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g', ...
-                              a_chlaAdjInfo{idProf}.chlaNPQ/2, a_chlaAdjInfo{idProf}.depthNPQ, ...
-                              a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla);
-                        end
-
-                        comment = sprintf('CHLA real time adjustment (specified in %s and computed with MLD_LIMIT = %g, and following recommendations of Roesler et al., 2017 (%s))', ...
-                           a_chlaAdjInfo{idProf}.doi1, a_chlaAdjInfo{idProf}.mldLimit, a_chlaAdjInfo{idProf}.doi2);
+                  if (idName == 1)
+                     if (isempty(a_chlaAdjInfo{idProf}.depthNPQ))
+                        equation = 'CHLA_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)/PHYSIO_RATIO';
                      else
-                        equation = 'CHLA_FLUORESCENCE_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)';
-
-                        coefficient = sprintf('PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g', ...
-                           a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla);
-
-                        comment = sprintf('CHLA_FLUORESCENCE real time adjustment (specified in %s and computed with MLD_LIMIT = %g)', ...
-                           a_chlaAdjInfo{idProf}.doi1, a_chlaAdjInfo{idProf}.mldLimit);
+                        equation = 'CHLA_ADJUSTED = CHLA_NPQ for PRES in [0,ZMaxFluo], CHLA_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)/PHYSIO_RATIO otherwise';
                      end
 
+                     if (isempty(a_chlaAdjInfo{idProf}.depthNPQ))
+                        coefficient = sprintf('PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g, PHYSIO_RATIO = %g', ...
+                           a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla, a_chlaAdjInfo{idProf}.physioRatio);
+                     else
+                        coefficient = sprintf('CHLA_NPQ = %g, ZMaxFluo = %g, PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g, PHYSIO_RATIO = %g', ...
+                           a_chlaAdjInfo{idProf}.chlaNPQ/2, a_chlaAdjInfo{idProf}.depthNPQ, ...
+                           a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla, a_chlaAdjInfo{idProf}.physioRatio);
+                     end
+
+                     comment = sprintf('CHLA real time adjustment (specified in http://dx.doi.org/10.13155/35385 and computed with MLD_LIMIT = %g, and following recommendations of Sauzede et al., 2025 (https://doi.org/10.17882/105732)). ', ...
+                        a_chlaAdjInfo{idProf}.mldLimit);
+                     switch (a_chlaAdjInfo{idProf}.commentType)
+                        case 'extracted'
+                           comment = [comment 'PHYSIO_RATIO extracted from the LUT.'];
+                        case 'last good FV'
+                           comment = [comment 'PHYSIO_RATIO set to the last good extracted value.'];
+                        case 'last good BP'
+                           comment = [comment 'PHYSIO_RATIO set to the last good extracted value.'];
+                        case 'default'
+                           comment = [comment 'PHYSIO_RATIO set to the Roesler’s default value of 2.'];
+                     end
                   else
+                     equation = 'CHLA_FLUORESCENCE_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)';
 
-                     % TEMPORARY CHLA adjustment 20250411
+                     coefficient = sprintf('PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g', ...
+                        a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla);
 
-                     if (idName == 1)
-                        if (isempty(a_chlaAdjInfo{idProf}.depthNPQ))
-                           equation = 'CHLA_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)/PHYSIO_RATIO';
-                        else
-                           equation = 'CHLA_ADJUSTED = CHLA_NPQ for PRES in [0,ZMaxFluo], CHLA_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)/PHYSIO_RATIO otherwise';
-                        end
-
-                        if (isempty(a_chlaAdjInfo{idProf}.depthNPQ))
-                           coefficient = sprintf('PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g, PHYSIO_RATIO = %g', ...
-                              a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla, a_chlaAdjInfo{idProf}.physioRatio);
-                        else
-                           coefficient = sprintf('CHLA_NPQ = %g, ZMaxFluo = %g, PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g, PHYSIO_RATIO = %g', ...
-                              a_chlaAdjInfo{idProf}.chlaNPQ/2, a_chlaAdjInfo{idProf}.depthNPQ, ...
-                              a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla, a_chlaAdjInfo{idProf}.physioRatio);
-                        end
-
-                        comment = sprintf('CHLA real time adjustment (specified in %s and computed with MLD_LIMIT = %g, and PHYSIO_RATIO from version X.X in https://doi.org/TBD)', ...
-                           a_chlaAdjInfo{idProf}.doi1, a_chlaAdjInfo{idProf}.mldLimit);
-
-                     else
-                        equation = 'CHLA_FLUORESCENCE_ADJUSTED = ((FLUORESCENCE_CHLA-MEDIAN(PRELIM_DARK_CHLA))*SCALE_CHLA)';
-
-                        coefficient = sprintf('PRELIM_DARK_CHLA = [%s], SCALE_CHLA = %g', ...
-                           a_chlaAdjInfo{idProf}.prelimDarkChla, a_chlaAdjInfo{idProf}.scaleChla);
-
-                        comment = sprintf('CHLA_FLUORESCENCE real time adjustment (specified in %s and computed with MLD_LIMIT = %g)', ...
-                           a_chlaAdjInfo{idProf}.doi1, a_chlaAdjInfo{idProf}.mldLimit);
-                     end
+                     comment = sprintf('CHLA_FLUORESCENCE real time adjustment (specified in http://dx.doi.org/10.13155/35385 and computed with MLD_LIMIT = %g).', ...
+                        a_chlaAdjInfo{idProf}.mldLimit);
                   end
 
                   netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, 'SCIENTIFIC_CALIB_EQUATION'), ...

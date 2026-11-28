@@ -2,11 +2,13 @@
 % Create decoding buffers.
 %
 % SYNTAX :
-%  [o_decodedData] = create_decoding_buffers_212_214_216_217_218(a_decodedData, a_decoderId)
+% [o_decodedData] = create_decoding_buffers_212_214_216_217_218( ...
+%   a_decodedData, a_decoderId, a_launchDate)
 %
 % INPUT PARAMETERS :
 %   a_decodedData : decoded data
 %   a_decoderId   : float decoder Id
+%   a_launchDate  : launch date
 %
 % OUTPUT PARAMETERS :
 %   o_decodedData : decoded data (decoding buffers are in 'rankByCycle'
@@ -20,7 +22,8 @@
 % RELEASES :
 %   12/17/2018 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_decodedData] = create_decoding_buffers_212_214_216_217_218(a_decodedData, a_decoderId)
+function [o_decodedData] = create_decoding_buffers_212_214_216_217_218( ...
+   a_decodedData, a_decoderId, a_launchDate)
 
 % output parameters initialization
 o_decodedData = [];
@@ -653,6 +656,37 @@ for rankNum = rankNumList
    end
 end
 
+% if one cycle is in more than one buffers with no data for a second Iridium
+% session, concatenate the data in one buffer
+cyNumList = unique(tabCyNum);
+for cyNum = cyNumList
+   if (cyNum > 0)
+      idForCy = find(tabCyNum == cyNum);
+      rankNumList = setdiff(unique(tabRank(idForCy)), -1);
+      if (length(rankNumList) > 1)
+         irSessionList = setdiff(unique(tabIrSession(idForCy)), -1);
+         if ((length(irSessionList) == 1) && (irSessionList == 0))
+            idF1 = find(tabRank == rankNumList(1), 1);
+            rankNumList2 = setdiff(rankNumList, rankNumList(1));
+            idF2 = find(ismember(tabRank, rankNumList2));
+            tabRank(idF2) = tabRank(idF1);
+            tabSession(idF2) = tabSession(idF1);
+            tabSessionDeep(idF2) = tabSessionDeep(idF1);
+            if (any(tabDeep(idForCy) == 1))
+               tabDeep(idForCy) = 1;
+            else
+               tabDeep(idForCy) = 0;
+            end
+            if (any(tabDelayed(idForCy) == 0))
+               tabDelayed(idForCy) = 0;
+            else
+               tabDelayed(idForCy) = 1;
+            end
+         end
+      end
+   end
+end
+
 % sort rank numbers according to cycle numbers
 rank = 1;
 cyNumList = unique(tabCyNum);
@@ -668,14 +702,10 @@ end
 
 % specific
 if (ismember(g_decArgo_floatNum, [ ...
-      6903865, 6903771, 7900543, 6900790, 6901880, 6903229, 6902802, 7900522, ...
-      6903774, 3901644, 6903010, 6902938, 6903777, 6902989, 6903256, 6903000, ...
-      6903009, 6903230, 6903766, 6903782, 7900595, 6903561, 6902994]))
+      6903771, 6902802, 6903010, 6902938, 6903777, 6902989, 6903000, 6903009, ...
+      6902994]))
+   
    switch g_decArgo_floatNum
-      case 6903865
-         % cycle #58 data are separated
-         id = find((tabCyNum == 58) & (tabBase == 1));
-         tabRank(tabCyNum == 58) = tabRank(id);
 
       case 6903771
          % tech#1, tech#2 and prog#1 packets are transmitted twice at cycle #60
@@ -686,74 +716,6 @@ if (ismember(g_decArgo_floatNum, [ ...
          idDel = [idDel id];
          tabRank(idDel) = -1;
          tabRankByCycle(idDel) = -1;
-
-      case 7900543
-         % cycle #42 data are separated
-         id = find((tabCyNum == 42) & (tabBase == 1));
-         id = id(1);
-         tabRank(tabCyNum == 42) = tabRank(id);
-         tabDeep(tabCyNum == 42) = 1;   
-         % cycle #59 data are separated
-         id = find((tabCyNum == 59) & (tabBase == 1));
-         id = id(1);
-         tabRank(tabCyNum == 59) = tabRank(id);
-         % cycle #62 data are separated
-         id = find((tabCyNum == 62) & (tabBase == 1));
-         id = id(1);
-         tabRank(tabCyNum == 62) = tabRank(id);
-         
-         % cycle #161 data are separated
-         id = find(tabCyNum == 161);
-         tabRank(tabCyNum == 161) = tabRank(id(1));
-         tabSession(tabCyNum == 161) = tabSession(id(1));
-         tabCompleted(tabCyNum == 161) = 1;
-
-         % cycle #167 data are separated
-         id = find(tabCyNum == 167);
-         tabRank(tabCyNum == 167) = tabRank(id(1));
-         tabSession(tabCyNum == 167) = tabSession(id(1));
-         tabCompleted(tabCyNum == 167) = 1;
-
-      case 6900790
-         % cycle #107 data are separated
-         id = find((tabCyNum == 107) & (tabBase == 1));
-         id = id(1);
-         tabRank(tabCyNum == 107) = tabRank(id);
-         tabDeep(tabCyNum == 107) = 1;
-         tabDelayed(tabCyNum == 107) = 1;
-
-      case 6901880
-         % cycle #101 in 2 sessions
-         idF101 = find(tabCyNum == 101);
-         sessions = unique(tabSession(idF101));
-         id = find((tabCyNum == 101) & (tabSession == sessions(2)));
-         tabRank(id) = tabRank(idF101(1));
-         tabSession(idF101) = tabSession(idF101(1));
-         tabCompleted(idF101) = 1;
-         % cycle #116 in 2 sessions
-         idF116 = find(tabCyNum == 116);
-         sessions = unique(tabSession(idF116));
-         id = find((tabCyNum == 116) & (tabSession == sessions(2)));
-         tabRank(id) = tabRank(idF116(1));
-         tabSession(idF116) = tabSession(idF116(1));
-         tabCompleted(idF116) = 1;
-         % cycle #120 in 2 sessions
-         idF120 = find(tabCyNum == 120);
-         sessions = unique(tabSession(idF120));
-         id = find((tabCyNum == 120) & (tabSession == sessions(2)));
-         tabRank(id) = tabRank(idF120(1));
-         tabSession(idF120) = tabSession(idF120(1));
-         idF120 = find(tabCyNum == 120);
-         tabRank(idF120) = tabRank(idF120(1));
-         tabSession(idF120) = tabSession(idF120(1));
-         tabCompleted(idF120) = 1;
-
-      case 6903229
-         % cycle #120 in 2 sessions
-         idRef120 = find((tabCyNum == 120) & (tabBase == 1));
-         idRef120 = idRef120(1);
-         idF120 = find(tabCyNum == 120);
-         tabRank(idF120) = tabRank(idRef120);
 
       case 6902802
          % for delayed cycles #134 to 140, second Iridium session are also
@@ -795,39 +757,6 @@ if (ismember(g_decArgo_floatNum, [ ...
          offset = unique(tabRank(idCy1)) - tabRank(idF) + 1;
          tabRank(idF:end) = tabRank(idF:end) + offset;
 
-      case 7900522
-         % cycle #107 in 2 sessions
-         id = find((tabCyNum == 107) & (tabBase == 1));
-         id = id(1);
-         tabRank(tabCyNum == 107) = tabRank(id);
-         tabSession(tabCyNum == 107) = tabSession(id);   
-         tabCompleted(tabCyNum == 107) = 1;
-
-      case 6903774
-         % cycle #83 data are separated
-         id = find(tabCyNum == 83);
-         id = id(1);
-         tabRank(tabCyNum == 83) = tabRank(id);
-         tabSession(tabCyNum == 83) = tabSession(id);   
-         tabCompleted(tabCyNum == 83) = 1;
-
-      case 3901644
-         % cycle #126 data are separated
-         id = find(tabCyNum == 126);
-         id = id(1);
-         tabRank(tabCyNum == 126) = tabRank(id);
-         tabSession(tabCyNum == 126) = tabSession(id);   
-         tabSessionDeep(tabCyNum == 126) = tabSessionDeep(id);   
-         tabCompleted(tabCyNum == 126) = 1;
-
-         % cycle #165 data are separated
-         id = find(tabCyNum == 165);
-         id = id(1);
-         tabRank(tabCyNum == 165) = tabRank(id);
-         tabSession(tabCyNum == 165) = tabSession(id);   
-         tabSessionDeep(tabCyNum == 165) = tabSessionDeep(id);   
-         tabCompleted(tabCyNum == 165) = 1;
-
       case 6903010
          % one data packet and the second iridium session of cycle #60 delayed
          idRank60 = find(tabCyNum == 60, 1);
@@ -853,6 +782,25 @@ if (ismember(g_decArgo_floatNum, [ ...
          id2 = setdiff(id, [idF0(end) idF4(end) idF5(end)]);
          tabRank(id2) = tabRank(id2(1));
          tabDeep([idF0(end) idF4(end) idF5(end)]) = 0;
+
+         % cycle #253, TECH1, TECH2 and PROG1 have been transmitted twice
+         id = find((tabCyNum == 253) & (tabPackType == 0));
+         tabRank(id(2)) = -1;
+         tabRankByCycle(id(2)) = -1;
+         id = find((tabCyNum == 253) & (tabPackType == 4));
+         tabRank(id(2)) = -1;
+         tabRankByCycle(id(2)) = -1;
+         id = find((tabCyNum == 253) & (tabPackType == 5));
+         tabRank(id(2)) = -1;
+         tabRankByCycle(id(2)) = -1;
+
+         id = find((tabCyNum == 253) & (tabRank ~= -1));
+         id(end-2:end) = [];
+         tabRank(id) = tabRank(id(1));
+         tabSession(id) = tabSession(id(1));
+         tabSessionDeep(id) = tabSessionDeep(id(1));
+         tabCompleted(id) = 1;
+         tabDeep(id) = 1;
 
       case 6903777
          % cycle #55 data are delayed and scrambled
@@ -945,27 +893,6 @@ if (ismember(g_decArgo_floatNum, [ ...
          tabRank(id(end-2:end)) = tabRank(id(1));
          tabDeep(id(end-5:end-3)) = 0;
 
-      case 6903256
-         % cycle #145 in 2 sessions
-         id = find(tabCyNum == 145);
-         tabRank(id) = tabRank(id(1));
-         tabSession(id) = tabSession(id(1));   
-         tabCompleted(id) = 1;
-
-         % cycle #156 in 2 sessions
-         id = find(tabCyNum == 156);
-         tabRank(id) = tabRank(id(1));
-         tabCompleted(id) = 1;
-         tabDelayed(id) = 0;
-         sessions = unique(tabSession(id));
-         id = find((tabCyNum == 156) & ((tabSession == sessions(1)) | (tabSession == sessions(2))));
-         tabSession(id) = tabSession(id(1));   
-
-         % cycle #236 in 2 sessions
-         id236 = find(tabCyNum == 236);
-         tabRank(id236) = tabRank(id236(1));
-         tabDelayed(id236) = 2;
-
       case 6903000
          % cycle #83 in 2 sessions
          id1 = find(tabCyNum == 83, 1, 'first');
@@ -1045,8 +972,8 @@ if (ismember(g_decArgo_floatNum, [ ...
          tabRank(id268(1:end-3)) = tabRank(id268(1));
          tabDeep(id268(end-2:end)) = 0;
 
-      case 6903009
-         % cycle #213 in 2 sessions
+      case 6903009 
+         % cycle #213 in 2 sessions (but has a second Iridium session)
          id213 = find(tabCyNum == 213);
          tabCompleted(id213) = 1;
          tabDelayed(id213) = 0;
@@ -1056,66 +983,6 @@ if (ismember(g_decArgo_floatNum, [ ...
          id213ter = find((tabCyNum == 213) & (tabIrSession == 1), 1, 'first');
          id213ter = find((tabCyNum == 213) & (tabSession == tabSession(id213ter)));
          tabDeep(id213ter) = 0;
-
-      case 6903230
-         % cycle #216 data are separated
-         id = find(tabCyNum == 216);
-         tabRank(id) = tabRank(id(1));
-         tabCompleted(id) = 1; 
-         tabDelayed(id) = 1; 
-         tabDeep(id) = 1; 
-         tabGo(id) = 1;
-
-      case 6903766
-         % cycle #332 data are separated
-         id = find(tabCyNum == 332);
-         tabRank(id) = tabRank(id(1));
-         % tabCompleted(id) = 1; 
-         tabDelayed(id) = 0; 
-         tabDeep(id) = 1; 
-         tabGo(id) = 1; 
-
-         % cycle #334 data are separated
-         id = find(tabCyNum == 334);
-         tabRank(id) = tabRank(id(1));
-         % tabCompleted(id) = 1; 
-         tabDelayed(id) = 0; 
-         tabDeep(id) = 1; 
-         tabGo(id) = 1; 
-
-         % cycle #335 data are separated
-         id = find(tabCyNum == 335);
-         tabRank(id) = tabRank(id(1));
-         % tabCompleted(id) = 1; 
-         tabDelayed(id) = 0; 
-         tabDeep(id) = 1; 
-         tabGo(id) = 1; 
-
-         % cycle #336 data are separated
-         id = find(tabCyNum == 336);
-         tabRank(id) = tabRank(id(1));
-         % tabCompleted(id) = 1; 
-         tabDelayed(id) = 0; 
-         tabDeep(id) = 1; 
-         tabGo(id) = 1; 
-
-      case 6903782
-         % cycle #262 data are separated
-         id = find(tabCyNum == 262);
-         tabRank(id) = tabRank(id(1));
-         tabSession(id) = tabSession(id(1));
-         tabDelayed(id) = 0; 
-         tabDeep(id) = 1; 
-
-      case 7900595
-         % cycle #262 data are separated
-         id = find(tabCyNum == 210);
-         tabRank(id) = tabRank(id(1));
-
-      case 6903561
-         % cycle #227 data are separated
-         id = find(tabCyNum == 227);
-         tabRank(id) = tabRank(id(1));
 
       case 6902994
          % cycle #169 data are separated
@@ -1262,7 +1129,7 @@ for idC = 1:length(cyNumList)
       sessionListDone = [sessionListDone sessionNum];
    end
 end
-update_mail_data_ir_sbd_delayed(tabSbdFileName, tabCycleNumber);
+update_mail_data_ir_sbd_delayed(tabSbdFileName, tabCycleNumber, a_launchDate);
 
 % PREVIOUS CODE - START
 % assign cycle number to Iridium mail files
@@ -1296,67 +1163,65 @@ tabCompletedCell = num2cell(tabCompleted);
 [o_decodedData.completed] = deal(tabCompletedCell{:});
 
 if (~isempty(g_decArgo_outputCsvFileId))
-   if (1)
-      % CSV output
-      csvFilepathName = [g_decArgo_dirOutputCsvFile '\' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
-      fId = fopen(csvFilepathName, 'wt');
-      if (fId ~= -1)
-         
-         header = '#;Rank;RnkByCycle;Session;SesDeep;Base;Date;DiffDate;Eol;CyNum;IrSession;Deep;Done;Delayed;Completed;Go;PackType;ExpNbDesc;tabExpNbDrift;tabExpNbAsc;CyNumRaw;ResetDate;ResetFlag;OffsetDate;PackTypeInfo';
-         fprintf(fId, '%s\n', header);
-         
-         for idL = 1:length(tabPackType)
-            
-            if (idL > 1)
-               if (tabSession(idL) ~= tabSession(idL-1))
-                  fprintf(fId, '%d\n', -1);
-               end
+   % CSV output
+   csvFilepathName = [g_decArgo_dirOutputCsvFile '\' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
+   fId = fopen(csvFilepathName, 'wt');
+   if (fId ~= -1)
+
+      header = '#;Rank;RnkByCycle;Session;SesDeep;Base;Date;DiffDate;Eol;CyNum;IrSession;Deep;Done;Delayed;Completed;Go;PackType;ExpNbDesc;tabExpNbDrift;tabExpNbAsc;CyNumRaw;ResetDate;ResetFlag;OffsetDate;PackTypeInfo';
+      fprintf(fId, '%s\n', header);
+
+      for idL = 1:length(tabPackType)
+
+         if (idL > 1)
+            if (tabSession(idL) ~= tabSession(idL-1))
+               fprintf(fId, '%d\n', -1);
             end
-            
-            if (tabDiffDate(idL) == -1)
-               diffDate = '';
-            else
-               diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
-            end
-            
-            if (tabResetDate(idL) == -1)
-               resetDate = '';
-            else
-               resetDate = julian_2_gregorian_dec_argo(tabResetDate(idL));
-            end
-                        
-            fprintf(fId, '%d;%d;%d;%d;%d;%d;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d;%s\n', ...
-               idL, ...
-               tabRank(idL), ...
-               tabRankByCycle(idL), ...
-               tabSession(idL), ...
-               tabSessionDeep(idL), ...
-               tabBase(idL), ...
-               julian_2_gregorian_dec_argo(tabDate(idL)), ...
-               diffDate, ...
-               tabEolFlag(idL), ...
-               tabCyNum(idL), ...
-               tabIrSession(idL), ...
-               tabDeep(idL), ...
-               tabDone(idL), ...
-               tabDelayed(idL), ...
-               tabCompleted(idL), ...
-               tabGo(idL), ...
-               tabPackType(idL), ...
-               tabExpNbDesc(idL), ...
-               tabExpNbDrift(idL), ...
-               tabExpNbAsc(idL), ...
-               tabCyNumRaw(idL), ...
-               resetDate, ...
-               tabResetFlag(idL), ...
-               tabOffsetDate(idL), ...
-               get_pack_type_desc(tabPackType(idL), a_decoderId) ...
-               );
-            
          end
-         
-         fclose(fId);
+
+         if (tabDiffDate(idL) == -1)
+            diffDate = '';
+         else
+            diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
+         end
+
+         if (tabResetDate(idL) == -1)
+            resetDate = '';
+         else
+            resetDate = julian_2_gregorian_dec_argo(tabResetDate(idL));
+         end
+
+         fprintf(fId, '%d;%d;%d;%d;%d;%d;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d;%s\n', ...
+            idL, ...
+            tabRank(idL), ...
+            tabRankByCycle(idL), ...
+            tabSession(idL), ...
+            tabSessionDeep(idL), ...
+            tabBase(idL), ...
+            julian_2_gregorian_dec_argo(tabDate(idL)), ...
+            diffDate, ...
+            tabEolFlag(idL), ...
+            tabCyNum(idL), ...
+            tabIrSession(idL), ...
+            tabDeep(idL), ...
+            tabDone(idL), ...
+            tabDelayed(idL), ...
+            tabCompleted(idL), ...
+            tabGo(idL), ...
+            tabPackType(idL), ...
+            tabExpNbDesc(idL), ...
+            tabExpNbDrift(idL), ...
+            tabExpNbAsc(idL), ...
+            tabCyNumRaw(idL), ...
+            resetDate, ...
+            tabResetFlag(idL), ...
+            tabOffsetDate(idL), ...
+            get_pack_type_desc(tabPackType(idL), a_decoderId) ...
+            );
+
       end
+
+      fclose(fId);
    end
 end
 

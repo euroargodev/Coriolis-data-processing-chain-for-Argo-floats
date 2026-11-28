@@ -2,30 +2,28 @@
 % Compute RTQC data for CHLA parameter and adjust CHLA data.
 %
 % SYNTAX :
-% function [ ...
-%    o_profChlaQc, o_profChlaAdj, o_profChlaAdjQc, ...
-%    o_profChlaFluoQc, o_profChlaFluoAdj, o_profChlaFluoAdjQc, o_chlaAdjInfo, ...
-%    o_testDoneList, o_testFailedList, ...
-%    o_testDoneListForTraj, o_testFailedListForTraj] = ...
-%    add_chla_rtqc_to_profile_file( ...
-%    a_floatNum, a_julD, a_cyNum, ...
-%    a_profPresFluoChla, a_profPresFluoChlaQc, a_presFluoChlaDataFillValue, ...
-%    a_profFluoChla, a_profFluoChlaQc, a_fluoChlaDataFillValue, ...
-%    a_profChla, a_profChlaQc, a_chlaDataFillValue, ...
-%    a_profChlaAdj, a_profChlaAdjQc, a_chlaDataAdjFillValue, ...
-%    a_profChlaFluo, a_profChlaFluoQc, a_chlaFluoDataFillValue, ...
-%    a_profChlaFluoAdj, a_profChlaFluoAdjQc, a_chlaFluoDataAdjFillValue, ...
-%    a_darkChla, a_scaleChla, a_prelimDarkChla, ...
-%    a_profPres, a_profPresQc, a_presDataFillValue, ...
-%    a_profTemp, a_profTempQc, a_tempDataFillValue, ...
-%    a_profPsal, a_profPsalQc, a_psalDataFillValue, ...
-%    a_lon, a_lat, ...
-%    a_test6Flag, a_profId, a_testDoneList, a_testFailedList, ...
-%    a_testDoneListForTraj, a_testFailedListForTraj)
+% [o_profChlaQc, o_profChlaAdj, o_profChlaAdjQc, ...
+%   o_profChlaFluoQc, o_profChlaFluoAdj, o_profChlaFluoAdjQc, ...
+%   o_chlaAdjInfo, ...
+%   o_testDoneList, o_testFailedList, ...
+%   o_testDoneListForTraj, o_testFailedListForTraj] = ...
+%   add_chla_rtqc_to_profile_file( ...
+%   a_floatNum, a_cyNum, ...
+%   a_profPresFluoChla, a_profPresFluoChlaQc, a_presFluoChlaDataFillValue, ...
+%   a_profFluoChla, a_profFluoChlaQc, a_fluoChlaDataFillValue, ...
+%   a_profChla, a_profChlaQc, a_chlaDataFillValue, ...
+%   a_profChlaAdj, a_profChlaAdjQc, a_chlaDataAdjFillValue, ...
+%   a_profChlaFluo, a_profChlaFluoQc, a_chlaFluoDataFillValue, ...
+%   a_darkChla, a_scaleChla, a_prelimDarkChla, ...
+%   a_physioRatio, a_chlaAdjQcValueToSet, ...
+%   a_profPres, a_profPresQc, a_presDataFillValue, ...
+%   a_profTemp, a_profTempQc, a_tempDataFillValue, ...
+%   a_profPsal, a_profPsalQc, a_psalDataFillValue, ...
+%   a_julD, a_juldQc, ...
+%   a_lon, a_lat, a_positionQc)
 %
 % INPUT PARAMETERS :
 %   a_floatNum                  : float WMO number
-%   a_julD                      : profile JULD
 %   a_cyNum                     : cycle number
 %   a_profPresFluoChla          : pressures of the FLUORESCENCE_CHLA parameter
 %                                 profile
@@ -44,13 +42,12 @@
 %   a_profChlaFluo              : CHLA_FLUORESCENCE parameter profile
 %   a_profChlaFluoQc            : Qcs of the CHLA_FLUORESCENCE parameter profile
 %   a_chlaDataFluoFillValue     : fill value of the CHLA_FLUORESCENCE parameter
-%   a_profChlaFluoAdj           : CHLA_FLUORESCENCE_ADJUSTED parameter profile
-%   a_profChlaFluoAdjQc         : Qcs of the CHLA_FLUORESCENCE_ADJUSTED parameter profile
-%   a_chlaFluoDataAdjFillValue  : fill value of the CHLA_FLUORESCENCE_ADJUSTED parameter
 %   a_darkChla                  : launch DARK_CHLA calibration coefficient
 %   a_scaleChla                 : launch SCALE_CHLA calibration coefficient
 %   a_prelimDarkChla            : list of 5 first FLUORESCENCE_CHLA profile min
 %                                 values
+%   a_physioRatio               : PHYSIO_RATIO coefficient
+%   a_chlaAdjQcValueToSet       : QC to set to CHLA_ADJUSTED_QC
 %   a_profPres                  : pressures of the CTD profile
 %   a_profPresQc                : pressure Qcs of the CTD profile
 %   a_presDataFillValue         : fill value of the PRES parameter
@@ -60,8 +57,11 @@
 %   a_profPsal                  : salinities of the CTD profile
 %   a_profPsalQc                : salinity Qcs of the CTD profile
 %   a_psalDataFillValue         : fill value of the PSAL parameter
-%   a_lon                       : longitude of the profile
-%   a_lat                       : latitude of the profile
+%   a_julD                      : JULD of the profile
+%   a_juldQc                    : JULD_QC of the profile
+%   a_lon                       : LONGITUDE of the profile
+%   a_lat                       : LATITUDE of the profile
+%   a_positionQc                : POSITION_QC of the profile
 %   a_test6Flag                 : RTQC Test 6 flag
 %   a_profId                    : profile Id in RTQC reported variables
 %   a_testDoneList              : input test done list
@@ -70,12 +70,12 @@
 %   a_testFailedListForTraj     : input test failed list for traj
 %
 % OUTPUT PARAMETERS :
-%   o_profChlaQc            : Qcs of the CHLA parameter profile
+%   o_profChlaQc            : QCs of the CHLA parameter profile
 %   o_profChlaAdj           : CHLA_ADJUSTED parameter profile
-%   o_profChlaAdjQc         : Qcs of the CHLA_ADJUSTED parameter profile
-%   o_profChlaFluoQc        : Qcs of the CHLA_FLUORESCENCE parameter profile
+%   o_profChlaAdjQc         : QCs of the CHLA_ADJUSTED parameter profile
+%   o_profChlaFluoQc        : QCs of the CHLA_FLUORESCENCE parameter profile
 %   o_profChlaFluoAdj       : CHLA_FLUORESCENCE_ADJUSTED parameter profile
-%   o_profChlaFluoAdjQc     : Qcs of the CHLA_FLUORESCENCE_ADJUSTED parameter profile
+%   o_profChlaFluoAdjQc     : QCs of the CHLA_FLUORESCENCE_ADJUSTED parameter profile
 %   o_chlaAdjInfo           : output information on CHLA adjustment
 %   o_testDoneList          : output test done list
 %   o_testFailedList        : output test failed list
@@ -89,26 +89,30 @@
 % ------------------------------------------------------------------------------
 % RELEASES :
 %   04/27/2023 - RNU - creation
+%   04/11/2025 - RNU - update to use physioRatio specific coefficients
 % ------------------------------------------------------------------------------
 function [ ...
    o_profChlaQc, o_profChlaAdj, o_profChlaAdjQc, ...
-   o_profChlaFluoQc, o_profChlaFluoAdj, o_profChlaFluoAdjQc, o_chlaAdjInfo, ...
+   o_profChlaFluoQc, o_profChlaFluoAdj, o_profChlaFluoAdjQc, ...
+   o_chlaAdjInfo, ...
    o_testDoneList, o_testFailedList, ...
    o_testDoneListForTraj, o_testFailedListForTraj] = ...
    add_chla_rtqc_to_profile_file( ...
-   a_floatNum, a_julD, a_cyNum, ...
+   a_floatNum, a_cyNum, ...
    a_profPresFluoChla, a_profPresFluoChlaQc, a_presFluoChlaDataFillValue, ...
    a_profFluoChla, a_profFluoChlaQc, a_fluoChlaDataFillValue, ...
    a_profChla, a_profChlaQc, a_chlaDataFillValue, ...
    a_profChlaAdj, a_profChlaAdjQc, a_chlaDataAdjFillValue, ...
    a_profChlaFluo, a_profChlaFluoQc, a_chlaFluoDataFillValue, ...
-   a_profChlaFluoAdj, a_profChlaFluoAdjQc, a_chlaFluoDataAdjFillValue, ...
    a_darkChla, a_scaleChla, a_prelimDarkChla, ...
+   a_physioRatio, a_chlaAdjQcValueToSet, ...
    a_profPres, a_profPresQc, a_presDataFillValue, ...
    a_profTemp, a_profTempQc, a_tempDataFillValue, ...
    a_profPsal, a_profPsalQc, a_psalDataFillValue, ...
-   a_lon, a_lat, ...
-   a_test6Flag, a_profId, a_testDoneList, a_testFailedList, ...
+   a_julD, a_juldQc, ...
+   a_lon, a_lat, a_positionQc, ...
+   a_test6Flag, a_profId, ...
+   a_testDoneList, a_testFailedList, ...
    a_testDoneListForTraj, a_testFailedListForTraj)
 
 % output parameters initialization
@@ -125,21 +129,15 @@ o_testDoneListForTraj = a_testDoneListForTraj;
 o_testFailedListForTraj = a_testFailedListForTraj;
 
 % global default values
-global g_decArgo_dateDef;
-global g_decArgo_argosLonDef;
-global g_decArgo_argosLatDef;
 global g_decArgo_janFirst1950InMatlab;
 
 % QC flag values
-global g_decArgo_qcStrDef;           % ' '
-global g_decArgo_qcStrNoQc;          % '0'
 global g_decArgo_qcStrGood;          % '1'
 global g_decArgo_qcStrProbablyGood;  % '2'
 global g_decArgo_qcStrCorrectable;   % '3'
 global g_decArgo_qcStrBad;           % '4'
 global g_decArgo_qcStrChanged;       % '5'
 global g_decArgo_qcStrInterpolated;  % '8'
-global g_decArgo_qcStrMissing;       % '9'
 
 % CHLA range min/max for RTQC test 6 (global range test)
 global g_decArgo_rtqcTest6ChlaMin;
@@ -149,8 +147,6 @@ global g_decArgo_rtqcTest6ChlaMax;
 MIN_PROF_DEPTH_FOR_DARK_ESTIMATION_1 = 950;
 MIN_PROF_DEPTH_FOR_DARK_ESTIMATION_2 = 5;
 
-SPECIFICATION_DOI_1 = 'http://dx.doi.org/10.13155/35385';
-SPECIFICATION_DOI_2 = 'https://doi.org/10.1002/lom3.10185';
 MLD_LIMIT = 0.03;
 
 zMaxFluo = '';
@@ -268,40 +264,34 @@ if (~isempty(idNoDef))
 
    % compute CHLA_ADJUSTED
    o_profChlaAdj = ones(size(a_profChla))*a_chlaDataFillValue;
-   o_profChlaAdjQc = repmat(g_decArgo_qcStrDef, size(a_profChlaQc));
-
-   % manage missing values
-   idDef = find((a_profFluoChla == a_fluoChlaDataFillValue) & (a_profFluoChlaQc ~= g_decArgo_qcStrDef));
-   o_profChlaAdjQc(idDef) = g_decArgo_qcStrMissing;
+   o_profChlaAdjQc = a_profChlaQc; % to report QC = 4 from global test range or QC = 3 from deepest pressure test
 
    idNoDef = find(a_profFluoChla ~= a_fluoChlaDataFillValue);
    o_profChlaAdj(idNoDef) = (a_profFluoChla(idNoDef) - darkPChla)*a_scaleChla;
-   o_profChlaAdjQc(idNoDef) = set_qc(a_profChlaAdjQc(idNoDef), chlaAdjQCValue);
+   o_profChlaAdjQc(idNoDef) = set_qc(o_profChlaAdjQc(idNoDef), chlaAdjQCValue);
 
    % compute CHLA_FLUORESCENCE_ADJUSTED
    o_profChlaFluoAdj = ones(size(a_profChlaFluo))*a_chlaFluoDataFillValue;
-   o_profChlaFluoAdjQc = repmat(g_decArgo_qcStrDef, size(a_profChlaFluoQc));
-
-   % manage missing values
-   idDef = find((a_profFluoChla == a_fluoChlaDataFillValue) & (a_profFluoChlaQc ~= g_decArgo_qcStrDef));
-   o_profChlaFluoAdjQc(idDef) = g_decArgo_qcStrMissing;
+   o_profChlaFluoAdjQc = a_profChlaFluoQc; % to report QC = 4 from global test range or QC = 3 from deepest pressure test
 
    idNoDef = find(a_profFluoChla ~= a_fluoChlaDataFillValue);
    o_profChlaFluoAdj(idNoDef) = (a_profFluoChla(idNoDef) - darkPChla)*a_scaleChla;
-   o_profChlaFluoAdjQc(idNoDef) = set_qc(a_profChlaFluoAdjQc(idNoDef), chlaFluoAdjQCValue);
+   o_profChlaFluoAdjQc(idNoDef) = set_qc(o_profChlaFluoAdjQc(idNoDef), chlaFluoAdjQCValue);
 
-   % apply "TEST 6: global range test" to CHLA_FLUORESCENCE_ADJUSTED
+   % apply range test to CHLA_FLUORESCENCE_ADJUSTED
    if (a_test6Flag == 1)
-      if (~isempty(idNoDef))
 
-         o_testDoneList(6, a_profId) = 1;
+      o_testDoneList(6, a_profId) = 1;
+      if (~isempty(o_testDoneListForTraj))
          o_testDoneListForTraj{6, a_profId} = [o_testDoneListForTraj{6, a_profId} idNoDef];
+      end
 
-         idToFlag = find((o_profChlaFluoAdj(idNoDef) < g_decArgo_rtqcTest6ChlaMin) | (o_profChlaFluoAdj(idNoDef) > g_decArgo_rtqcTest6ChlaMax));
-         if (~isempty(idToFlag))
-            o_profChlaFluoAdjQc(idNoDef(idToFlag)) = set_qc(o_profChlaFluoAdjQc(idNoDef(idToFlag)), g_decArgo_qcStrBad);
+      idToFlag = find((o_profChlaFluoAdj(idNoDef) < g_decArgo_rtqcTest6ChlaMin) | (o_profChlaFluoAdj(idNoDef) > g_decArgo_rtqcTest6ChlaMax));
+      if (~isempty(idToFlag))
+         o_profChlaFluoAdjQc(idNoDef(idToFlag)) = set_qc(o_profChlaFluoAdjQc(idNoDef(idToFlag)), g_decArgo_qcStrBad);
 
-            o_testFailedList(6, a_profId) = 1;
+         o_testFailedList(6, a_profId) = 1;
+         if (~isempty(o_testDoneListForTraj))
             o_testFailedListForTraj{6, a_profId} = [o_testFailedListForTraj{6, a_profId} idNoDef(idToFlag)];
          end
       end
@@ -315,7 +305,7 @@ end
 %    a_floatNum, a_cyNum);
 
 % determine solar elevation
-if ((a_julD ~= g_decArgo_dateDef) && (a_lon ~= g_decArgo_argosLonDef) && (a_lat ~= g_decArgo_argosLatDef))
+if ((a_juldQc == g_decArgo_qcStrGood) && ((a_positionQc == g_decArgo_qcStrGood) || (a_positionQc == g_decArgo_qcStrInterpolated)))
 
    [~, sunAngle] = SolarAzEl(datestr(a_julD + g_decArgo_janFirst1950InMatlab, 'yyyy/mm/dd HH:MM:SS'), a_lat, a_lon, 0);
 
@@ -383,9 +373,7 @@ if ((a_julD ~= g_decArgo_dateDef) && (a_lon ~= g_decArgo_argosLonDef) && (a_lat 
          if (~isempty(mld))
 
             profPresFluoChla = a_profPresFluoChla(idNoDefAndGood);
-            profPresFluoChlaQc = a_profPresFluoChlaQc(idNoDefAndGood);
             profChlaAdj = o_profChlaAdj(idNoDefAndGood);
-            profChlaAdjQc = o_profChlaAdjQc(idNoDefAndGood);
 
             profRes = median(diff(profPresFluoChla));
             if (profRes <= 1)
@@ -420,7 +408,7 @@ if ((a_julD ~= g_decArgo_dateDef) && (a_lon ~= g_decArgo_argosLonDef) && (a_lat 
       end
    end
 else
-   fprintf('RTQC_WARNING: Float #%d Cycle #%d: Profile is not dated and/or located: unable to compute sun angle for NPQ correction\n', ...
+   fprintf('RTQC_WARNING: Float #%d Cycle #%d: Profile is not (or badly) dated and/or located: unable to compute sun angle for NPQ correction\n', ...
       a_floatNum, a_cyNum);
 end
 
@@ -428,69 +416,45 @@ end
 % Calibration slope adjustment
 
 idNoDef = find(o_profChlaAdj ~= a_chlaDataAdjFillValue);
-physioRatio = nan;
 if (~isempty(idNoDef))
 
-   if (1)
-      o_profChlaAdj(idNoDef) = o_profChlaAdj(idNoDef)/2;
+   o_profChlaAdj(idNoDef) = o_profChlaAdj(idNoDef)/a_physioRatio;
 
-      % apply "TEST 6: global range test" to CHLA_ADJUSTED
-      if (a_test6Flag == 1)
-         if (~isempty(idNoDef))
+   % set CHLA_ADJUSTED_QC = '2' for a profile with a missing or bad position
+   % or for a PHYSIO_RATIO set to 2 because not available in the LUT
+   o_profChlaAdjQc(idNoDef) = set_qc(o_profChlaAdjQc(idNoDef), a_chlaAdjQcValueToSet);
 
-            o_testDoneList(6, a_profId) = 1;
-            o_testDoneListForTraj{6, a_profId} = [o_testDoneListForTraj{6, a_profId} idNoDef];
+   % apply range test to CHLA_ADJUSTED
+   if (a_test6Flag == 1)
 
-            idToFlag = find((o_profChlaAdj(idNoDef) < g_decArgo_rtqcTest6ChlaMin) | (o_profChlaAdj(idNoDef) > g_decArgo_rtqcTest6ChlaMax));
-            if (~isempty(idToFlag))
-               o_profChlaAdjQc(idNoDef(idToFlag)) = set_qc(o_profChlaAdjQc(idNoDef(idToFlag)), g_decArgo_qcStrBad);
-
-               o_testFailedList(6, a_profId) = 1;
-               o_testFailedListForTraj{6, a_profId} = [o_testFailedListForTraj{6, a_profId} idNoDef(idToFlag)];
-            end
-         end
+      o_testDoneList(6, a_profId) = 1;
+      if (~isempty(o_testDoneListForTraj))
+         o_testDoneListForTraj{6, a_profId} = [o_testDoneListForTraj{6, a_profId} idNoDef];
       end
 
-   else
-      
-      % TEMPORARY CHLA adjustment 20250411
-      
-      % retrieve PHYSIO_RATIO to adjust CHLA
-      physioRatio = get_chla_cor_fact_data(a_lon, a_lat);
+      idToFlag = find((o_profChlaAdj(idNoDef) < g_decArgo_rtqcTest6ChlaMin) | (o_profChlaAdj(idNoDef) > g_decArgo_rtqcTest6ChlaMax));
+      if (~isempty(idToFlag))
+         o_profChlaAdjQc(idNoDef(idToFlag)) = set_qc(o_profChlaAdjQc(idNoDef(idToFlag)), g_decArgo_qcStrBad);
 
-      if (~isnan(physioRatio))
-         o_profChlaAdj(idNoDef) = o_profChlaAdj(idNoDef)/physioRatio;
-
-         % apply "TEST 6: global range test" to CHLA_ADJUSTED
-         if (a_test6Flag == 1)
-            if (~isempty(idNoDef))
-
-               o_testDoneList(6, a_profId) = 1;
-               o_testDoneListForTraj{6, a_profId} = [o_testDoneListForTraj{6, a_profId} idNoDef];
-
-               idToFlag = find((o_profChlaAdj(idNoDef) < g_decArgo_rtqcTest6ChlaMin) | (o_profChlaAdj(idNoDef) > g_decArgo_rtqcTest6ChlaMax));
-               if (~isempty(idToFlag))
-                  o_profChlaAdjQc(idNoDef(idToFlag)) = set_qc(o_profChlaAdjQc(idNoDef(idToFlag)), g_decArgo_qcStrBad);
-
-                  o_testFailedList(6, a_profId) = 1;
-                  o_testFailedListForTraj{6, a_profId} = [o_testFailedListForTraj{6, a_profId} idNoDef(idToFlag)];
-               end
-            end
+         o_testFailedList(6, a_profId) = 1;
+         if (~isempty(o_testDoneListForTraj))
+            o_testFailedListForTraj{6, a_profId} = [o_testFailedListForTraj{6, a_profId} idNoDef(idToFlag)];
          end
       end
    end
 end
 
 % update output parameters
-o_chlaAdjInfo.doi1 = SPECIFICATION_DOI_1;
-o_chlaAdjInfo.doi2 = SPECIFICATION_DOI_2;
 o_chlaAdjInfo.mldLimit = MLD_LIMIT;
 o_chlaAdjInfo.chlaNPQ = chlaNPQ;
 o_chlaAdjInfo.depthNPQ = zMaxFluo;
 prelimDarkChlaStr = sprintf('%g,', a_prelimDarkChla);
 o_chlaAdjInfo.prelimDarkChla = prelimDarkChlaStr(1:end-1);
 o_chlaAdjInfo.scaleChla = a_scaleChla;
-o_chlaAdjInfo.physioRatio = physioRatio;
+o_chlaAdjInfo.darkPChla = darkPChla;
+o_chlaAdjInfo.physioRatio = a_physioRatio;
+o_chlaAdjInfo.chlaAdjQc = chlaAdjQCValue;
+o_chlaAdjInfo.chlaFluoAdjQc = chlaFluoAdjQCValue;
 
 return
 

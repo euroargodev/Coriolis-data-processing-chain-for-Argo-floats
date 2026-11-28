@@ -31,6 +31,13 @@ dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Expo
 dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\6990728_PFV2_8.02_dbExport.txt';
 dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_CTS5_7.24_OGS_tridente_pal.txt';
 dataBaseFileName = 'C:\Users\jprannou\Desktop\SOS_VB_apx_olaf2\dbexport_ApexOlaf2.txt';
+dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbExport_CTS5_BODC_2901931_2901932_ECO_FLNTU.txt';
+dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\DBExport_PFV2Deep.txt';
+dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbExport_protos_pfv2_deep.txt';
+dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbExport_PFV2_SBD.txt';
+dataBaseFileName = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbexport_CTS5_FLOATRIDER_2901936.txt';
+dataBaseFileName = 'C:\Users\jprannou\Desktop\Arvor_PFV2_SBD\3902763_dbexport.txt';
+dataBaseFileName = 'C:\Users\jprannou\Desktop\SOS_VB\new_rem_meta.txt';
 
 % list of concerned floats
 floatListFileName = '';

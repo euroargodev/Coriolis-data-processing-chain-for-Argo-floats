@@ -25,6 +25,9 @@ FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecNemo_info\_configParamNames\DB
 % list of concerned floats
 FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nemo_collecte_v2.txt';
 
+% directory of CTD calibration files
+CTD_CONFIG_DIR_NAME = 'TBD';
+
 % directory of individual json float meta-data files
 OUTPUT_DIR_NAME = ['C:\Users\jprannou\_RNU\DecArgo_soft\work\generate_json_float_meta_' datestr(now, 'yyyymmddTHHMMSS')];
 
@@ -44,6 +47,7 @@ rtVersionFlag = 0;
 generate_json_float_meta_nemo_ir_sbd_(...
    FLOAT_META_FILE_NAME, ...
    FLOAT_LIST_FILE_NAME, ...
+   CTD_CONFIG_DIR_NAME, ...
    OUTPUT_DIR_NAME, ...
    rtVersionFlag);
 

@@ -44,7 +44,7 @@ fileNames = dir([iriDirName a_floatRudicsId '*']);
 for idFile = 1:length(fileNames)
    fileName = fileNames(idFile).name;
    idF = strfind(fileName, '.');
-   if (length(idF > 1))
+   if (length(idF) > 1)
       cyNum = fileName(idF(1)+1:idF(2)-1);
       [cyNum, status] = str2num(cyNum);
       if (status)

@@ -2,11 +2,12 @@
 % Create decoding buffers.
 %
 % SYNTAX :
-%  [o_decodedData] = create_decoding_buffers(a_decodedData, a_decoderId)
+%  [o_decodedData] = create_decoding_buffers(a_decodedData, a_decoderId, a_launchDate)
 %
 % INPUT PARAMETERS :
 %   a_decodedData : decoded data
 %   a_decoderId   : float decoder Id
+%   a_launchDate  : launch date
 %
 % OUTPUT PARAMETERS :
 %   o_decodedData : decoded data (decoding buffers are in 'rankByCycle'
@@ -20,7 +21,7 @@
 % RELEASES :
 %   12/06/2019 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_decodedData] = create_decoding_buffers(a_decodedData, a_decoderId)
+function [o_decodedData] = create_decoding_buffers(a_decodedData, a_decoderId, a_launchDate)
 
 % output parameters initialization
 o_decodedData = [];
@@ -39,13 +40,13 @@ switch (a_decoderId)
       % Arvor-ARN-DO-Ice Iridium 5.46
       % Arvor-Deep-Ice Iridium 5.66 (NKE version)
       
-      [o_decodedData] = create_decoding_buffers_212_214_216_217_218(a_decodedData, a_decoderId);
+      [o_decodedData] = create_decoding_buffers_212_214_216_217_218(a_decodedData, a_decoderId, a_launchDate);
       
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
    case {221} % Arvor-Deep-Ice Iridium 5.67
       
-      [o_decodedData] = create_decoding_buffers_221(a_decodedData, a_decoderId);
+      [o_decodedData] = create_decoding_buffers_221(a_decodedData, a_decoderId, a_launchDate);
       
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
@@ -55,7 +56,7 @@ switch (a_decoderId)
       % Provor-ARN-DO-Ice Iridium 5.76
       % Arvor-ARN-Ice Iridium 5.54
 
-      [o_decodedData] = create_decoding_buffers_222_223_225_232(a_decodedData, a_decoderId);
+      [o_decodedData] = create_decoding_buffers_222_223_225_232(a_decodedData, a_decoderId, a_launchDate);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -65,25 +66,25 @@ switch (a_decoderId)
       % Arvor-ARN-Ice RBR 1 Hz + auto corrected PSAL Iridium 5.52
       % Arvor-ARN-Ice SBE Iridium 5.53
 
-      [o_decodedData] = create_decoding_buffers_224_226_227_231(a_decodedData, a_decoderId);
+      [o_decodedData] = create_decoding_buffers_224_226_227_231(a_decodedData, a_decoderId, a_launchDate);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       
    case {228} % Arvor-Deep-Ice Iridium 5.68 (3T prototype)
       
-      [o_decodedData] = create_decoding_buffers_228(a_decodedData, a_decoderId);
+      [o_decodedData] = create_decoding_buffers_228(a_decodedData, a_decoderId, a_launchDate);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
    case {229} % Arvor-Deep-Ice Iridium 5.69 (2T prototype)
 
-      [o_decodedData] = create_decoding_buffers_229(a_decodedData, a_decoderId);
+      [o_decodedData] = create_decoding_buffers_229(a_decodedData, a_decoderId, a_launchDate);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
    case {230} % Arvor-Deep-Ice Iridium 5.77 (2DO)
 
-      [o_decodedData] = create_decoding_buffers_230(a_decodedData, a_decoderId);
+      [o_decodedData] = create_decoding_buffers_230(a_decodedData, a_decoderId, a_launchDate);
       
    otherwise
       fprintf('WARNING: Float #%d: Nothing implemented yet to create decoding buffers for decoderId #%d\n', ...

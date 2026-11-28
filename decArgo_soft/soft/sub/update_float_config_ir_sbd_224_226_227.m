@@ -350,6 +350,7 @@ g_decArgo_floatConfig.DYNAMIC_TMP.CYCLES = [g_decArgo_floatConfig.DYNAMIC_TMP.CY
 g_decArgo_floatConfig.DYNAMIC_TMP.DATES = [g_decArgo_floatConfig.DYNAMIC_TMP.DATES updateDate];
 g_decArgo_floatConfig.DYNAMIC_TMP.VALUES = [g_decArgo_floatConfig.DYNAMIC_TMP.VALUES newConfig];
 
+% a=1
 % create_csv_to_print_config_ir_sbd('updateConfig_', 0, g_decArgo_floatConfig);
 
 return

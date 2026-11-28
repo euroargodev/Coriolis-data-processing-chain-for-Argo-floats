@@ -54,7 +54,7 @@ if (~isempty(idEvts))
          
          idF = strfind(dataStr, '.');
          if (~isempty(idF))
-            cycleNum = str2num(dataStr(length(PATTERN+1):idF(1)-1));
+            cycleNum = str2num(dataStr(length(PATTERN)+1:idF(1)-1));
          else
             fprintf('DEC_INFO: %sNot managed information for ''%s'' cmd (from evts) ''%s'' - ignored\n', errorHeader, 'TelemetryInit()', dataStr);
          end

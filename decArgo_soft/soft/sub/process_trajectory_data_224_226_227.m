@@ -562,7 +562,7 @@ if (a_deepCycle == 1)
             measStruct.paramList = profile.paramList;
             measStruct.paramData = profile.data(idMeas, :);
             measStruct.sensorNumber = profile.sensorNumber; % for PROF or PROF_AUX files
-
+            measStruct.profNumForReport = profile.profNumForReport;
             trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
          end
       end
@@ -968,7 +968,8 @@ if (a_deepCycle == 1)
 
             % for PROF or PROF_AUX files
             measStruct.sensorNumber = profile.sensorNumber;
-            
+            measStruct.profNumForReport = profile.profNumForReport;
+
             if (profile.direction == 'A')
                tabAscDeepestBin = [tabAscDeepestBin; measStruct];
                tabAscDeepestBinPres = [tabAscDeepestBinPres; profile.data(idDeepest, idPres)];

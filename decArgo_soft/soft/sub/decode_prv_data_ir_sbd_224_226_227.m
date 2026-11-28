@@ -76,7 +76,7 @@ switch (packType)
 
    case 0
       % technical packet #1
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -96,7 +96,7 @@ switch (packType)
          ];
       % get item bits
       tabTech1 = get_bits(firstBit, tabNbBits, msgData);
-            
+
       cycleNum = tabTech1(1);
       iridiumSession = tabTech1(2);
 
@@ -112,13 +112,13 @@ switch (packType)
          cycleStartDateDay = datenum(sprintf('%02d%02d%02d', tabTech1(5:7)), 'ddmmyy') - g_decArgo_janFirst1950InMatlab;
          julD2FloatDayOffset = cycleStartDateDay - tabTech1(8);
       end
-      
+
       % compute float time
       floatTime = datenum(sprintf('%02d%02d%02d%02d%02d%02d', tabTech1(41:46)), 'HHMMSSddmmyy') - g_decArgo_janFirst1950InMatlab;
-      
+
       % pressure sensor offset
       tabTech1(47) = twos_complement_dec_argo(tabTech1(47), 8)/10;
-      
+
       % compute GPS location
       if (tabTech1(56) == 0)
          signLat = 1;
@@ -134,30 +134,30 @@ switch (packType)
       end
       gpsLocLon = signLon*(tabTech1(57) + (tabTech1(58) + ...
          tabTech1(59)/10000)/60);
-      
+
       % retrieve EOL flag
       eolFlag = tabTech1(66);
-      
+
       % clock offset
       tabTech1(73) = twos_complement_dec_argo(tabTech1(73), 16);
-      
+
       % store clock offset
       if (tabTech1(61)) % clock offset is relevant only on a valid GPS fix
          store_clock_offset_prv_ir(cycleNum, floatTime, tabTech1(73));
       end
-      
+
       tabTech1 = [packType tabTech1(1:73)' floatTime gpsLocLon gpsLocLat a_sbdFileDate];
-      
+
       decodedData.decData = {tabTech1};
       decodedData.cyNumRaw = cycleNum;
       decodedData.irSession = iridiumSession;
       decodedData.eolFlag = eolFlag;
       decodedData.julD2FloatDayOffset = julD2FloatDayOffset;
-      
+
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case 4
       % technical packet #2
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -174,7 +174,7 @@ switch (packType)
          ];
       % get item bits
       tabTech2 = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = tabTech2(1);
       iridiumSession = tabTech2(2);
 
@@ -182,12 +182,12 @@ switch (packType)
       if (g_decArgo_provorArvorHydraulicTypeCheckFlag == 0)
          check_provor_arvor_hydraulic_type(tabTech2(58), a_decoderId, g_decArgo_floatNum);
       end
-      
+
       % compute last reset date
       floatLastResetTime = datenum(sprintf('%02d%02d%02d', tabTech2(46:51)), 'HHMMSSddmmyy') - g_decArgo_janFirst1950InMatlab;
-      
+
       tabTech2 = [packType tabTech2(1:63)' a_sbdFileDate];
-      
+
       decodedData.decData = {tabTech2};
       decodedData.cyNumRaw = cycleNum;
       decodedData.irSession = iridiumSession;
@@ -195,11 +195,11 @@ switch (packType)
       decodedData.expNbDesc = tabTech2(4);
       decodedData.expNbDrift = tabTech2(5);
       decodedData.expNbAsc = tabTech2(6);
-      
+
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {1, 2, 3, 13, 14}
       % CTD packets
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -210,18 +210,18 @@ switch (packType)
          ];
       % get item bits
       ctdValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdValues(1);
-      
+
       if (~any(ctdValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 15 PTS measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -233,11 +233,11 @@ switch (packType)
          else
             measDate = ctdValues(2)/24 + ctdValues(3)/1440 + ctdValues(4)/86400;
          end
-         
+
          pres = ctdValues(3*(idBin-1)+5);
          temp = ctdValues(3*(idBin-1)+6);
          psal = ctdValues(3*(idBin-1)+7);
-         
+
          if ~((pres == 0) && (temp == 0) && (psal == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
@@ -250,16 +250,16 @@ switch (packType)
             tabPsal = [tabPsal; g_decArgo_salCountsDef];
          end
       end
-      
+
       dataCTD = [packType ctdValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsal'];
-      
+
       decodedData.decData = {dataCTD};
       decodedData.cyNumRaw = cycleNum;
-      
+
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {15, 16, 17, 18, 19}
       % CTD packets with coils temperature
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -270,18 +270,18 @@ switch (packType)
          ];
       % get item bits
       ctdValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdValues(1);
-      
+
       if (~any(ctdValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 11 PTS+CoilsTemp measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -294,12 +294,12 @@ switch (packType)
          else
             measDate = ctdValues(2)/24 + ctdValues(3)/1440 + ctdValues(4)/86400;
          end
-         
+
          pres = ctdValues(4*(idBin-1)+5);
          temp = ctdValues(4*(idBin-1)+6);
          psal = ctdValues(4*(idBin-1)+7);
          coilsTemp = ctdValues(4*(idBin-1)+8);
-         
+
          if ~((pres == 0) && (temp == 0) && (psal == 0) && (coilsTemp == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
@@ -314,16 +314,16 @@ switch (packType)
             tabCoilsTemp = [tabCoilsTemp; g_decArgo_tempCountsDef];
          end
       end
-      
+
       dataCTD = [packType ctdValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsal' tabCoilsTemp'];
-      
+
       decodedData.decData = {dataCTD};
-      decodedData.cyNumRaw = cycleNum;      
+      decodedData.cyNumRaw = cycleNum;
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {25, 27, 28, 29, 30}
       % CTD packets with corrected salinity
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -334,18 +334,18 @@ switch (packType)
          ];
       % get item bits
       ctdValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdValues(1);
-      
+
       if (~any(ctdValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 11 PTS+Scor measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -358,12 +358,12 @@ switch (packType)
          else
             measDate = ctdValues(2)/24 + ctdValues(3)/1440 + ctdValues(4)/86400;
          end
-         
+
          pres = ctdValues(4*(idBin-1)+5);
          temp = ctdValues(4*(idBin-1)+6);
          psal = ctdValues(4*(idBin-1)+7);
          psalCor = ctdValues(4*(idBin-1)+8);
-         
+
          if ~((pres == 0) && (temp == 0) && (psal == 0) && (psalCor == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
@@ -378,16 +378,16 @@ switch (packType)
             tabPsalCor = [tabPsalCor; g_decArgo_salCountsDef];
          end
       end
-      
+
       dataCTD = [packType ctdValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsal' tabPsalCor'];
-      
+
       decodedData.decData = {dataCTD};
-      decodedData.cyNumRaw = cycleNum;  
+      decodedData.cyNumRaw = cycleNum;
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {36, 37, 38, 39, 40}
       % CTD packets with corrected salinity replacing salinity
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -398,18 +398,18 @@ switch (packType)
          ];
       % get item bits
       ctdValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdValues(1);
-      
+
       if (~any(ctdValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 15 PTScor measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -421,33 +421,33 @@ switch (packType)
          else
             measDate = ctdValues(2)/24 + ctdValues(3)/1440 + ctdValues(4)/86400;
          end
-         
+
          pres = ctdValues(3*(idBin-1)+5);
          temp = ctdValues(3*(idBin-1)+6);
          psalCor = ctdValues(3*(idBin-1)+7);
-         
+
          if ~((pres == 0) && (temp == 0) && (psalCor == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
             tabTemp = [tabTemp; temp];
-            tabPsalCor = [tabPsal; psalCor];
+            tabPsalCor = [tabPsalCor; psalCor];
          else
             tabDate = [tabDate; g_decArgo_dateDef];
             tabPres = [tabPres; g_decArgo_presCountsDef];
             tabTemp = [tabTemp; g_decArgo_tempCountsDef];
-            tabPsalCor = [tabPsal; g_decArgo_salCountsDef];
+            tabPsalCor = [tabPsalCor; g_decArgo_salCountsDef];
          end
       end
-      
+
       dataCTD = [packType ctdValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsalCor'];
-      
+
       decodedData.decData = {dataCTD};
       decodedData.cyNumRaw = cycleNum;
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {8, 9, 10, 11, 12}
       % CTDO packets
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -458,18 +458,18 @@ switch (packType)
          ];
       % get item bits
       ctdoValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdoValues(1);
-      
+
       if (~any(ctdoValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 7 PTSO measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -484,14 +484,14 @@ switch (packType)
          else
             measDate = ctdoValues(2)/24 + ctdoValues(3)/1440 + ctdoValues(4)/86400;
          end
-         
+
          pres = ctdoValues(6*(idBin-1)+5);
          temp = ctdoValues(6*(idBin-1)+6);
          psal = ctdoValues(6*(idBin-1)+7);
          c1Phase = ctdoValues(6*(idBin-1)+8);
          c2Phase = ctdoValues(6*(idBin-1)+9);
          tempDoxy = ctdoValues(6*(idBin-1)+10);
-         
+
          if ~((pres == 0) && (temp == 0) && (psal == 0) && (c1Phase == 0) && (c2Phase == 0) && (tempDoxy == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
@@ -510,16 +510,48 @@ switch (packType)
             tabTempDoxy = [tabTempDoxy; g_decArgo_tempDoxyCountsDef];
          end
       end
-      
+
       dataCTDO = [packType ctdoValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsal' tabC1Phase' tabC2Phase' tabTempDoxy'];
-      
+
       decodedData.decData = {dataCTDO};
-      decodedData.cyNumRaw = cycleNum;      
+      decodedData.cyNumRaw = cycleNum;
+
+      % specific
+      % float 6904224 : MC 27 was erroneously set to 1 through a command whereas
+      % there is no optode mounted on the float
+      if (g_decArgo_floatNum == 6904224)
+         if (all((tabC1Phase == 65535) | (tabC1Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabC2Phase == 65535) | (tabC2Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabTempDoxy == 65535) | (tabTempDoxy == g_decArgo_tempDoxyCountsDef)))
+            idDef = find((tabPres == 0) & (tabTemp == 0) & (tabPsal == 0));
+            tabDate(idDef) = g_decArgo_dateDef;
+            tabPres(idDef) = g_decArgo_presCountsDef;
+            tabTemp(idDef) = g_decArgo_tempCountsDef;
+            tabPsal(idDef) = g_decArgo_salCountsDef;
+
+            tabDateNew = ones(15, 1)*g_decArgo_dateDef;
+            tabPresNew = ones(15, 1)*g_decArgo_presCountsDef;
+            tabTempNew = ones(15, 1)*g_decArgo_tempCountsDef;
+            tabPsalNew = ones(15, 1)*g_decArgo_salCountsDef;
+
+            tabDateNew(1:length(tabDate)) = tabDate;
+            tabPresNew(1:length(tabPres)) = tabPres;
+            tabTempNew(1:length(tabTemp)) = tabTemp;
+            tabPsalNew(1:length(tabPsal)) = tabPsal;
+
+            packTypeNew = convert_pack_type(packType);
+            dataCTD = [packTypeNew ctdoValues(1) tabDateNew' ones(1, length(tabDateNew))*-1 tabPresNew' tabTempNew' tabPsalNew'];
+
+            decodedData.packType = packTypeNew;
+            decodedData.decData = {dataCTD};
+            decodedData.cyNumRaw = cycleNum;
+         end
+      end
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {20, 21, 22, 23, 24}
       % CTDO packets with coils temperature
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -530,18 +562,18 @@ switch (packType)
          ];
       % get item bits
       ctdoValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdoValues(1);
-      
+
       if (~any(ctdoValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 6 PTSO+CoilsTemp measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -557,7 +589,7 @@ switch (packType)
          else
             measDate = ctdoValues(2)/24 + ctdoValues(3)/1440 + ctdoValues(4)/86400;
          end
-         
+
          pres = ctdoValues(7*(idBin-1)+5);
          temp = ctdoValues(7*(idBin-1)+6);
          psal = ctdoValues(7*(idBin-1)+7);
@@ -565,7 +597,7 @@ switch (packType)
          c1Phase = ctdoValues(7*(idBin-1)+9);
          c2Phase = ctdoValues(7*(idBin-1)+10);
          tempDoxy = ctdoValues(7*(idBin-1)+11);
-         
+
          if ~((pres == 0) && (temp == 0) && (psal == 0) && (coilsTemp == 0) && (c1Phase == 0) && (c2Phase == 0) && (tempDoxy == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
@@ -586,16 +618,51 @@ switch (packType)
             tabTempDoxy = [tabTempDoxy; g_decArgo_tempDoxyCountsDef];
          end
       end
-      
+
       dataCTDO = [packType ctdoValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsal' tabCoilsTemp' tabC1Phase' tabC2Phase' tabTempDoxy'];
-      
+
       decodedData.decData = {dataCTDO};
-      decodedData.cyNumRaw = cycleNum;  
+      decodedData.cyNumRaw = cycleNum;
+
+      % specific
+      % float 6904224 : MC 27 was erroneously set to 1 through a command whereas
+      % there is no optode mounted on the float
+      if (g_decArgo_floatNum == 6904224)
+         if (all((tabC1Phase == 65535) | (tabC1Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabC2Phase == 65535) | (tabC2Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabTempDoxy == 65535) | (tabTempDoxy == g_decArgo_tempDoxyCountsDef)))
+            idDef = find((tabPres == 0) & (tabTemp == 0) & (tabPsal == 0) & (tabCoilsTemp == 0));
+            tabDate(idDef) = g_decArgo_dateDef;
+            tabPres(idDef) = g_decArgo_presCountsDef;
+            tabTemp(idDef) = g_decArgo_tempCountsDef;
+            tabPsal(idDef) = g_decArgo_salCountsDef;
+            tabCoilsTemp(idDef) = g_decArgo_tempCountsDef;
+
+            tabDateNew = ones(11, 1)*g_decArgo_dateDef;
+            tabPresNew = ones(11, 1)*g_decArgo_presCountsDef;
+            tabTempNew = ones(11, 1)*g_decArgo_tempCountsDef;
+            tabPsalNew = ones(11, 1)*g_decArgo_salCountsDef;
+            tabCoilsTempNew = ones(11, 1)*g_decArgo_tempCountsDef;
+
+            tabDateNew(1:length(tabDate)) = tabDate;
+            tabPresNew(1:length(tabPres)) = tabPres;
+            tabTempNew(1:length(tabTemp)) = tabTemp;
+            tabPsalNew(1:length(tabPsal)) = tabPsal;
+            tabCoilsTempNew(1:length(tabCoilsTemp)) = tabCoilsTemp;
+
+            packTypeNew = convert_pack_type(packType);
+            dataCTD = [packTypeNew ctdoValues(1) tabDateNew' ones(1, length(tabDateNew))*-1 tabPresNew' tabTempNew' tabPsalNew' tabCoilsTempNew'];
+
+            decodedData.packType = packTypeNew;
+            decodedData.decData = {dataCTD};
+            decodedData.cyNumRaw = cycleNum;
+         end
+      end
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {31, 32, 33, 34, 35}
       % CTDO packets with corrected salinity
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -606,18 +673,18 @@ switch (packType)
          ];
       % get item bits
       ctdoValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdoValues(1);
-      
+
       if (~any(ctdoValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 6 PTSO+Scor measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -633,7 +700,7 @@ switch (packType)
          else
             measDate = ctdoValues(2)/24 + ctdoValues(3)/1440 + ctdoValues(4)/86400;
          end
-         
+
          pres = ctdoValues(7*(idBin-1)+5);
          temp = ctdoValues(7*(idBin-1)+6);
          psal = ctdoValues(7*(idBin-1)+7);
@@ -641,7 +708,7 @@ switch (packType)
          c1Phase = ctdoValues(7*(idBin-1)+9);
          c2Phase = ctdoValues(7*(idBin-1)+10);
          tempDoxy = ctdoValues(7*(idBin-1)+11);
-         
+
          if ~((pres == 0) && (temp == 0) && (psal == 0) && (psalCor == 0) && (c1Phase == 0) && (c2Phase == 0) && (tempDoxy == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
@@ -662,16 +729,51 @@ switch (packType)
             tabTempDoxy = [tabTempDoxy; g_decArgo_tempDoxyCountsDef];
          end
       end
-      
+
       dataCTDO = [packType ctdoValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsal' tabPsalCor' tabC1Phase' tabC2Phase' tabTempDoxy'];
-      
+
       decodedData.decData = {dataCTDO};
-      decodedData.cyNumRaw = cycleNum; 
+      decodedData.cyNumRaw = cycleNum;
+
+      % specific
+      % float 6904224 : MC 27 was erroneously set to 1 through a command whereas
+      % there is no optode mounted on the float
+      if (g_decArgo_floatNum == 6904224)
+         if (all((tabC1Phase == 65535) | (tabC1Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabC2Phase == 65535) | (tabC2Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabTempDoxy == 65535) | (tabTempDoxy == g_decArgo_tempDoxyCountsDef)))
+            idDef = find((tabPres == 0) & (tabTemp == 0) & (tabPsal == 0) & (tabPsalCor == 0));
+            tabDate(idDef) = g_decArgo_dateDef;
+            tabPres(idDef) = g_decArgo_presCountsDef;
+            tabTemp(idDef) = g_decArgo_tempCountsDef;
+            tabPsal(idDef) = g_decArgo_salCountsDef;
+            tabPsalCor(idDef) = g_decArgo_salCountsDef;
+
+            tabDateNew = ones(11, 1)*g_decArgo_dateDef;
+            tabPresNew = ones(11, 1)*g_decArgo_presCountsDef;
+            tabTempNew = ones(11, 1)*g_decArgo_tempCountsDef;
+            tabPsalNew = ones(11, 1)*g_decArgo_salCountsDef;
+            tabPsalCorNew = ones(11, 1)*g_decArgo_salCountsDef;
+
+            tabDateNew(1:length(tabDate)) = tabDate;
+            tabPresNew(1:length(tabPres)) = tabPres;
+            tabTempNew(1:length(tabTemp)) = tabTemp;
+            tabPsalNew(1:length(tabPsal)) = tabPsal;
+            tabPsalCorNew(1:length(tabPsalCor)) = tabPsalCor;
+
+            packTypeNew = convert_pack_type(packType);
+            dataCTD = [packTypeNew ctdoValues(1) tabDateNew' ones(1, length(tabDateNew))*-1 tabPresNew' tabTempNew' tabPsalNew' tabPsalCorNew'];
+
+            decodedData.packType = packTypeNew;
+            decodedData.decData = {dataCTD};
+            decodedData.cyNumRaw = cycleNum;
+         end
+      end
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case {41, 42, 43, 44, 45}
       % CTDO packets with corrected salinity replacing salinity
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -682,18 +784,18 @@ switch (packType)
          ];
       % get item bits
       ctdoValues = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = ctdoValues(1);
-      
+
       if (~any(ctdoValues(2:end) ~= 0))
          fprintf('WARNING: Float #%d, Cycle #%d: One empty packet type #%d has been received\n', ...
             g_decArgo_floatNum, cycleNum, ...
             packType);
          return
       end
-      
+
       % there are 7 PTScorO measurements per packet
-      
+
       % store raw data values
       tabDate = [];
       tabPres = [];
@@ -708,14 +810,14 @@ switch (packType)
          else
             measDate = ctdoValues(2)/24 + ctdoValues(3)/1440 + ctdoValues(4)/86400;
          end
-         
+
          pres = ctdoValues(6*(idBin-1)+5);
          temp = ctdoValues(6*(idBin-1)+6);
          psalCor = ctdoValues(6*(idBin-1)+7);
          c1Phase = ctdoValues(6*(idBin-1)+8);
          c2Phase = ctdoValues(6*(idBin-1)+9);
          tempDoxy = ctdoValues(6*(idBin-1)+10);
-         
+
          if ~((pres == 0) && (temp == 0) && (psalCor == 0) && (c1Phase == 0) && (c2Phase == 0) && (tempDoxy == 0))
             tabDate = [tabDate; measDate];
             tabPres = [tabPres; pres];
@@ -734,16 +836,48 @@ switch (packType)
             tabTempDoxy = [tabTempDoxy; g_decArgo_tempDoxyCountsDef];
          end
       end
-      
+
       dataCTDO = [packType ctdoValues(1) tabDate' ones(1, length(tabDate))*-1 tabPres' tabTemp' tabPsalCor' tabC1Phase' tabC2Phase' tabTempDoxy'];
-      
+
       decodedData.decData = {dataCTDO};
-      decodedData.cyNumRaw = cycleNum;   
+      decodedData.cyNumRaw = cycleNum;
+
+      % specific
+      % float 6904224 : MC 27 was erroneously set to 1 through a command whereas
+      % there is no optode mounted on the float
+      if (g_decArgo_floatNum == 6904224)
+         if (all((tabC1Phase == 65535) | (tabC1Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabC2Phase == 65535) | (tabC2Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabTempDoxy == 65535) | (tabTempDoxy == g_decArgo_tempDoxyCountsDef)))
+            idDef = find((tabPres == 0) & (tabTemp == 0) & (tabPsalCor == 0));
+            tabDate(idDef) = g_decArgo_dateDef;
+            tabPres(idDef) = g_decArgo_presCountsDef;
+            tabTemp(idDef) = g_decArgo_tempCountsDef;
+            tabPsalCor(idDef) = g_decArgo_salCountsDef;
+
+            tabDateNew = ones(15, 1)*g_decArgo_dateDef;
+            tabPresNew = ones(15, 1)*g_decArgo_presCountsDef;
+            tabTempNew = ones(15, 1)*g_decArgo_tempCountsDef;
+            tabPsalCorNew = ones(15, 1)*g_decArgo_salCountsDef;
+
+            tabDateNew(1:length(tabDate)) = tabDate;
+            tabPresNew(1:length(tabPres)) = tabPres;
+            tabTempNew(1:length(tabTemp)) = tabTemp;
+            tabPsalCorNew(1:length(tabPsalCor)) = tabPsalCor;
+
+            packTypeNew = convert_pack_type(packType);
+            dataCTD = [packTypeNew ctdoValues(1) tabDateNew' ones(1, length(tabDateNew))*-1 tabPresNew' tabTempNew' tabPsalCorNew'];
+
+            decodedData.packType = packTypeNew;
+            decodedData.decData = {dataCTD};
+            decodedData.cyNumRaw = cycleNum;
+         end
+      end
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case 5
       % parameter packet #1
-      
+
       if (a_decoderId == 224)
 
          % Arvor-ARN-Ice RBR Iridium 5.49
@@ -818,7 +952,7 @@ switch (packType)
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case 7
       % parameter packet #2
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -829,24 +963,24 @@ switch (packType)
          ];
       % get item bits
       tabParam2 = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = tabParam2(1);
-      
+
       % compute float time
       floatTime = datenum(sprintf('%02d%02d%02d%02d%02d%02d', tabParam2(3:8)), 'HHMMSSddmmyy') - g_decArgo_janFirst1950InMatlab;
-      
+
       % reference temperature (IC5)
       tabParam2(15) = twos_complement_dec_argo(tabParam2(15), 16)/1000;
-      
+
       floatParam2 = [packType tabParam2(1:25)' floatTime a_sbdFileDate];
-      
+
       decodedData.decData = {floatParam2};
       decodedData.cyNumRaw = cycleNum;
-      
+
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case 6
       % EV or pump packet
-      
+
       % first item bit number
       firstBit = 1;
       % item bit lengths
@@ -857,11 +991,11 @@ switch (packType)
          ];
       % get item bits
       tabHy = get_bits(firstBit, tabNbBits, msgData);
-      
+
       cycleNum = tabHy(1);
-      
+
       % there are 13 EV/pump actions per packet
-      
+
       % store data values
       tabEvAct = [];
       tabPumpAct = [];
@@ -869,12 +1003,12 @@ switch (packType)
          if (idBin == 1)
             refDate = tabHy(2) + tabHy(3)/1440;
          end
-         
+
          type = tabHy(4*(idBin-1)+4);
          refTime = tabHy(4*(idBin-1)+5);
          pres = twos_complement_dec_argo(tabHy(4*(idBin-1)+6), 16);
          duration = tabHy(4*(idBin-1)+7);
-         
+
          if ~((refTime == 0) && (pres == 0) && (duration == 0))
             date = refDate+refTime/1440;
             if (type == 0)
@@ -886,10 +1020,10 @@ switch (packType)
             end
          end
       end
-      
+
       decodedData.decData = {{tabEvAct} {tabPumpAct}};
       decodedData.cyNumRaw = cycleNum;
-      
+
    otherwise
       fprintf('WARNING: Float #%d: Nothing done yet for packet type #%d\n', ...
          g_decArgo_floatNum, ...
@@ -903,5 +1037,73 @@ if (a_sbdFileDate < a_launchDate)
 end
 
 o_decodedData = decodedData;
+
+return
+
+% ------------------------------------------------------------------------------
+% Convert packet types from CTDO to CTD
+%
+% SYNTAX :
+% [o_packType] = convert_pack_type(a_packType)
+%
+% INPUT PARAMETERS :
+%   a_packType : input pack type
+%
+% OUTPUT PARAMETERS :
+%   o_packType : output pack type
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   02/06/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_packType] = convert_pack_type(a_packType)
+
+switch (a_packType)
+   case 8
+      o_packType = 1;
+   case 9
+      o_packType = 2;
+   case 10
+      o_packType = 3;
+   case 11
+      o_packType = 13;
+   case 12
+      o_packType = 14;
+   case 20
+      o_packType = 15;
+   case 21
+      o_packType = 16;
+   case 22
+      o_packType = 17;
+   case 23
+      o_packType = 18;
+   case 24
+      o_packType = 19;
+
+   case 31
+      o_packType = 25;
+   case 32
+      o_packType = 27;
+   case 33
+      o_packType = 28;
+   case 34
+      o_packType = 29;
+   case 35
+      o_packType = 30;
+   case 41
+      o_packType = 19;
+   case 42
+      o_packType = 36;
+   case 43
+      o_packType = 38;
+   case 44
+      o_packType = 39;
+   case 45
+      o_packType = 40;
+end
 
 return

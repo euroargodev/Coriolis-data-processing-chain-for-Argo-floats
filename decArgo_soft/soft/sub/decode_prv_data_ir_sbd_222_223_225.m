@@ -328,6 +328,38 @@ switch (packType)
       decodedData.decData = {dataCTDO};
       decodedData.cyNumRaw = cycleNum;      
 
+      % specific
+      % float 4903671 : MC 27 was erroneously set to 1 through a command whereas
+      % there is no optode mounted on the float
+      if (g_decArgo_floatNum == 4903671)
+         if (all((tabC1Phase == 65535) | (tabC1Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabC2Phase == 65535) | (tabC2Phase == g_decArgo_c1C2PhaseDoxyCountsDef)) && ...
+               all((tabTempDoxy == 65535) | (tabTempDoxy == g_decArgo_tempDoxyCountsDef)))
+            idDef = find((tabPres == 0) & (tabTemp == 0) & (tabPsal == 0));
+            tabDate(idDef) = g_decArgo_dateDef;
+            tabPres(idDef) = g_decArgo_presCountsDef;
+            tabTemp(idDef) = g_decArgo_tempCountsDef;
+            tabPsal(idDef) = g_decArgo_salCountsDef;
+
+            tabDateNew = ones(15, 1)*g_decArgo_dateDef;
+            tabPresNew = ones(15, 1)*g_decArgo_presCountsDef;
+            tabTempNew = ones(15, 1)*g_decArgo_tempCountsDef;
+            tabPsalNew = ones(15, 1)*g_decArgo_salCountsDef;
+
+            tabDateNew(1:length(tabDate)) = tabDate;
+            tabPresNew(1:length(tabPres)) = tabPres;
+            tabTempNew(1:length(tabTemp)) = tabTemp;
+            tabPsalNew(1:length(tabPsal)) = tabPsal;
+
+            packTypeNew = convert_pack_type(packType);
+            dataCTD = [packTypeNew ctdoValues(1) tabDateNew' ones(1, length(tabDateNew))*-1 tabPresNew' tabTempNew' tabPsalNew'];
+
+            decodedData.packType = packTypeNew;
+            decodedData.decData = {dataCTD};
+            decodedData.cyNumRaw = cycleNum;
+         end
+      end
+
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    case 5
       % parameter packet #1
@@ -450,5 +482,43 @@ if (a_sbdFileDate < a_launchDate)
 end
 
 o_decodedData = decodedData;
+
+return
+
+% ------------------------------------------------------------------------------
+% Convert packet types from CTDO to CTD
+%
+% SYNTAX :
+% [o_packType] = convert_pack_type(a_packType)
+%
+% INPUT PARAMETERS :
+%   a_packType : input pack type
+%
+% OUTPUT PARAMETERS :
+%   o_packType : output pack type
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   02/06/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_packType] = convert_pack_type(a_packType)
+
+switch (a_packType)
+   case 8
+      o_packType = 1;
+   case 9
+      o_packType = 2;
+   case 10
+      o_packType = 3;
+   case 11
+      o_packType = 13;
+   case 12
+      o_packType = 14;
+
+end
 
 return

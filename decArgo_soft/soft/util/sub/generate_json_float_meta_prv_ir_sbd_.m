@@ -5,13 +5,13 @@
 % SYNTAX :
 % generate_json_float_meta_prv_ir_sbd_( ...
 %   a_floatMetaFileName, a_sensorListFileName, a_floatListFileName, ...
-%   a_rbrMetaDataDirName, a_nkeMetaDataDirName, a_outputDirName, a_rtVersionFlag)
+%   a_ctdConfigDirName, a_nkeMetaDataDirName, a_outputDirName, a_rtVersionFlag)
 %
 % INPUT PARAMETERS :
 %   a_floatMetaFileName  : meta-data file exported from Coriolis data base
 %   a_sensorListFileName : list of sensors mounted on floats
 %   a_floatListFileName  : list of concerned floats
-%   a_rbrMetaDataDirName : directory of RBR meta-data files
+%   a_ctdConfigDirName   : directory of CTD configuration files
 %   a_nkeMetaDataDirName : directory of NKE meta-data files
 %   a_outputDirName      : directory of individual json float meta-data files
 %   a_rtVersionFlag      : 1 if it is the RT version of the tool, 0 otherwise
@@ -29,7 +29,7 @@
 % ------------------------------------------------------------------------------
 function generate_json_float_meta_prv_ir_sbd_( ...
    a_floatMetaFileName, a_sensorListFileName, a_floatListFileName, ...
-   a_rbrMetaDataDirName, a_nkeMetaDataDirName, a_outputDirName, a_rtVersionFlag)
+   a_ctdConfigDirName, a_nkeMetaDataDirName, a_outputDirName, a_rtVersionFlag)
 
 % report information structure
 global g_cogj_reportData;
@@ -37,27 +37,28 @@ global g_cogj_reportData;
 
 % check inputs
 fprintf('Generating json meta-data files from input file: \n FLOAT_META_FILE_NAME = %s\n', a_floatMetaFileName);
-
 if ~(exist(a_floatMetaFileName, 'file') == 2)
    fprintf('ERROR: Meta-data file not found: %s\n', a_floatMetaFileName);
    return
 end
 
 fprintf('Using sensor list from file: \n SENSOR_LIST_FILE_NAME = %s\n', a_sensorListFileName);
-
 if ~(exist(a_sensorListFileName, 'file') == 2)
    fprintf('ERROR: Sensor list file not found: %s\n', a_sensorListFileName);
    return
 end
 
 fprintf('Generating json meta-data files for floats of the list: \n FLOAT_LIST_FILE_NAME = %s\n', a_floatListFileName);
-
 if ~(exist(a_floatListFileName, 'file') == 2)
    fprintf('ERROR: Float file list not found: %s\n', a_floatListFileName);
    return
 end
 
-fprintf('Directory of RBR meta-data files: \n RBR_META_DATA_DIR_NAME = %s\n', a_rbrMetaDataDirName);
+fprintf('Directory of CTD configuration files used: \n CTD_CONFIG_DIR_NAME = %s\n', a_ctdConfigDirName);
+if ~(exist(a_ctdConfigDirName, 'dir') == 7)
+   fprintf('ERROR: Directory not found: %s\n', a_ctdConfigDirName);
+   return
+end
 
 fprintf('Directory of NKE meta-data files: \n NKE_META_DATA_DIR_NAME = %s\n', a_nkeMetaDataDirName);
 
@@ -128,6 +129,12 @@ floatList = unique(wmoList);
 metaBddStruct = get_meta_bdd_struct();
 metaBddStructNames = fieldnames(metaBddStruct);
 
+% items with multiple entries to be concatenated
+multiInputs = [ ...
+   {'PROJECT_NAME'}, ...
+   {'PI_NAME'}, ...
+   ];
+
 % check needed floats against DB contents
 refFloatList = load(a_floatListFileName);
 
@@ -158,9 +165,17 @@ for idFloat = 1:length(floatList)
       metaBddStructField = metaBddStructNames{idBSN};
       metaBddStructValue = metaBddStruct.(metaBddStructField);
       if (~isempty(metaBddStructValue))
-         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue) == 1, 1);
+         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue));
          if (~isempty(idF))
-            metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            if (length(idF) > 1)
+               if (any(strcmp(metaBddStructField, multiInputs)))
+                  [~, idSort] = sort(metaData(idF, 3));
+                  multiValStr = sprintf('%s,', metaData{idF(idSort), 4});
+                  metaStruct.(metaBddStructField) = multiValStr(1:end-1);
+               end
+            else
+               metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            end
          else
             if (~isempty(find(strcmp(mandatoryList1, metaBddStructField) == 1, 1)))
                metaStruct.(metaBddStructField) = 'n/a';
@@ -685,33 +700,17 @@ for idFloat = 1:length(floatList)
          end
    end
    
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % add the calibration information for CTD sensor (coming from dedicated
+   % files stored in a_ctdConfigDirName directory)
+
+   metaStruct = add_ctd_meta_data(metaStruct, a_ctdConfigDirName, floatNum);
+   
    % RT_OFFSET
    if (any(strcmp(metaData(idForWmo, 5), 'CALIB_RT_PARAMETER')))
       metaStruct.RT_OFFSET = get_rt_offset(metaData, idForWmo, floatNum);
    end
    
-   % RBR META-DATA
-   if (ismember(dacFormatId, [{'5.49'} {'5.51'} {'5.52'}]))
-            
-      if ~(exist(a_rbrMetaDataDirName, 'dir') == 7)
-         fprintf('WARNING: Float #%d: Directory not found: %s - RBR meta-data are missing\n', ...
-            floatNum, a_rbrMetaDataDirName);
-      else
-         files = dir([a_rbrMetaDataDirName '/' num2str(floatNum) '_*.txt']);
-         if (isempty(files))
-            fprintf('WARNING: Float #%d: No RBR meta-data file in directory: %s - RBR meta-data are missing\n', ...
-               floatNum, a_rbrMetaDataDirName);
-         elseif (length(files) > 1)
-            fprintf('WARNING: Float #%d: Multiple (%d) RBR meta-data file in directory: %s - RBR meta-data not considered\n', ...
-               floatNum, length(files), a_rbrMetaDataDirName);
-         else
-            % consider XML meta-data file
-            rbrMetaDataFileName = [a_rbrMetaDataDirName '/' files(1).name];
-            metaStruct = get_meta_data_rbr(rbrMetaDataFileName, metaStruct, floatNum);
-         end
-      end
-   end
-
    % NKE META-DATA
    if ~(exist(a_nkeMetaDataDirName, 'dir') == 7)
       if (a_rtVersionFlag == 0)
@@ -4004,8 +4003,8 @@ o_metaStruct = struct( ...
    'LAUNCH_QC', 'LAUNCH_QC', ...
    'START_DATE', 'START_DATE', ...
    'START_DATE_QC', 'START_DATE_QC', ...
-   'STARTUP_DATE', '', ...
-   'STARTUP_DATE_QC', '', ...
+   'STARTUP_DATE', 'STARTUP_DATE', ...
+   'STARTUP_DATE_QC', 'STARTUP_DATE_QC', ...
    'DEPLOYMENT_PLATFORM', 'DEPLOY_PLATFORM', ...
    'DEPLOYMENT_CRUISE_ID', 'CRUISE_NAME', ...
    'DEPLOYMENT_REFERENCE_STATION_ID', 'DEPLOY_AVAILABLE_PROFILE_ID', ...

@@ -40,7 +40,7 @@ if (~isempty(a_logFileList))
 
    % need to make a copy because we append lines in the original file
    if (exist(logFilePathName, 'file') == 2)
-      copy_file(logFilePathName, g_decArgo_ncTempDir)
+      copy_file(logFilePathName, g_decArgo_ncTempDir);
    end
 
    tmpLogFilePathName = [g_decArgo_ncTempDir logFileName];

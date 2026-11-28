@@ -101,7 +101,7 @@ if (a_tabProfile.presCutOffProf ~= g_decArgo_presDef)
    presMeas = a_tabProfile.data(:, idPres);
    paramPres = get_netcdf_param_attributes('PRES');
    if (a_tabProfile.presCutOffProfConfig == 0)
-      if (ismember(a_decoderId, [105:107, 109:116, 121:135 141]))
+      if (ismember(a_decoderId, [105:107, 109:116, 121:135 141 142]))
          idLevPrimary = find((presMeas ~= paramPres.fillValue) & (presMeas > presCutOffProf)); % not compliant with Argo profile cookbook but historical implementation
       else
          idLevPrimary = find((presMeas ~= paramPres.fillValue) & (presMeas >= presCutOffProf));

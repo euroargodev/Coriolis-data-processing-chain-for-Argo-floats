@@ -40,7 +40,8 @@ switch (a_decoderId)
       % PROVOR CTS4 & ARVOR CM
       o_comment = 'JULD and PRES variable resolutions depend on measurement codes';
       
-   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, ...
+         135, 136, 137, 138, 139, 140, 141, 142, 143, 144}
       % PROVOR APMT
       o_comment = 'PRES variable resolutions depend on measurement codes';
       
@@ -80,7 +81,7 @@ switch (a_decoderId)
       % Provor-DO Iridium
       o_comment = 'JULD and PRES variable resolutions depend on measurement codes';
 
-   case {401, 402}
+   case {401, 402, 403, 404}
       % ARVOR PFV2
       o_comment = 'JULD and PRES variable resolutions depend on measurement codes';
 

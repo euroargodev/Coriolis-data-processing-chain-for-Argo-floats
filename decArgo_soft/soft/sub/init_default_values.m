@@ -18,6 +18,14 @@
 % ------------------------------------------------------------------------------
 function init_default_values(varargin)
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+g_decArgo_tempSpectralQc = 0;
+
+% assign a unique profile number to speed up report_rt_adjusted_profile_data_in_trajectory
+global g_decArgo_uniqueProfNumForReport;
+g_decArgo_uniqueProfNumForReport = 1;
+
 % decoder version
 global g_decArgo_decoderVersion;
 
@@ -59,10 +67,15 @@ global g_decArgo_decoderIdListBgcFloatApex;
 global g_decArgo_decoderIdListBgcFloatAll;
 global g_decArgo_decoderIdListProfWithDatedLev;
 global g_decArgo_decoderIdListMtime;
+global g_decArgo_decoderIdListNitrateBisulfide;
 
 % for RBR PSAL RT adjustment
 % list of pre-april 2021 RBR floats
 global g_decArgo_rbrPreApril2021FloatList;
+
+% list of experimental sensors (used to add EXPERIMENTAL_PARAMETER in
+% SPECIAL_FEATURES)
+global g_decArgo_experimentalSensorList;
 
 % lists of CTS5 files
 global g_decArgo_provorCts5OseanFileTypeListRsync;
@@ -79,23 +92,36 @@ global g_decArgo_arvorPfv2ExtensionListRsync;
 % list of parameters that have an extra dimension (N_VALUESx)
 global g_decArgo_paramWithExtraDimList;
 
+% list of QC parameters that have an extra dimension (N_VALUESx)
+global g_decArgo_paramQcWithExtraDimList;
+
 % list of parameters that have at least one RTQC test
 global g_decArgo_paramWithRtqcTest;
 
 % NetCDF file compression information
 
-% generate NetCDF-4 flag for TRAJ_AUX file
-global g_decArgo_netCDF4FlagForTrajAux;
-global g_decArgo_netCDF4FlagForProfAux;
-global g_decArgo_netCDF4FlagForTechAux;
+% generate NetCDF-4 flag for output NetCDF files
+global g_decArgo_netCDF4FlagForMeta;
+global g_decArgo_netCDF4FlagForTech;
+global g_decArgo_netCDF4FlagForCProf;
+global g_decArgo_netCDF4FlagForBProf;
+global g_decArgo_netCDF4FlagForMCProf;
+global g_decArgo_netCDF4FlagForMBProf;
+global g_decArgo_netCDF4FlagForTraj;
 global g_decArgo_netCDF4FlagForMetaAux;
+global g_decArgo_netCDF4FlagForTechAux;
+global g_decArgo_netCDF4FlagForProfAux;
+global g_decArgo_netCDF4FlagForTrajAux;
 
 % deflate level to use (0 to 9)
-% a deflate level of 1 is recomended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
+% a deflate level of 1 is recommended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
 % MODEL AND INTERFACE FOR SCIENTIFIC DATA ACCESS" where we can read "In our
 % tests we notice that setting the deflate higher than one takes more time, but
 % has little benefit."
 global g_decArgo_netCDFDeflateLevel;
+
+% estimated default chunk size
+global g_decArgo_defaultChunkSize;
 
 % global default values
 global g_decArgo_dateDef;
@@ -222,28 +248,28 @@ global g_decArgo_treatDecimatedRaw;
 global g_decArgo_longNameOfParamAdjErr;
 
 % QC flag values (numerical)
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-global g_decArgo_qcGood;
-global g_decArgo_qcProbablyGood;
-global g_decArgo_qcCorrectable;
-global g_decArgo_qcBad;
-global g_decArgo_qcChanged;
-global g_decArgo_qcInterpolated;
-global g_decArgo_qcMissing;
+global g_decArgo_qcDef;           % -1
+global g_decArgo_qcNoQc;          % 0
+global g_decArgo_qcGood;          % 1
+global g_decArgo_qcProbablyGood;  % 2
+global g_decArgo_qcCorrectable;   % 3
+global g_decArgo_qcBad;           % 4
+global g_decArgo_qcChanged;       % 5
+global g_decArgo_qcInterpolated;  % 8
+global g_decArgo_qcMissing;       % 9
 
 % QC flag values (char)
-global g_decArgo_qcStrDef;
-global g_decArgo_qcStrNoQc;
-global g_decArgo_qcStrGood;
-global g_decArgo_qcStrProbablyGood;
-global g_decArgo_qcStrCorrectable;
-global g_decArgo_qcStrBad;
-global g_decArgo_qcStrChanged;
-global g_decArgo_qcStrUnused1;
-global g_decArgo_qcStrUnused2;
-global g_decArgo_qcStrInterpolated;
-global g_decArgo_qcStrMissing;
+global g_decArgo_qcStrDef;           % ' '
+global g_decArgo_qcStrNoQc;          % '0'
+global g_decArgo_qcStrGood;          % '1'
+global g_decArgo_qcStrProbablyGood;  % '2'
+global g_decArgo_qcStrCorrectable;   % '3'
+global g_decArgo_qcStrBad;           % '4'
+global g_decArgo_qcStrChanged;       % '5'
+global g_decArgo_qcStrUnused1;       % '6'
+global g_decArgo_qcStrUnused2;       % '7'
+global g_decArgo_qcStrInterpolated;  % '8'
+global g_decArgo_qcStrMissing;       % '9'
 
 % CHLA range min/max for RTQC test 6 (global range test)
 % values set here because used in more that one function
@@ -539,7 +565,7 @@ global g_decArgo_nitrate_opticalWavelengthOffset;
 % the first 3 digits are incremented at each new complete dated release
 % the last digit is incremented at each patch associated to a given complete
 % dated release
-g_decArgo_decoderVersion = '082q';
+g_decArgo_decoderVersion = '088a';
 
 % list of managed decoders
 
@@ -551,7 +577,7 @@ g_decArgo_decoderIdListNkeArgos = [1, 3, 4, 11, 12, 17, 19, 24, 25, 27:32];
 g_decArgo_decoderIdListNkeIridiumRbr = [224, 226, 227, 228, 229];
 g_decArgo_decoderIdListNkeIridiumDeep = [201, 202, 203, 215, 216, 218, 221, 228, 229, 230, 403];
 g_decArgo_decoderIdListNkeIridiumNotDeep = setdiff(201:232, g_decArgo_decoderIdListNkeIridiumDeep);
-g_decArgo_decoderIdListNkePfv2IridiumSbd = [401:402];
+g_decArgo_decoderIdListNkePfv2IridiumSbd = [401:402, 404];
 g_decArgo_decoderIdListNkePfv2IridiumRudics = [403];
 g_decArgo_decoderIdListNkePfv2Iridium = [ ...
    g_decArgo_decoderIdListNkePfv2IridiumSbd ...
@@ -566,7 +592,7 @@ g_decArgo_decoderIdListNkeCts4 = [ ...
    g_decArgo_decoderIdListNkeCts4NotIce ...
    g_decArgo_decoderIdListNkeCts4Ice];
 g_decArgo_decoderIdListNkeCts5Osean = [121:125];
-g_decArgo_decoderIdListNkeCts5Usea = [126:141];
+g_decArgo_decoderIdListNkeCts5Usea = [126:144];
 g_decArgo_decoderIdListNkeCts5 = [ ...
    g_decArgo_decoderIdListNkeCts5Osean ...
    g_decArgo_decoderIdListNkeCts5Usea ...
@@ -653,6 +679,9 @@ g_decArgo_decoderIdListMtime = [ ...
    g_decArgo_decoderIdListNavis ...
    g_decArgo_decoderIdListNemo];
 
+% the float where NITRATE&BISULFIDE are processed together
+g_decArgo_decoderIdListNitrateBisulfide = [110 113 116 127 134 136 137 141];
+
 % for RBR PSAL RT adjustment
 % list of pre-april 2021 RBR floats
 g_decArgo_rbrPreApril2021FloatList = [ ...
@@ -667,6 +696,33 @@ g_decArgo_rbrPreApril2021FloatList = [ ...
    6903710 ...
    6903077 ...
    6903078 ...
+   ];
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% list of EXPERIMENTAL_SENSOR
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THE FOLLOWING LISTS SHOULD BE UPDATED FOR EACH NEW EXPERIMENTAL SENSOR
+
+g_decArgo_experimentalSensorList = [ ...
+   % {'CYCLOPS'} ; ... % on Arvor-CM only
+   {'FLOATRIDER'} ; ...
+   {'HYDROC'} ; ...
+   {'IMU'} ; ... % together with RAMSES_ARC
+   {'MPE'} ; ...
+   % {'OPT_TAK'} ; ... % on Provor CTS5-OSEAN but data not managed
+   {'OPUS'} ; ...
+   {'PAL'} ; ...
+   % {'PSA_916'} ; ... % on Provor CTS5-OSEAN but data not managed
+   {'RAFOS'} ; ...
+   {'RAFOS_RTC'} ; ... % Real Time Clock needed for RAFOS sensor
+   {'RAMSES'} ; ... % i.e. RAMSES_ACC
+   {'RAMSES_ARC'} ; ...
+   % {'SEAPOINT'} ; ...  % on Arvor-CM only
+   {'TRIDENTE'} ; ...
+   {'TRIDENTE2'} ; ... % specific configuration of TRIDENTE with one CHLA and 2 BBP700 (only one prototype)
+   {'UVP'};  ...
    ];
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -712,28 +768,29 @@ g_decArgo_provorCts5UseaFileTypeListRsync = [ ...
    {'_autotest_'} {'.txt'}; ...
    {'_technical'} {'.txt'}; ...
    {'_default_'} {'.txt'}; ...
-   {'_sbe41'} {'.hex'}; ...
    {'_payload'} {'.bin'}; ...
    {'_system_'} {'.hex'}; ...
    {'_metadata'} {'.xml'}; ... % CTS5-USEA
+   {'_sbe41'} {'.hex'}; ...
    {'_do'} {'.hex'}; ... % CTS5-USEA
-   {'_eco'} {'.hex'}; ... % CTS5-USEA
    {'_ocr'} {'.hex'}; ... % CTS5-USEA
-   {'_opus_blk'} {'.hex'}; ... % CTS5-USEA
-   {'_opus_lgt'} {'.hex'}; ... % CTS5-USEA
+   {'_eco'} {'.hex'}; ... % CTS5-USEA
+   {'_sbeph'} {'.hex'}; ... % CTS5-USEA
+   {'_crover'} {'.hex'}; ... % CTS5-USEA
+   {'_suna'} {'.hex'}; ... % CTS5-USEA
    {'_uvp6_blk'} {'.hex'}; ... % CTS5-USEA
    {'_uvp6_lpm'} {'.hex'}; ... % CTS5-USEA
    {'_uvp6_txo'} {'.hex'}; ... % CTS5-USEA
-   {'_crover'} {'.hex'}; ... % CTS5-USEA
-   {'_sbeph'} {'.hex'}; ... % CTS5-USEA
-   {'_suna'} {'.hex'}; ... % CTS5-USEA
    {'_ramses'} {'.hex'}; ... % CTS5-USEA
-   {'_ramses2'} {'.hex'}; ... % CTS5-USEA
+   {'_opus_blk'} {'.hex'}; ... % CTS5-USEA
+   {'_opus_lgt'} {'.hex'}; ... % CTS5-USEA
    {'_mpe'} {'.hex'}; ... % CTS5-USEA
    {'_hydroc_c'} {'.hex'}; ... % CTS5-USEA
    {'_hydroc_m'} {'.hex'}; ... % CTS5-USEA
    {'_imu'} {'.hex'}; ... % CTS5-USEA
+   {'_ramses2'} {'.hex'}; ... % CTS5-USEA
    {'_wave'} {'.hex'}; ... % CTS5-USEA
+   {'_fltrider'} {'.hex'}; ... % CTS5-USEA
    {'_pal'} {'.hex'}; ... % CTS5-USEA
    {'_tridente'} {'.hex'}; ... % CTS5-USEA
    ];
@@ -745,28 +802,29 @@ g_decArgo_provorCts5UseaFileTypeListCopy = [ ...
    {'*_autotest_*.txt'} ...
    {'*_technical*.txt'} ...
    {'*_default_*.txt'} ...
-   {'*_sbe41*.hex'} ...
    {'*_payload*.bin'} ...
    {'*_system_*.hex'} ...
    {'*_metadata*.xml'} ... % CTS5-USEA
+   {'*_sbe41*.hex'} ...
    {'*_do*.hex'} ... % CTS5-USEA
-   {'*_eco*.hex'} ... % CTS5-USEA
    {'*_ocr*.hex'} ... % CTS5-USEA
-   {'*_opus_blk*.hex'} ... % CTS5-USEA
-   {'*_opus_lgt*.hex'} ... % CTS5-USEA
+   {'*_eco*.hex'} ... % CTS5-USEA
+   {'*_sbeph*.hex'} ... % CTS5-USEA
+   {'*_crover*.hex'} ... % CTS5-USEA
+   {'*_suna*.hex'} ... % CTS5-USEA
    {'*_uvp6_blk*.hex'} ... % CTS5-USEA
    {'*_uvp6_lpm*.hex'} ... % CTS5-USEA
    {'*_uvp6_txo*.hex'} ... % CTS5-USEA
-   {'*_crover*.hex'} ... % CTS5-USEA
-   {'*_sbeph*.hex'} ... % CTS5-USEA
-   {'*_suna*.hex'} ... % CTS5-USEA
    {'*_ramses*.hex'} ... % CTS5-USEA
-   {'*_ramses2*.hex'} ... % CTS5-USEA
+   {'*_opus_blk*.hex'} ... % CTS5-USEA
+   {'*_opus_lgt*.hex'} ... % CTS5-USEA
    {'*_mpe*.hex'} ... % CTS5-USEA
    {'*_hydroc_c*.hex'} ... % CTS5-USEA
    {'*_hydroc_m*.hex'} ... % CTS5-USEA
    {'*_imu*.hex'} ... % CTS5-USEA
+   {'*_ramses2*.hex'} ... % CTS5-USEA
    {'*_wave*.hex'} ... % CTS5-USEA
+   {'*_fltrider*.hex'} ... % CTS5-USEA
    {'*_pal*.hex'} ... % CTS5-USEA
    {'*_tridente*.hex'} ... % CTS5-USEA
    ];
@@ -799,6 +857,7 @@ g_decArgo_provorCts5UseaFileTypeList = [ ...
    {'*_wave*.hex'} ... % CTS5-USEA
    {'*_pal*.hex'} ... % CTS5-USEA
    {'*_tridente*.hex'} ... % CTS5-USEA
+   {'*_fltrider*.hex'} ... % CTS5-USEA
    ];
 
 g_decArgo_provorCts5UseaFileTypeListAll = [ ...
@@ -828,6 +887,7 @@ g_decArgo_provorCts5UseaFileTypeListAll = [ ...
    {24} {'*_wave*.hex'} {'_%u_%u_wave'} {16} {'_%03d_%02d_wave*.hex'}; ...
    {25} {'*_pal*.hex'} {'_%u_%u_pal'} {15} {'_%03d_%02d_pal*.hex'}; ...
    {26} {'*_tridente*.hex'} {'_%u_%u_tridente'} {20} {'_%03d_%02d_tridente*.hex'}; ...
+   {27} {'*_fltrider*.hex'} {'_%u_%u_fltrider'} {20} {'_%03d_%02d_fltrider*.hex'}; ...
    ];
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -854,27 +914,50 @@ g_decArgo_arvorPfv2ExtensionListRsync = [ ...
 
 % list of parameters that have an extra dimension (N_VALUESx)
 g_decArgo_paramWithExtraDimList = [ ...
-   {'UV_INTENSITY_NITRATE'} ...
-   {'UV_INTENSITY_NITRATE_2'} ...
-   {'NB_SIZE_SPECTRA_PARTICLES'} ...
-   {'NB_SIZE_SPECTRA_PARTICLES_PER_IMAGE'} ...
-   {'GREY_SIZE_SPECTRA_PARTICLES'} ...
-   {'BLACK_NB_SIZE_SPECTRA_PARTICLES'} ...
-   {'RAW_DOWNWELLING_IRRADIANCE'} ...
-   {'DOWN_IRRADIANCE_SPECTRUM'} ...
-   {'DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS'} ...
-   {'RAW_UPWELLING_RADIANCE'} ...
-   {'UP_RADIANCE_SPECTRUM'} ...
-   {'UP_RADIANCE_SPECTRUM_WAVELENGTHS'} ...
-   {'INDEX_CATEGORY'} ...
-   {'ECOTAXA_CATEGORY_ID'} ...
-   {'NB_OBJECT_CATEGORY'} ...
-   {'OBJECT_MEAN_VOLUME_CATEGORY'} ...
-   {'OBJECT_MEAN_GREY_LEVEL_CATEGORY'} ...
-   {'CONCENTRATION_LPM'} ...
-   {'CONCENTRATION_CATEGORY'} ...
-   {'BIOVOLUME_CATEGORY'} ...
+   {'COR'} ... % RAFOS
+   {'RAW_TOA'} ... % RAFOS
+   {'TOA'} ... % RAFOS
+   ...
+   {'UV_INTENSITY_NITRATE'} ... % 'ib'
+   {'UV_INTENSITY_NITRATE_2'} ... % 'ib'
+   ...
+   {'NB_SIZE_SPECTRA_PARTICLES'} ... % 'ib'
+   {'NB_SIZE_SPECTRA_PARTICLES_PER_IMAGE'} ... % 'ib'
+   {'GREY_SIZE_SPECTRA_PARTICLES'} ... % 'ib'
+   {'BLACK_NB_SIZE_SPECTRA_PARTICLES'} ... % 'ib'
+   {'INDEX_CATEGORY'} ... % 'ib'
+   {'NB_OBJECT_CATEGORY'} ... % 'ib'
+   {'OBJECT_MEAN_VOLUME_CATEGORY'} ... % 'ib'
+   {'ECOTAXA_CATEGORY_ID'} ... % 'ib'
+   {'OBJECT_MEAN_GREY_LEVEL_CATEGORY'} ... % 'ib'
+   {'CONCENTRATION_LPM'} ... % 'b'
+   {'CONCENTRATION_CATEGORY'} ... % 'b'
+   {'BIOVOLUME_CATEGORY'} ... % 'b'
+   {'ECOTAXA_CATEGORY_ID'} ... % 'ib'
+   ...
+   {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'} ... % 'ib'
+   {'DOWN_IRRADIANCE_SPECTRUM'} ... % 'b'
+   {'RAW_UPWELLING_RADIANCE'} ... % 'ib'
+   {'UP_RADIANCE_SPECTRUM'} ... % 'b'
+   ...
+   {'PASSIVE_ACOUSTICS_THIRD_OCTAVE_LEVEL_SPECTRUM'} ... % 'ib'
+   {'PASSIVE_ACOUSTICS_BAND_VARIANCE_CLASSIFICATION'} ... % 'ib'
+   {'PASSIVE_ACOUSTICS_THIRD_OCTAVE_LEVEL_SPECTRUM'} ... % 'ib'
    ];
+
+% list of QC parameters that have an extra dimension (N_VALUESx)
+% if (g_decArgo_tempSpectralQc == 1)
+%    g_decArgo_paramQcWithExtraDimList = [ ...
+%       {'CONCENTRATION_LPM'} ... % 'b'
+%       {'CONCENTRATION_CATEGORY'} ... % 'b'
+%       {'BIOVOLUME_CATEGORY'} ... % 'b'
+%       ...
+%       {'DOWN_IRRADIANCE_SPECTRUM'} ... % 'b'
+%       {'UP_RADIANCE_SPECTRUM'} ... % 'b'
+%       ];
+% else
+   g_decArgo_paramQcWithExtraDimList = [];
+% end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -918,18 +1001,28 @@ g_decArgo_paramWithRtqcTest = [ ...
 
 % NetCDF file compression information
 
-% generate NetCDF-4 flag for AUX files
-g_decArgo_netCDF4FlagForTrajAux = 1;
-g_decArgo_netCDF4FlagForProfAux = 1;
-g_decArgo_netCDF4FlagForTechAux = 1;
+% generate NetCDF-4 flag for output NetCDF files
+g_decArgo_netCDF4FlagForMeta = 0;
+g_decArgo_netCDF4FlagForTech = 0;
+g_decArgo_netCDF4FlagForCProf = 0;
+g_decArgo_netCDF4FlagForBProf = 0;
+g_decArgo_netCDF4FlagForMCProf = 0;
+g_decArgo_netCDF4FlagForMBProf = 0;
+g_decArgo_netCDF4FlagForTraj = 0;
 g_decArgo_netCDF4FlagForMetaAux = 1;
+g_decArgo_netCDF4FlagForTechAux = 1;
+g_decArgo_netCDF4FlagForProfAux = 1;
+g_decArgo_netCDF4FlagForTrajAux = 1;
 
 % deflate level to use (0 to 9)
-% a deflate level of 1 is recomended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
+% a deflate level of 1 is recommended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
 % MODEL AND INTERFACE FOR SCIENTIFIC DATA ACCESS" where we can read "In our
 % tests we notice that setting the deflate higher than one takes more time, but
 % has little benefit."
 g_decArgo_netCDFDeflateLevel = 1;
+
+% estimated default chunk size
+g_decArgo_defaultChunkSize = nan;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 

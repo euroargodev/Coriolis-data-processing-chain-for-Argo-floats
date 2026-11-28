@@ -69,6 +69,12 @@ global g_decArgo_cts5PhaseSurface;
 global g_decArgo_cts5Treat_RW;
 global g_decArgo_cts5Treat_DW;
 
+% parameter added "on the fly" to meta-data file
+global g_decArgo_addParamListRamsesAcc;
+
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 if (isempty(a_ramsesV2Data))
    return
@@ -107,6 +113,9 @@ for idP = 1:length(a_ramsesV2Data)
       g_decArgo_cycleNumFloat, g_decArgo_patternNumFloat, phaseNum, 0);
    profStruct.outputCycleNumber = g_decArgo_cycleNum;
    profStruct.sensorNumber = 109;
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    profStruct.sensorNumber = 9;
+   % end
    profStruct.payloadSensorNumber = 14;
 
    % store data measurements
@@ -120,20 +129,20 @@ for idP = 1:length(a_ramsesV2Data)
             paramJuld = get_netcdf_param_attributes('JULD');
             paramPres = get_netcdf_param_attributes('PRES');
             paramRadiometerIntegrationTime = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_INTEGRATION_TIME');
-            paramRadiometerPrePres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRE_PRES');
-            paramRadiometerPostPres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_POST_PRES');
-            paramRadiometerPreInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRE_INCLINATION');
-            paramRadiometerPostInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_POST_INCLINATION');
-            paramRadiometerTimestampOffset = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_TIMESTAMPOFFSET');
+            paramRadiometerBeforePres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_PRES');
+            paramRadiometerAfterPres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_AFTER_PRES');
+            paramRadiometerBeforeInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_INCLINATION');
+            paramRadiometerAfterInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_AFTER_INCLINATION');
+            paramRadiometerTimeOffset = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_TIME_OFFSET');
             paramRadiometerDarkAverage = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_DARK_AVERAGE');
-            paramRawDownwellingIrradiance = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE');
+            paramRawDownwellingIrradianceSpectrum = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM');
 
             profStruct.paramList = [ ...
                paramPres paramRadiometerIntegrationTime ...
-               paramRadiometerPrePres paramRadiometerPostPres ...
-               paramRadiometerPreInclination paramRadiometerPostInclination ...
-               paramRadiometerTimestampOffset ...
-               paramRadiometerDarkAverage paramRawDownwellingIrradiance];
+               paramRadiometerBeforePres paramRadiometerAfterPres ...
+               paramRadiometerBeforeInclination paramRadiometerAfterInclination ...
+               paramRadiometerTimeOffset ...
+               paramRadiometerDarkAverage paramRawDownwellingIrradianceSpectrum];
 
             % treatment type
             if (treatId == g_decArgo_cts5Treat_RW)
@@ -142,6 +151,10 @@ for idP = 1:length(a_ramsesV2Data)
                profStruct.treatType = g_decArgo_treatDecimatedRaw;
             end
 
+            % parameter added "on the fly" to meta-data file
+            g_decArgo_addParamListRamsesAcc{end+1} = 'RADIOMETER_DOWN_IRR_TIME_OFFSET';
+            g_decArgo_addParamListRamsesAcc = unique(g_decArgo_addParamListRamsesAcc, 'stable');
+            
          otherwise
             fprintf('ERROR: Float #%d Cycle #%d: (Cy,Ptn)=(%d,%d): Treatment #%d not managed - RAMSES data ignored\n', ...
                g_decArgo_floatNum, ...
@@ -158,6 +171,7 @@ for idP = 1:length(a_ramsesV2Data)
       profStruct.paramNumberOfSubLevels = size(data, 2) - 10;
 
       data(:, 10) = []; % remove "Number of channels"
+      data(:, 8) = -1*data(:, 8)/86400; % conversion from 'seconds' to 'days' for RADIOMETER_DOWN_IRR_TIME_OFFSET
       profStruct.data = data(:, 2:end);
       profStruct.dates = data(:, 1);
       profStruct.datesAdj = adjust_time_cts5(profStruct.dates);

@@ -56,12 +56,15 @@ if (~isempty(firmwareVersionPrimary) || ~isempty(firmwareVersionSecondary))
       case {129, 130, 131, 132, 133, 137, 141}
          firmwareVersionPrimaryList = [{'1.09.002'}, {'1.09.003'}, {'1.09.004'}];
          firmwareVersionSecondaryList = [{'1.02.002'}, {'1.02.003'}, {'1.02.004'}];
-      case {135, 138}
+      case {135, 138, 142}
          firmwareVersionPrimaryList = [{'1.09.005'}];
          firmwareVersionSecondaryList = [{'1.02.005'}];
-      case {139, 140}
-         firmwareVersionPrimaryList = [{'1.09.008'}];
-         firmwareVersionSecondaryList = [{'1.02.008'}];
+      case {139, 140, 143}
+         firmwareVersionPrimaryList = [{'1.09.008'}, {'1.09.008'}, {'1.09.008'}];
+         firmwareVersionSecondaryList = [{'1.02.008'}, {'1.02.009'}, {'1.02.010'}];
+      case {144}
+         firmwareVersionPrimaryList = [{'1.09.010'}];
+         firmwareVersionSecondaryList = [{'1.02.010'}];
       otherwise
          fprintf('WARNING: Float #%d: decoderId=%d not managed yet in check_cts5_usea_decoder_id\n', ...
             a_floatNum, a_decoderId);
@@ -129,7 +132,7 @@ if (isfield(g_decArgo_jsonMetaData, 'SENSOR_MOUNTED_ON_FLOAT'))
                      any(strcmp(struct2cell(g_decArgo_jsonMetaData.PARAMETER), 'RAW_DOWNWELLING_IRRADIANCE665')))
                   ok = 1;
                end
-            case {133, 138, 139, 140}
+            case {133, 138, 139, 140, 144}
                if (any(strcmp(struct2cell(g_decArgo_jsonMetaData.PARAMETER), 'RAW_DOWNWELLING_IRRADIANCE380')) && ...
                      any(strcmp(struct2cell(g_decArgo_jsonMetaData.PARAMETER), 'RAW_DOWNWELLING_IRRADIANCE443')) && ...
                      any(strcmp(struct2cell(g_decArgo_jsonMetaData.PARAMETER), 'RAW_DOWNWELLING_IRRADIANCE490')) && ...
@@ -160,7 +163,7 @@ if (isfield(g_decArgo_jsonMetaData, 'SENSOR_MOUNTED_ON_FLOAT'))
 end
 
 % FLUOROMETER_CHLA configuration
-if (ismember(a_decoderId, [131, 132, 137, 140]))
+if (ismember(a_decoderId, [131, 132, 137, 140, 142]))
    ok = 0;
    if (isfield(g_decArgo_jsonMetaData, 'SENSOR_MOUNTED_ON_FLOAT'))
       if (any(strcmp(struct2cell(g_decArgo_jsonMetaData.SENSOR_MOUNTED_ON_FLOAT), 'ECO3')))

@@ -148,7 +148,12 @@ if (~isempty(a_decArgoConfParamNames))
                configId{idP} = a_ncConfParamIds{idF};
                if (~isnan(sensorNum))
                   switch (sensorNum)
-                     case {1, 3}
+                     case {0}
+                        shortSensorName = 'Imu';
+                        if (~strncmp(ncConfName, 'CONFIG_AUX_', length('CONFIG_AUX_')))
+                           ncConfName = regexprep(ncConfName, 'CONFIG_', 'CONFIG_AUX_');
+                        end
+                     case {1, 3, 4}
                         shortSensorName = 'Ctd';
                      case {2}
                         shortSensorName = 'Optode';

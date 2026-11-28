@@ -33,7 +33,7 @@ global g_decArgo_qcStrDef;
 global g_decArgo_qcStrNoQc;
 
 % configuration values
-global g_decArgo_dirOutputTraj31NetcdfFile;
+global g_decArgo_dirOutputNetcdfFile;
 global g_decArgo_applyRtqc;
 
 % temporary directory used to store generated NetCDF files
@@ -105,7 +105,7 @@ if (isempty(a_tabTrajNMeas) && isempty(a_tabTrajNCycle))
    return
 end
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -164,7 +164,7 @@ nbMeasAddParam = length(measAddParamName);
 
 % create output file pathname
 floatNumStr = num2str(g_decArgo_floatNum);
-outputDirName = [g_decArgo_dirOutputTraj31NetcdfFile '/' floatNumStr '/'];
+outputDirName = [g_decArgo_dirOutputNetcdfFile '/' floatNumStr '/'];
 if ~(exist(outputDirName, 'dir') == 7)
    mkdir(outputDirName);
 end

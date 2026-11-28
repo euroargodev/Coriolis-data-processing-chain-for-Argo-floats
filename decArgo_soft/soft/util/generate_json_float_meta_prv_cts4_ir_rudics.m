@@ -43,6 +43,9 @@ if (CORIOLIS_CONFIGURATION_FLAG)
    % directory of individual configuration commands report files
    CONFIG_DIR_NAME = '/home/coriolis_dev/gestion/exploitation/argo/flotteurs-coriolis/Bgc-Argo/CTS4/ConfigAtLaunch';
 
+   % directory of CTD calibration files
+   CTD_CONFIG_DIR_NAME = 'TBD';
+
    % directory of SUNA calibration files
    SUNA_CALIB_DIR_NAME = '/home/coriolis_dev/gestion/exploitation/argo/flotteurs-coriolis/Bgc-Argo/CTS4/meta_remocean_www/suna_calibration_file';
 
@@ -75,6 +78,10 @@ else
    % directory of individual configuration commands report files
    CONFIG_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS4\meta_remocean_www\ConfigAtLaunch\';
 
+   % directory of CTD calibration files
+   % CTD_CONFIG_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
+   CTD_CONFIG_DIR_NAME = 'TBD';
+
    % directory of SUNA calibration files
    SUNA_CALIB_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS4\meta_remocean_www\suna_calibration_file\';
 
@@ -106,6 +113,7 @@ generate_json_float_meta_prv_cts4_ir_rudics_(...
    FLOAT_LIST_FILE_NAME, ...
    CALIB_FILE_NAME, ...
    CONFIG_DIR_NAME, ...
+   CTD_CONFIG_DIR_NAME, ...
    SUNA_CALIB_DIR_NAME, ...
    OUTPUT_DIR_NAME, ...
    rtVersionFlag);

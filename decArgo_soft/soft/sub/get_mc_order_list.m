@@ -410,9 +410,11 @@ switch (a_decoderId)
          g_MC_Grounded ...
          ];      
       
-   case {401, 402}
-      % Arvor PFV2 8.01
-      % Arvor PFV2 8.02
+   case {401, 402, 403, 404}
+      % Arvor PFV2 8.01.S
+      % Arvor PFV2 8.02.S
+      % Arvor Deep PFV2 8.51.R
+      % Arvor PFV2 8.03.S
       o_mcOrderList = [ ...
          g_MC_Launch ...
          g_MC_CycleStartBis ...

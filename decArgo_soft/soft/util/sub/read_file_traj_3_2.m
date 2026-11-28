@@ -44,6 +44,13 @@ global g_decArgo_qcDef;
 % QC flag values (char)
 global g_decArgo_qcStrDef;
 global g_decArgo_qcStrUnused2;
+qcStrUnused2 = str2double(g_decArgo_qcStrUnused2);
+
+% list of parameters that have an extra dimension (N_VALUESx)
+global g_decArgo_paramWithExtraDimList;
+
+% list of QC parameters that have an extra dimension (N_VALUESx)
+global g_decArgo_paramQcWithExtraDimList;
 
 % sort the parameters according to a given list
 SORT_PARAM = 1;
@@ -94,7 +101,7 @@ try
 
       juld = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'JULD'));
       juldFillVal = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, 'JULD'), '_FillValue');
-      juld(find(juld == juldFillVal)) = g_decArgo_dateDef;
+      juld(juld == juldFillVal) = g_decArgo_dateDef;
       juldStatus = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'JULD_STATUS'));
       juldQc = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'JULD_QC'));
 
@@ -104,18 +111,18 @@ try
       if (var_is_present_dec_argo(fCdf, 'JULD_ADJUSTED'))
          juldAdj = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'JULD_ADJUSTED'));
          juldAdjFillVal = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, 'JULD_ADJUSTED'), '_FillValue');
-         juldAdj(find(juldAdj == juldAdjFillVal)) = g_decArgo_dateDef;
+         juldAdj(juldAdj == juldAdjFillVal) = g_decArgo_dateDef;
          juldAdjStatus = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'JULD_ADJUSTED_STATUS'));
          juldAdjQc = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'JULD_ADJUSTED_QC'));
       end
 
       latitude = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'LATITUDE'));
       latitudeFillVal = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, 'LATITUDE'), '_FillValue');
-      latitude(find(latitude == latitudeFillVal)) = g_decArgo_argosLatDef;
+      latitude(latitude == latitudeFillVal) = g_decArgo_argosLatDef;
 
       longitude = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'LONGITUDE'));
       longitudeFillVal = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, 'LONGITUDE'), '_FillValue');
-      longitude(find(longitude == longitudeFillVal)) = g_decArgo_argosLonDef;
+      longitude(longitude == longitudeFillVal) = g_decArgo_argosLonDef;
 
       positionAccuracy = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'POSITION_ACCURACY'));
       positionQc = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'POSITION_QC'));
@@ -127,23 +134,25 @@ try
       juldDataMode = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'JULD_DATA_MODE'));
       paramDataModeOri = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, 'TRAJECTORY_PARAMETER_DATA_MODE'));
 
+      NB_COL = 500;
+      nMeas = length(measCode);
+
       paramNameList = [];
-      paramNum = [];
       paramDataFormatList = [];
       paramDataNbDimList = [];
-      paramData = [];
+      paramQcDataNbDimList = [];
+      paramData = nan(nMeas, NB_COL);
+      cptParamData = 1;
       paramDataMode = [];
-      paramDataModeNum = [];
       paramQcNameList = [];
-      paramQcNum = [];
-      paramQcData = [];
+      paramQcData = nan(nMeas, NB_COL);
+      cptParamQcData = 1;
       paramAdjNameList = [];
-      paramAdjNum = [];
       paramAdjDataFormatList = [];
       paramAdjDataNbDimList = [];
+      paramQcAdjDataNbDimList = [];
       paramAdjData = [];
       paramAdjQcNameList = [];
-      paramAdjQcNum = [];
       paramAdjQcData = [];
       paramAdjErrorNameList = [];
       paramAdjErrorDataFormatList = [];
@@ -152,8 +161,6 @@ try
 
       sufixList = [{''} {'_STD'} {'_MED'}];
 
-      paramNumCpt = 1;
-      paramAdjNumCpt = 1;
       for idParam = 1:nParam
          parameterName = strtrim(trajectoryParameters(:, idParam)');
          if (isempty(parameterName))
@@ -168,64 +175,85 @@ try
          end
          paramDataMode = [paramDataMode; paramDataModeOri(idParam, :)];
          paramNameList = [paramNameList {paramName}];
-         paramNum = [paramNum {num2str(paramNumCpt)}];
-         paramQcNum = [paramQcNum {num2str(paramNumCpt)}];
-         paramDataModeNum = [paramDataModeNum {num2str(paramNumCpt)}];
-         paramNumCpt = paramNumCpt + 1;
 
          paramFormat = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, paramName), 'C_format');
          paramDataFormatList = [paramDataFormatList {paramFormat}];
          paramQcNameList = [paramQcNameList {paramQcName}];
+
          data = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, paramName));
+         data = double(data);
+         if (ismember(paramName, g_decArgo_paramWithExtraDimList))
+            data = data';
+         end
+         paramDataNbDimList = [paramDataNbDimList size(data, 2)];
+
+         if (size(paramData, 2) < cptParamData - 1 + size(data, 2))
+            paramData = cat(2, paramData, nan(nMeas, NB_COL));
+         end
+         paramData(:, cptParamData:cptParamData+size(data, 2)-1) = data;
+         cptParamData = cptParamData + size(data, 2);
+
          if (var_is_present_dec_argo(fCdf, paramQcName))
             dataQc = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, paramQcName));
-            dataQc(find(dataQc == g_decArgo_qcStrDef)) = g_decArgo_qcStrUnused2;
-            dataQc = str2num(dataQc);
-            dataQc(find(dataQc == str2num(g_decArgo_qcStrUnused2))) = -1;
+            if (ismember(paramName, g_decArgo_paramQcWithExtraDimList))
+               dataQc = dataQc';
+            end
+            dataQcTmp = ones(size(dataQc))*g_decArgo_qcDef;
+            dataQcTmp(dataQc ~= g_decArgo_qcStrDef) = str2num(dataQc(dataQc ~= g_decArgo_qcStrDef));
+            dataQc = dataQcTmp;
          else
-            dataQc = ones(size(data, 1), 1)*g_decArgo_qcDef;
+            dataQc = ones(size(data, 2), 1)*g_decArgo_qcDef;
          end
-         if (size(data, 2) == 1)
-            paramDataNbDimList = [paramDataNbDimList 1];
-            paramData = [paramData double(data)];
-            paramQcData = [paramQcData dataQc];
-         else
-            paramDataNbDimList = [paramDataNbDimList size(data, 1)];
-            paramData = [paramData double(data)'];
-            paramQcData = [paramQcData dataQc];
+         paramQcDataNbDimList = [paramQcDataNbDimList size(dataQc, 2)];
+
+         if (size(paramQcData, 2) < cptParamQcData - 1 + size(dataQc, 2))
+            paramQcData = cat(2, paramQcData, nan(nMeas, NB_COL));
          end
+         paramQcData(:, cptParamQcData:cptParamQcData+size(dataQc, 2)-1) = dataQc;
+         cptParamQcData = cptParamQcData + size(dataQc, 2);
 
          paramAdjName = sprintf('%s_ADJUSTED', paramName);
          paramAdjQcName = sprintf('%s_QC', paramAdjName);
 
          if (var_is_present_dec_argo(fCdf, paramAdjName))
-            paramAdjFillVal = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, paramAdjName), '_FillValue');
+            paramAdjFillVal = double(netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, paramAdjName), '_FillValue'));
             dataAdj = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, paramAdjName));
 
             paramAdjNameList = [paramAdjNameList {paramAdjName}];
-            paramAdjNum = [paramAdjNum {num2str(paramAdjNumCpt)}];
-            paramAdjQcNum = [paramAdjQcNum {num2str(paramAdjNumCpt)}];
-            paramAdjNumCpt = paramAdjNumCpt + 1;
 
             paramAdjFormat = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, paramAdjName), 'C_format');
             paramAdjDataFormatList = [paramAdjDataFormatList {paramAdjFormat}];
             paramAdjQcNameList = [paramAdjQcNameList {paramAdjQcName}];
             dataAdjQc = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, paramAdjQcName));
+            if (ismember(paramName, g_decArgo_paramQcWithExtraDimList))
+               dataAdjQc = dataAdjQc';
+            end
+            dataAdjQcTmp = ones(size(dataAdjQc))*g_decArgo_qcDef;
+            dataAdjQcTmp(dataAdjQc ~= g_decArgo_qcStrDef) = str2num(dataAdjQc(dataAdjQc ~= g_decArgo_qcStrDef));
+            dataAdjQc = dataAdjQcTmp;
             if (size(dataAdj, 2) == 1)
                paramAdjDataNbDimList = [paramAdjDataNbDimList 1];
+               paramQcAdjDataNbDimList = [paramQcAdjDataNbDimList 1];
                paramAdjData = [paramAdjData double(dataAdj)];
                paramAdjQcData = [paramAdjQcData dataAdjQc];
             else
-               paramAdjDataNbDimList = [paramAdjDataNbDimList size(dataAdj, 1)];
+               if (size(dataAdjQc, 2) == 1)
+                  paramAdjDataNbDimList = [paramAdjDataNbDimList size(dataAdj, 1)];
+                  paramQcAdjDataNbDimList = [paramQcAdjDataNbDimList 1];
+                  paramAdjQcData = [paramAdjQcData dataAdjQc];
+               else
+                  paramAdjDataNbDimList = [paramAdjDataNbDimList size(dataAdj, 1)];
+                  paramQcAdjDataNbDimList = [paramQcAdjDataNbDimList size(dataAdjQc, 2)];
+                  paramAdjQcData = [paramAdjQcData dataAdjQc];
+               end
                paramAdjData = [paramAdjData double(dataAdj)'];
-               paramAdjQcData = [paramAdjQcData dataAdjQc'];
             end
          end
 
          paramAdjErrorName = sprintf('%s_ADJUSTED_ERROR', paramName);
 
          if (var_is_present_dec_argo(fCdf, paramAdjErrorName))
-            paramAdjErrorFillVal = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, paramAdjErrorName), '_FillValue');
+            paramAdjErrorFillVal = double(netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, paramAdjErrorName), '_FillValue'));
             dataAdjError = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, paramAdjErrorName));
 
             paramAdjErrorNameList = [paramAdjErrorNameList {paramAdjErrorName}];
@@ -240,6 +268,8 @@ try
             end
          end
       end
+      paramData(:, cptParamData:end) = [];
+      paramQcData(:, cptParamQcData:end) = [];
 
       if (SORT_PARAM == 1)
 
@@ -303,12 +333,14 @@ try
             {'DOWN_IRRADIANCE443'}; ...
             {'DOWN_IRRADIANCE490'}; ...
             {'DOWN_IRRADIANCE555'}; ...
+            {'DOWN_IRRADIANCE665'}; ...
             {'DOWNWELLING_PAR'}; ...
             {'RAW_DOWNWELLING_IRRADIANCE380'}; ...
             {'RAW_DOWNWELLING_IRRADIANCE412'}; ...
             {'RAW_DOWNWELLING_IRRADIANCE443'}; ...
             {'RAW_DOWNWELLING_IRRADIANCE490'}; ...
             {'RAW_DOWNWELLING_IRRADIANCE555'}; ...
+            {'RAW_DOWNWELLING_IRRADIANCE665'}; ...
             {'RAW_DOWNWELLING_PAR'}; ...
             {'PH_IN_SITU_TOTAL'}; ...
             {'VRS_PH'}; ...
@@ -327,27 +359,63 @@ try
             {'UV_INTENSITY_DARK_NITRATE'}; ...
             {'FIT_ERROR_NITRATE'}; ...
             {'UV_INTENSITY_NITRATE'}; ...
+            ...
+            {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'}; ...
+            {'RADIOMETER_DOWN_IRR_BEFORE_PRES'}; ...
+            {'RADIOMETER_DOWN_IRR_AFTER_PRES'}; ...
+            {'RADIOMETER_DOWN_IRR_BEFORE_INCLINATION'}; ...
+            {'RADIOMETER_DOWN_IRR_AFTER_INCLINATION'}; ...
+            {'RADIOMETER_DOWN_IRR_DARK_AVERAGE'}; ...
+            {'RADIOMETER_DOWN_IRR_DARK_AVERAGE'}; ...
+            {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'}; ...
+            {'DOWN_IRRADIANCE_SPECTRUM'}; ...
+            {'RADIOMETER_UP_RAD_INTEGRATION_TIME'}; ...
+            ...
+            {'RADIOMETER_UP_RAD_PRE_PRES'}; ...
+            {'RADIOMETER_UP_RAD_PRE_PRES'}; ...
+            {'RADIOMETER_UP_RAD_POST_PRES'}; ...
+            {'RADIOMETER_UP_RAD_PRE_INCLINATION'}; ...
+            {'RADIOMETER_UP_RAD_POST_INCLINATION'}; ...
+            {'RADIOMETER_UP_RAD_DARK_AVERAGE'}; ...
+            {'RAW_UPWELLING_RADIANCE'}; ...
+            {'UP_RADIANCE_SPECTRUM'}; ...
+            {'UP_RADIANCE_SPECTRUM_WAVELENGTHS'}; ...
+            ...
+            {'BLACK_NB_IMAGE_PARTICLES'}; ...
+            {'BLACK_TEMP_PARTICLES'}; ...
+            {'BLACK_NB_SIZE_SPECTRA_PARTICLES'}; ...
+            {'NB_IMAGE_PARTICLES'}; ...
+            {'TEMP_PARTICLES'}; ...
+            {'NB_SIZE_SPECTRA_PARTICLES'}; ...
+            {'GREY_SIZE_SPECTRA_PARTICLES'}; ...
+            {'CONCENTRATION_LPM'}; ...
+            {'NB_IMAGE_CATEGORY'}; ...
+            {'NB_CATEGORY'}; ...
+            {'INDEX_CATEGORY'}; ...
+            {'NB_OBJECT_CATEGORY'}; ...
+            {'OBJECT_MEAN_VOLUME_CATEGORY'}; ...
+            {'OBJECT_MEAN_GREY_LEVEL_CATEGORY'}; ...
+            {'CONCENTRATION_CATEGORY'}; ...
+            {'BIOVOLUME_CATEGORY'}; ...
+            {'ECOTAXA_CATEGORY_ID'}; ...
             ];
 
-         sufixList = [{''} {'_STD'} {'_MED'}];
-
          paramNameListTmp = [];
-         paramNumTmp = [];
          paramDataFormatListTmp = [];
          paramDataNbDimListTmp = [];
-         paramDataTmp = [];
+         paramQcDataNbDimListTmp = [];
+         paramDataTmp = nan(nMeas, NB_COL);
+         cptParamDataTmp = 1;
          paramDataModeTmp = [];
-         paramDataModeNumTmp = [];
          paramQcNameListTmp = [];
-         paramQcNumTmp = [];
-         paramQcDataTmp = [];
+         paramQcDataTmp = nan(nMeas, NB_COL);
+         cptParamQcDataTmp = 1;
          paramAdjNameListTmp = [];
-         paramAdjNumTmp = [];
          paramAdjDataFormatListTmp = [];
          paramAdjDataNbDimListTmp = [];
+         paramQcAdjDataNbDimListTmp = [];
          paramAdjDataTmp = [];
          paramAdjQcNameListTmp = [];
-         paramAdjQcNumTmp = [];
          paramAdjQcDataTmp = [];
          paramAdjErrorNameListTmp = [];
          paramAdjErrorDataFormatListTmp = [];
@@ -364,6 +432,14 @@ try
          for idParam = 1:length(paramAdjNameList)
             offsetAdj(idParam) = sum(paramAdjDataNbDimList(1:idParam-1)) - idParam + 1;
          end
+         offsetQc = zeros(length(paramNameList), 1);
+         for idParam = 1:length(paramNameList)
+            offsetQc(idParam) = sum(paramQcDataNbDimList(1:idParam-1)) - idParam + 1;
+         end
+         offsetQcAdj = zeros(length(paramAdjNameList), 1);
+         for idParam = 1:length(paramAdjNameList)
+            offsetQcAdj(idParam) = sum(paramQcAdjDataNbDimList(1:idParam-1)) - idParam + 1;
+         end
          for idParam = 1:length(paramSortedList)
             for idS = 1:length(sufixList)
                paramName = [paramSortedList{idParam} sufixList{idS}];
@@ -372,16 +448,25 @@ try
                if (~isempty(idF))
 
                   paramNameListTmp = [paramNameListTmp paramNameList(idF)];
-                  paramNumTmp = [paramNumTmp paramNum(idF)];
                   paramDataFormatListTmp = [paramDataFormatListTmp paramDataFormatList(idF)];
                   paramDataNbDimListTmp = [paramDataNbDimListTmp paramDataNbDimList(idF)];
-                  paramDataTmp = [paramDataTmp paramData(:, idF+offset(idF):idF+paramDataNbDimList(idF)-1+offset(idF))];
-                  paramDataModeTmp = [paramDataModeTmp; paramDataMode(idF, :)];
-                  paramDataModeNumTmp = [paramDataModeNumTmp paramDataModeNum(idF)];
-                  paramQcNameListTmp = [paramQcNameListTmp paramQcNameList(idF)];
-                  paramQcNumTmp = [paramQcNumTmp paramQcNum(idF)];
-                  paramQcDataTmp = [paramQcDataTmp paramQcData(:, idF)];
+                  paramQcDataNbDimListTmp = [paramQcDataNbDimListTmp paramQcDataNbDimList(idF)];
+                  colId = idF+offset(idF):idF+paramDataNbDimList(idF)-1+offset(idF);                  
+                  if (size(paramDataTmp, 2) < cptParamDataTmp - 1 + length(colId))
+                     paramDataTmp = cat(2, paramDataTmp, nan(nMeas, NB_COL));
+                  end
+                  paramDataTmp(:, cptParamDataTmp:cptParamDataTmp+length(colId)-1) = paramData(:, colId);
+                  cptParamDataTmp = cptParamDataTmp + length(colId);
 
+                  paramDataModeTmp = [paramDataModeTmp; paramDataMode(idF, :)];
+                  paramQcNameListTmp = [paramQcNameListTmp paramQcNameList(idF)];
+                  colId = idF+offsetQc(idF):idF+paramQcDataNbDimList(idF)-1+offsetQc(idF);                  
+                  if (size(paramQcDataTmp, 2) < cptParamQcDataTmp - 1 + length(colId))
+                     paramQcDataTmp = cat(2, paramQcDataTmp, nan(nMeas, NB_COL));
+                  end
+                  paramQcDataTmp(:, cptParamQcDataTmp:cptParamQcDataTmp+length(colId)-1) = paramQcData(:, colId);
+                  cptParamQcDataTmp = cptParamQcDataTmp + length(colId);
+                  
                   paramDone(idF) = 1;
                end
 
@@ -391,13 +476,12 @@ try
                if (~isempty(idF))
 
                   paramAdjNameListTmp = [paramAdjNameListTmp paramAdjNameList(idF)];
-                  paramAdjNumTmp = [paramAdjNumTmp paramAdjNum(idF)];
                   paramAdjDataFormatListTmp = [paramAdjDataFormatListTmp paramAdjDataFormatList(idF)];
                   paramAdjDataNbDimListTmp = [paramAdjDataNbDimListTmp paramAdjDataNbDimList(idF)];
+                  paramQcAdjDataNbDimListTmp = [paramQcAdjDataNbDimListTmp paramQcAdjDataNbDimList(idF)];
                   paramAdjDataTmp = [paramAdjDataTmp paramAdjData(:, idF+offsetAdj(idF):idF+paramAdjDataNbDimList(idF)-1+offsetAdj(idF))];
                   paramAdjQcNameListTmp = [paramAdjQcNameListTmp paramAdjQcNameList(idF)];
-                  paramAdjQcNumTmp = [paramAdjQcNumTmp paramAdjQcNum(idF)];
-                  paramAdjQcDataTmp = [paramAdjQcDataTmp paramAdjQcData(:, idF)];
+                  paramAdjQcDataTmp = [paramAdjQcDataTmp paramAdjQcData(:, idF+offsetQcAdj(idF):idF+paramQcAdjDataNbDimList(idF)-1+offsetQcAdj(idF))];
                end
 
                paramAdjErrorName = sprintf('%s_ADJUSTED_ERROR', paramName);
@@ -423,15 +507,24 @@ try
                fprintf('INFO: PARAMETER ''%s'' is not in the sorted list yet\n', paramName);
 
                paramNameListTmp = [paramNameListTmp paramNameList(idF)];
-               paramNumTmp = [paramNumTmp paramNum(idF)];
                paramDataFormatListTmp = [paramDataFormatListTmp paramDataFormatList(idF)];
                paramDataNbDimListTmp = [paramDataNbDimListTmp paramDataNbDimList(idF)];
-               paramDataTmp = [paramDataTmp paramData(:, idF+offset(idF):idF+paramDataNbDimList(idF)-1+offset(idF))];
+               paramQcDataNbDimListTmp = [paramQcDataNbDimListTmp paramQcDataNbDimList(idF)];
+               colId = idF+offset(idF):idF+paramDataNbDimList(idF)-1+offset(idF);
+               if (size(paramDataTmp, 2) < cptParamDataTmp - 1 + length(colId))
+                  paramDataTmp = cat(2, paramDataTmp, nan(nMeas, NB_COL));
+               end
+               paramDataTmp(:, cptParamDataTmp:cptParamDataTmp+length(colId)-1) = paramData(:, colId);
+               cptParamDataTmp = cptParamDataTmp + length(colId);
+
                paramDataModeTmp = [paramDataModeTmp; paramDataMode(idF, :)];
-               paramDataModeNumTmp = [paramDataModeNumTmp paramDataModeNum(idF)];
                paramQcNameListTmp = [paramQcNameListTmp paramQcNameList(idF)];
-               paramQcNumTmp = [paramQcNumTmp paramQcNum(idF)];
-               paramQcDataTmp = [paramQcDataTmp paramQcData(:, idF)];
+               colId = idF+offsetQc(idF):idF+paramQcDataNbDimList(idF)-1+offsetQc(idF);
+               if (size(paramQcDataTmp, 2) < cptParamQcDataTmp - 1 + length(colId))
+                  paramQcDataTmp = cat(2, paramQcDataTmp, nan(nMeas, NB_COL));
+               end
+               paramQcDataTmp(:, cptParamQcDataTmp:cptParamQcDataTmp+length(colId)-1) = paramQcData(:, colId);
+               cptParamQcDataTmp = cptParamQcDataTmp + length(colId);
 
                paramDone(idF) = 1;
             end
@@ -442,13 +535,12 @@ try
             if (~isempty(idF))
 
                paramAdjNameListTmp = [paramAdjNameListTmp paramAdjNameList(idF)];
-               paramAdjNumTmp = [paramAdjNumTmp paramAdjNum(idF)];
                paramAdjDataFormatListTmp = [paramAdjDataFormatListTmp paramAdjDataFormatList(idF)];
                paramAdjDataNbDimListTmp = [paramAdjDataNbDimListTmp paramAdjDataNbDimList(idF)];
+               paramQcAdjDataNbDimListTmp = [paramQcAdjDataNbDimListTmp paramQcAdjDataNbDimList(idF)];
                paramAdjDataTmp = [paramAdjDataTmp paramAdjData(:, idF+offsetAdj(idF):idF+paramAdjDataNbDimList(idF)-1+offsetAdj(idF))];
                paramAdjQcNameListTmp = [paramAdjQcNameListTmp paramAdjQcNameList(idF)];
-               paramAdjQcNumTmp = [paramAdjQcNumTmp paramAdjQcNum(idF)];
-               paramAdjQcDataTmp = [paramAdjQcDataTmp paramAdjQcData(:, idF)];
+               paramAdjQcDataTmp = [paramAdjQcDataTmp paramAdjQcData(:, idF+offsetQcAdj(idF):idF+paramQcAdjDataNbDimList(idF)-1+offsetQcAdj(idF))];
             end
 
             paramAdjErrorName = sprintf('%s_ADJUSTED_ERROR', paramName);
@@ -462,42 +554,23 @@ try
                paramAdjErrorDataTmp = [paramAdjErrorDataTmp paramAdjErrorData(:, idF+offsetAdj(idF):idF+paramAdjErrorDataNbDimList(idF)-1+offsetAdj(idF))];
             end
          end
-
-         paramNumCpt = 1;
-         for idParam = 1:length(paramNumTmp)
-            if (~isempty(paramNumTmp{idParam}))
-               paramNumTmp{idParam} = num2str(paramNumCpt);
-               paramDataModeNumTmp{idParam} = num2str(paramNumCpt);
-               paramQcNumTmp{idParam} = num2str(paramNumCpt);
-               paramNumCpt = paramNumCpt + 1;
-            end
-         end
-         paramAdjNumCpt = 1;
-         for idParam = 1:length(paramAdjNumTmp)
-            if (~isempty(paramAdjNumTmp{idParam}))
-               paramAdjNumTmp{idParam} = num2str(paramAdjNumCpt);
-               paramAdjQcNumTmp{idParam} = num2str(paramAdjNumCpt);
-               paramAdjNumCpt = paramAdjNumCpt + 1;
-            end
-         end
+         paramDataTmp(:, cptParamDataTmp:end) = [];
+         paramQcDataTmp(:, cptParamQcDataTmp:end) = [];
 
          paramNameList = paramNameListTmp;
-         paramNum = paramNumTmp;
          paramDataFormatList = paramDataFormatListTmp;
          paramDataNbDimList = paramDataNbDimListTmp;
+         paramQcDataNbDimList = paramQcDataNbDimListTmp;
          paramData = paramDataTmp;
          paramDataMode = paramDataModeTmp;
-         paramDataModeNum = paramDataModeNumTmp;
          paramQcNameList = paramQcNameListTmp;
-         paramQcNum = paramQcNumTmp;
          paramQcData = paramQcDataTmp;
          paramAdjNameList = paramAdjNameListTmp;
-         paramAdjNum = paramAdjNumTmp;
          paramAdjDataFormatList = paramAdjDataFormatListTmp;
          paramAdjDataNbDimList = paramAdjDataNbDimListTmp;
+         paramQcAdjDataNbDimList = paramQcAdjDataNbDimListTmp;
          paramAdjData = paramAdjDataTmp;
          paramAdjQcNameList = paramAdjQcNameListTmp;
-         paramAdjQcNum = paramAdjQcNumTmp;
          paramAdjQcData = paramAdjQcDataTmp;
          paramAdjErrorNameList = paramAdjErrorNameListTmp;
          paramAdjErrorDataFormatList = paramAdjErrorDataFormatListTmp;
@@ -528,22 +601,19 @@ try
          'positioAxErrEllAngle', positioAxErrEllAngle, ...
          'positionSat', positionSat, ...
          'paramNameList', {paramNameList}, ...
-         'paramNum', {paramNum}, ...
          'paramDataFormat', {paramDataFormatList}, ...
          'paramDataNbDim', paramDataNbDimList, ...
+         'paramQcDataNbDim', paramQcDataNbDimList, ...
          'paramData', paramData, ...
          'paramDataMode', paramDataMode, ...
-         'paramDataModeNum', {paramDataModeNum}, ...
          'paramQcNameList', {paramQcNameList}, ...
-         'paramQcNum', {paramQcNum}, ...
          'paramQcData', paramQcData, ...
          'adjParamNameList', {paramAdjNameList}, ...
-         'adjParamNum', {paramAdjNum}, ...
          'adjParamDataFormat', {paramAdjDataFormatList}, ...
          'adjParamDataNbDim', paramAdjDataNbDimList, ...
+         'adjParamQcDataNbDim', paramQcAdjDataNbDimList, ...
          'adjParamData', paramAdjData, ...
          'adjParamQcNameList', {paramAdjQcNameList}, ...
-         'adjParamQcNum', {paramAdjQcNum}, ...
          'adjParamQcData', paramAdjQcData, ...
          'adjErrorParamNameList', {paramAdjErrorNameList}, ...
          'adjErrorParamDataFormat', {paramAdjErrorDataFormatList}, ...

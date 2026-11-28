@@ -3,14 +3,13 @@
 % RAMSES_ACC sensor monted on an Apex APF11 float.
 %
 % SYNTAX :
-% [o_DOWN_IRRADIANCE_SPECTRUM, o_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS] = ...
+% [o_DOWN_IRRADIANCE_SPECTRUM] = ...
 %   compute_DOWN_IRRADIANCE_SPECTRUM_apx_apf11( ...
 %   a_RADIOMETER_DOWN_IRR_INTEGRATION_TIME, ...
 %   a_RAW_DOWNWELLING_IRRADIANCE, ...
 %   a_RADIOMETER_DOWN_IRR_INTEGRATION_TIME_fill_value, ...
 %   a_RAW_DOWNWELLING_IRRADIANCE_fill_value, ...
 %   a_DOWN_IRRADIANCE_SPECTRUM_fill_value, ...
-%   a_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS_fill_value, ...
 %   a_profRamsesAcc)
 %
 % INPUT PARAMETERS :
@@ -19,12 +18,10 @@
 %   a_RADIOMETER_DOWN_IRR_INTEGRATION_TIME_fill_value : fill value for input RADIOMETER_DOWN_IRR_INTEGRATION_TIME data
 %   a_RAW_DOWNWELLING_IRRADIANCE_fill_value           : fill value for input RAW_DOWNWELLING_IRRADIANCE data
 %   a_DOWN_IRRADIANCE_SPECTRUM_fill_value             : fill value for input DOWN_IRRADIANCE_SPECTRUM data
-%   a_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS_fill_value : fill value for input DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS data
 %   a_profRamsesAcc                                   : input RAMSES_ACC profile structure
 %
 % OUTPUT PARAMETERS :
 %   o_DOWN_IRRADIANCE_SPECTRUM              : output DOWN_IRRADIANCE_SPECTRUM data
-%   o_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS  : associated wavelengths
 %
 % EXAMPLES :
 %
@@ -34,19 +31,17 @@
 % RELEASES :
 %   03/06/2025 - RNU - creation (from Catherine Schmechtig's "January 2025 'R' code")
 % ------------------------------------------------------------------------------
-function [o_DOWN_IRRADIANCE_SPECTRUM, o_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS] = ...
+function [o_DOWN_IRRADIANCE_SPECTRUM] = ...
    compute_DOWN_IRRADIANCE_SPECTRUM_apx_apf11( ...
    a_RADIOMETER_DOWN_IRR_INTEGRATION_TIME, ...
    a_RAW_DOWNWELLING_IRRADIANCE, ...
    a_RADIOMETER_DOWN_IRR_INTEGRATION_TIME_fill_value, ...
    a_RAW_DOWNWELLING_IRRADIANCE_fill_value, ...
    a_DOWN_IRRADIANCE_SPECTRUM_fill_value, ...
-   a_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS_fill_value, ...
    a_profRamsesAcc)
 
 % output parameters initialization
 o_DOWN_IRRADIANCE_SPECTRUM = ones(size(a_RAW_DOWNWELLING_IRRADIANCE))*a_DOWN_IRRADIANCE_SPECTRUM_fill_value;
-o_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS = ones(size(a_RAW_DOWNWELLING_IRRADIANCE))*a_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS_fill_value;
 
 % current float WMO number
 global g_decArgo_floatNum;
@@ -75,7 +70,7 @@ elseif (isfield(g_decArgo_calibInfo, 'RAMSES_ACC') && ...
       isfield(g_decArgo_calibInfo.RAMSES_ACC, 'RamsesAccVerticalOffset') && ...
       isfield(g_decArgo_calibInfo.RAMSES_ACC, 'RamsesAccDarkPixelBegin') && ...
       isfield(g_decArgo_calibInfo.RAMSES_ACC, 'RamsesAccDarkPixelEnd'))
-   cisCoef = g_decArgo_calibInfo.RAMSES_ACC.CisCoef;
+   cisCoef = g_decArgo_calibInfo.RAMSES_ACC.CisCoef; % unused because WAVELENGTH_DOWN_IRR is not provided anymore
    wavelength = g_decArgo_calibInfo.RAMSES_ACC.Wavelength;
    back1 = g_decArgo_calibInfo.RAMSES_ACC.Back1;
    back2 = g_decArgo_calibInfo.RAMSES_ACC.Back2;
@@ -135,14 +130,13 @@ if (~isempty(idNoDef))
       for ib = 1:nValues
 
          % substract dark signal and apply sensibility coefficient
-         irrb(ib) = (8192/integTime) * (s1b(ib) - sd)/calAq(ib);
+         irrb(ib) = (8192/integTime) * 0.001*(s1b(ib) - sd)/calAq(ib);
 
          downIrradianceSpectrum(idLev, ib) = irrb(ib)/10; % to be in line with the units
       end
    end
 
    o_DOWN_IRRADIANCE_SPECTRUM(~isnan(downIrradianceSpectrum)) = downIrradianceSpectrum(~isnan(downIrradianceSpectrum)); % the Nan levels of calAq create Nan columns in downIrradianceSpectrum
-   o_DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS = repmat(wavelength', size(o_DOWN_IRRADIANCE_SPECTRUM, 1), 1);
 end
 
 return

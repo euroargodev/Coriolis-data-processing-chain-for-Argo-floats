@@ -113,12 +113,12 @@ end
 paramJuld = get_netcdf_param_attributes('JULD');
 paramPres = get_netcdf_param_attributes('PRES');
 paramRadiometerIntegrationTime = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_INTEGRATION_TIME');
-paramRadiometerPrePres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRE_PRES');
-paramRadiometerPostPres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_POST_PRES');
-paramRadiometerPreInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRE_INCLINATION');
-paramRadiometerPostInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_POST_INCLINATION');
+paramRadiometerBeforePres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_PRES');
+paramRadiometerAfterPres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_AFTER_PRES');
+paramRadiometerBeforeInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_INCLINATION');
+paramRadiometerAfterInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_AFTER_INCLINATION');
 paramRadiometerDarkAverage = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_DARK_AVERAGE');
-paramRawDownwellingIrradiance = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE');
+paramRawDownwellingIrradianceSpectrum = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM');
 
 % create final profile(s)
 uDir = unique(direction);
@@ -152,9 +152,9 @@ for idDir = 1:length(uDir)
    
    paramList = [ ...
       paramPres paramRadiometerIntegrationTime ...
-      paramRadiometerPrePres paramRadiometerPostPres ...
-      paramRadiometerPreInclination paramRadiometerPostInclination ...
-      paramRadiometerDarkAverage paramRawDownwellingIrradiance];
+      paramRadiometerBeforePres paramRadiometerAfterPres ...
+      paramRadiometerBeforeInclination paramRadiometerAfterInclination ...
+      paramRadiometerDarkAverage paramRawDownwellingIrradianceSpectrum];
       
    newProfile = a_tabProfiles(idProfForDir(1));
    

@@ -240,6 +240,14 @@ switch(a_floatNum)
       for idF = 1:length(delFile)
          move_file([a_outputDir '/' delFile(idF).name], g_decArgo_unusedDirectory);
       end
+
+   case 4901806
+      % payload data transmitted after a reset of the float, no PTS
+      % associated data available
+      delFile = dir([a_outputDir '/003a_013_00_payload*.bin']);
+      for idF = 1:length(delFile)
+         move_file([a_outputDir '/' delFile(idF).name], g_decArgo_unusedDirectory);
+      end
 end
 
 return

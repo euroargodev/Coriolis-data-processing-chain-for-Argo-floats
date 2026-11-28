@@ -44,9 +44,6 @@ global g_decArgo_hexArgosDataDirStruct;
 global g_decArgo_dirInputRsyncData;
 global g_decArgo_dirInputRsyncLog;
 
-global g_decArgo_dirInputJsonTechLabelFile;
-global g_decArgo_dirInputJsonConfLabelFile;
-
 global g_decArgo_dirInputJsonFloatMetaDataFile;
 
 global g_decArgo_dirInputDmBufferList;
@@ -56,8 +53,6 @@ global g_decArgo_dirOutputLogFile;
 global g_decArgo_dirOutputCsvFile;
 global g_decArgo_dirOutputXmlFile;
 global g_decArgo_dirOutputNetcdfFile;
-global g_decArgo_dirOutputTraj31NetcdfFile;
-global g_decArgo_dirOutputTraj32NetcdfFile;
 
 % temporary directory used to store generated NetCDF files
 global g_decArgo_ncTempDir;
@@ -68,8 +63,7 @@ global g_decArgo_generateNcMultiProf;
 global g_decArgo_generateNcMonoProf;
 global g_decArgo_generateNcTech;
 global g_decArgo_generateNcMeta;
-global g_decArgo_generateNcTraj31;
-global g_decArgo_generateNcTraj32;
+global g_decArgo_generateNcTraj;
 
 global g_decArgo_addErrorEllipses;
 global g_decArgo_dirInputErrorEllipsesMail;
@@ -103,6 +97,7 @@ global g_decArgo_rtqcTest25;
 global g_decArgo_rtqcTest26;
 global g_decArgo_rtqcTest56;
 global g_decArgo_rtqcTest57;
+global g_decArgo_rtqcTest58;
 global g_decArgo_rtqcTest59;
 global g_decArgo_rtqcTest60;
 global g_decArgo_rtqcTest61;
@@ -134,9 +129,6 @@ configVar{end+1} = 'HEX_ARGOS_DATA_DIRECTORY_STRUCTURE';
 configVar{end+1} = 'DIR_INPUT_RSYNC_DATA';
 configVar{end+1} = 'DIR_INPUT_RSYNC_LOG';
 
-configVar{end+1} = 'DIR_INPUT_JSON_TECH_LABEL_FILE';
-configVar{end+1} = 'DIR_INPUT_JSON_CONF_LABEL_FILE';
-
 configVar{end+1} = 'DIR_INPUT_JSON_FLOAT_META_DATA_FILE';
 
 configVar{end+1} = 'DIR_INPUT_DM_BUFFER_LIST';
@@ -147,8 +139,6 @@ configVar{end+1} = 'DIR_OUTPUT_LOG_FILE';
 configVar{end+1} = 'DIR_OUTPUT_CSV_FILE';
 configVar{end+1} = 'DIR_OUTPUT_XML_FILE';
 configVar{end+1} = 'DIR_OUTPUT_NETCDF_FILE';
-configVar{end+1} = 'DIR_OUTPUT_NETCDF_TRAJ_3_1_FILE';
-configVar{end+1} = 'DIR_OUTPUT_NETCDF_TRAJ_3_2_FILE';
 
 if (g_decArgo_realtimeFlag)
    configVar{end+1} = 'DIR_OUTPUT_TEMPORARY';
@@ -159,8 +149,7 @@ configVar{end+1} = 'GENERATE_NC_MULTI_PROF';
 configVar{end+1} = 'GENERATE_NC_MONO_PROF';
 configVar{end+1} = 'GENERATE_NC_TECH';
 configVar{end+1} = 'GENERATE_NC_META';
-configVar{end+1} = 'GENERATE_NC_TRAJ_3_1';
-configVar{end+1} = 'GENERATE_NC_TRAJ_3_2';
+configVar{end+1} = 'GENERATE_NC_TRAJ';
 
 configVar{end+1} = 'ADD_ARGOS_ERROR_ELLIPSES';
 configVar{end+1} = 'DIR_INPUT_ARGOS_ERROR_ELLIPSES_MAIL';
@@ -194,6 +183,7 @@ configVar{end+1} = 'TEST025_MEDD';
 configVar{end+1} = 'TEST026_TEMP_CNDC';
 configVar{end+1} = 'TEST056_PH';
 configVar{end+1} = 'TEST057_DOXY';
+configVar{end+1} = 'TEST058_CDOM';
 configVar{end+1} = 'TEST059_NITRATE';
 configVar{end+1} = 'TEST060_PAR';
 configVar{end+1} = 'TEST061_IRRADIANCE';
@@ -242,12 +232,7 @@ if (o_inputError == 0)
    configVal(1) = [];
    g_decArgo_dirInputRsyncLog = configVal{1};
    configVal(1) = [];
-   
-   g_decArgo_dirInputJsonTechLabelFile = configVal{1};
-   configVal(1) = [];
-   g_decArgo_dirInputJsonConfLabelFile = configVal{1};
-   configVal(1) = [];
-   
+      
    g_decArgo_dirInputJsonFloatMetaDataFile = configVal{1};
    configVal(1) = [];
    
@@ -265,10 +250,6 @@ if (o_inputError == 0)
    configVal(1) = [];
    g_decArgo_dirOutputNetcdfFile = configVal{1};
    configVal(1) = [];
-   g_decArgo_dirOutputTraj31NetcdfFile = configVal{1};
-   configVal(1) = [];
-   g_decArgo_dirOutputTraj32NetcdfFile = configVal{1};
-   configVal(1) = [];
 
    if (g_decArgo_realtimeFlag)
       g_decArgo_ncTempDir = configVal{1};
@@ -285,20 +266,8 @@ if (o_inputError == 0)
    configVal(1) = [];
    g_decArgo_generateNcMeta = str2num(configVal{1});
    configVal(1) = [];
-   g_decArgo_generateNcTraj31 = str2num(configVal{1});
+   g_decArgo_generateNcTraj = str2num(configVal{1});
    configVal(1) = [];
-   g_decArgo_generateNcTraj32 = str2num(configVal{1});
-   configVal(1) = [];
-   
-   % if TRAJ 3.1 and TRAJ 3.2 files should be generated in the same directory
-   % we generate only the TRAJ 3.2 file
-   if ((g_decArgo_generateNcTraj31 ~= 0) && (g_decArgo_generateNcTraj32 ~= 0))
-      [dirOutputTraj31NetcdfFile, ~, ~] = fileparts(g_decArgo_dirOutputTraj31NetcdfFile);
-      [dirOutputTraj32NetcdfFile, ~, ~] = fileparts(g_decArgo_dirOutputTraj32NetcdfFile);
-      if (strcmp(dirOutputTraj31NetcdfFile, dirOutputTraj32NetcdfFile))
-         g_decArgo_generateNcTraj31 = 0;
-      end
-   end
    
    g_decArgo_addErrorEllipses = str2num(configVal{1});
    configVal(1) = [];
@@ -361,6 +330,8 @@ if (o_inputError == 0)
    g_decArgo_rtqcTest56 = str2num(configVal{1});
    configVal(1) = [];
    g_decArgo_rtqcTest57 = str2num(configVal{1});
+   configVal(1) = [];
+   g_decArgo_rtqcTest58 = str2num(configVal{1});
    configVal(1) = [];
    g_decArgo_rtqcTest59 = str2num(configVal{1});
    configVal(1) = [];

@@ -2640,6 +2640,8 @@ if (~isempty(idDim))
          a_inputSchema.Variables(idVar).Dimensions(idDims(idDim)).Length = a_dimVal;
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;

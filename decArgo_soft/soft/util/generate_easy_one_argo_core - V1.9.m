@@ -2124,7 +2124,7 @@ if (~isempty(error))
       errStruct = error(idE);
 
       newChildBis = docNode.createElement('error_message');
-      textNode = regexprep(errStruct.message, char(10), ': ');
+      textNode = regexprep(errStruct.message, newline, ': ');
       newChildBis.appendChild(docNode.createTextNode(textNode));
       newChild.appendChild(newChildBis);
 

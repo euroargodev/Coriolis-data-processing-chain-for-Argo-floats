@@ -27,10 +27,10 @@ FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_apf11_ir
 % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\apf11_ir_sbd.txt';
 % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\APF11\_apex_apf11_ALL.R.txt';
 FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
-FLOAT_LIST_FILE_NAME = 'F:\ICE_check\ICE_check_lists\apex_apf11_rudics_ice_activated.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\ICE_check_lists\apex_apf11_rudics_sbd_all.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\ICE_check_lists\apex_apf11_rudics_sbd_all.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB_apx_olaf\_apex_olaf.txt';
+% FLOAT_LIST_FILE_NAME = 'F:\ICE_check\ICE_check_lists\apex_apf11_rudics_ice_activated.txt';
+% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\ICE_check_lists\apex_apf11_rudics_sbd_all.txt';
+% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\ICE_check_lists\apex_apf11_rudics_sbd_all.txt';
+% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB_apx_olaf\_apex_olaf.txt';
 
 % output directory
 DIR_OUTPUT_CSV_FILES = 'C:\Users\jprannou\_DATA\OUT\APEX_APF11_FILES';

@@ -14,14 +14,14 @@
 %                                file, to '0' otherwise
 %      if createOnlyMultiProfFlag is set to '0' the mandatory parameters
 %      are:
-%         floatCProfFileName  : input c PROF file path name (mandatory if the file exists)
-%         floatBProfFileName  : input b PROF file path name (mandatory if the file exists)
-%         floatMetaFileName   : input META file path name
-%         floatCTrajFileName  : input c TRAJ file path name
-%         floatBTrajFileName  : input b TRAJ file path name
-%         createMultiProfFlag : should be set to '1' to create multi-profile
-%                               file, to '0' otherwise
-%         outputDirName       : output directory name
+%         floatCProfFileName    : input c PROF file path name (mandatory if the file exists)
+%         floatBProfFileName    : input b PROF file path name (mandatory if the file exists)
+%         floatMetaFileName     : input META file path name
+%         floatCTrajFileName    : input c TRAJ file path name
+%         floatBTrajFileName    : input b TRAJ file path name
+%         createMultiProfFlag   : should be set to '1' to create multi-profile
+%                                 file, to '0' otherwise
+%         outputDirName         : output directory name
 %      if createOnlyMultiProfFlag is set to '1' the mandatory parameters
 %      are:
 %         floatWmo      : WMO number of concerned float
@@ -39,8 +39,10 @@
 %                             prevents generating S-PROF_ERROR and
 %                             S-PROF_WARNING messages when no B-PROF file
 %                             exists for a cycle.
-%      addPresCore          : should be set to '1' if the PRES_CORE parameter
-%                             should be added into the S-PROF file, '0' otherwise
+%      addPresCore          : should be set to '1' if another S-PROF with the
+%                             PRES_CORE parameter should be generated, '0'
+%                             otherwise
+%      outputPresCoreDirName : output directory name (of the PRES_CORE file)
 %
 % OUTPUT PARAMETERS :
 %
@@ -92,6 +94,13 @@
 %                              get_netcdf_param_attributes_extended to manage
 %                              parameter names still like <PARAM>N (instead of 
 %                              <PARAM>_N) coming from other DACs.
+%   03/27/2026 - RNU - V 1.21: if 'addPresCore' input parameter is set to '1',
+%                              another S-PROF file (containing PRES_CORE
+%                              parameter) is generated in the directory
+%                              specified by 'outputPresCoreDirName' input
+%                              parameter.
+%   06/15/2026 - RNU - V 1.22: bug in SCIENTIFIC_CALIB_* management.
+%   09/04/2026 - RNU - V 1.23: includes version 03.09.2026 of ARGO_simplified_profile
 % ------------------------------------------------------------------------------
 function nc_create_synthetic_profile_rt(varargin)
 
@@ -104,7 +113,7 @@ global g_cocs_netCDF4FlagForMultiProf;
 g_cocs_netCDF4FlagForMultiProf = 1;
 
 % deflate level to use (0 to 9)
-% a deflate level of 1 is recomended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
+% a deflate level of 1 is recommended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
 % MODEL AND INTERFACE FOR SCIENTIFIC DATA ACCESS" where we can read "In our
 % tests we notice that setting the deflate higher than one takes more time, but
 % has little benefit."
@@ -147,6 +156,7 @@ global g_cocs_createMultiProfFlag;
 global g_cocs_monoProfRefFile;
 global g_cocs_multiProfRefFile;
 global g_cocs_outputDirName;
+global g_cocs_outputPresCoreDirName;
 global g_cocs_outputLogDirName;
 global g_cocs_outputCsvDirName;
 global g_cocs_outputXmlReportDirName;
@@ -164,11 +174,13 @@ g_cocs_reportData.inputCProfFile = [];
 g_cocs_reportData.inputBProfFile = [];
 g_cocs_reportData.inputMetaFile = [];
 g_cocs_reportData.outputSMonoProfFile = [];
+g_cocs_reportData.outputPresCoreSMonoProfFile = [];
 g_cocs_reportData.outputSMultiProfFile = [];
+
 
 % program version
 global g_cocs_ncCreateSyntheticProfileVersion;
-g_cocs_ncCreateSyntheticProfileVersion = '1.20 (version 12.05.2025 for ARGO_simplified_profile)';
+g_cocs_ncCreateSyntheticProfileVersion = '1.23 (version 03.09.2026 for ARGO_simplified_profile)';
 
 % current float and cycle identification
 global g_cocs_floatNum;
@@ -304,6 +316,7 @@ try
          g_cocs_floatMetaFileName, ...
          str2num(g_cocs_createMultiProfFlag), ...
          g_cocs_outputDirName, ...
+         g_cocs_outputPresCoreDirName, ...
          g_cocs_monoProfRefFile, g_cocs_multiProfRefFile, ...
          g_cocs_tmpDirName, ...
          str2num(g_cocs_bgcFloatFlag));
@@ -319,9 +332,9 @@ try
    
 catch
    
-   if (g_cocs_fidCsvFile ~= -1)
-      fclose(g_cocs_fidCsvFile);
-   end
+   % if (g_cocs_fidCsvFile ~= -1)
+   %    fclose(g_cocs_fidCsvFile);
+   % end
    
    diary off;
    
@@ -338,7 +351,10 @@ else
 end
 
 % save the XML report
-xmlwrite(xmlFileName, g_cocs_xmlReportDOMNode);
+writer = matlab.io.xml.dom.DOMWriter;
+writer.Configuration.FormatPrettyPrint = true;
+writeToFile(writer, g_cocs_xmlReportDOMNode, xmlFileName);
+
 % if (strcmp(status, 'nok') == 1)
 %    edit(xmlFileName);
 % end
@@ -366,25 +382,30 @@ return
 % ------------------------------------------------------------------------------
 function init_xml_report(a_time)
 
+import matlab.io.xml.dom.*
+
 % DOM node of XML report
 global g_cocs_xmlReportDOMNode;
 
 
 % initialize XML report
-docNode = com.mathworks.xml.XMLUtils.createDocument('coriolis_function_report');
-docRootNode = docNode.getDocumentElement;
+docNode = Document('coriolis_function_report');
+docRootNode = getDocumentElement(docNode);
 
-newChild = docNode.createElement('function');
-newChild.appendChild(docNode.createTextNode('co041404'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'function');
+textNode = 'co041404';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('comment');
-newChild.appendChild(docNode.createTextNode('Argo Coriolis synthetic profiles generating tool (nc_create_synthetic_profile_rt)'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'comment');
+textNode = 'Argo Coriolis synthetic profiles generating tool (nc_create_synthetic_profile_rt)';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('date');
-newChild.appendChild(docNode.createTextNode(datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS')));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'date');
+textNode = datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS');
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 g_cocs_xmlReportDOMNode = docNode;
 
@@ -427,6 +448,7 @@ global g_cocs_createMultiProfFlag;
 global g_cocs_monoProfRefFile;
 global g_cocs_multiProfRefFile;
 global g_cocs_outputDirName;
+global g_cocs_outputPresCoreDirName;
 global g_cocs_outputLogDirName;
 global g_cocs_outputCsvDirName;
 global g_cocs_outputXmlReportDirName;
@@ -441,6 +463,7 @@ g_cocs_floatBProfFileName = '';
 g_cocs_floatMetaFileName = '';
 g_cocs_createMultiProfFlag = '';
 g_cocs_outputDirName = '';
+g_cocs_outputPresCoreDirName = '';
 g_cocs_bgcFloatFlag = '';
 addPresCore = '';
 
@@ -471,6 +494,8 @@ if (~isempty(a_varargin))
             g_cocs_createMultiProfFlag = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'outputDirName'))
             g_cocs_outputDirName = a_varargin{id+1};
+         elseif (strcmpi(a_varargin{id}, 'outputPresCoreDirName'))
+            g_cocs_outputPresCoreDirName = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'outputLogDirName'))
             g_cocs_outputLogDirName = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'outputCsvDirName'))
@@ -497,6 +522,17 @@ if (~isempty(a_varargin))
             o_logLines{end+1} = sprintf('WARNING: unexpected input argument (''%s'') - ignored\n', a_varargin{id});
          end
       end
+   end
+end
+
+% set g_cocs_addPresCoreFlag value
+if (~isempty(addPresCore))
+   if ((addPresCore ~= '0') && (addPresCore ~= '1'))
+      o_logLines{end+1} = sprintf('ERROR: Inconsistent ''addPresCore'' value (%s) (expected ''0'' or ''1'')\n', addPresCore);
+      o_inputError = 1;
+      return
+   else
+      g_cocs_addPresCoreFlag = str2double(addPresCore);
    end
 end
 
@@ -549,6 +585,14 @@ if (g_cocs_createOnlyMultiProfFlag == '0')
       o_inputError = 1;
       return
    end
+   if (g_cocs_addPresCoreFlag == 1)
+      if (isempty(g_cocs_outputPresCoreDirName))
+         o_logLines{end+1} = sprintf('ERROR: ''outputPresCoreDirName'' input parameter is mandatory (associated ''floatCProfFileName'': %s and ''floatBProfFileName'': %s)\n', ...
+            g_cocs_floatCProfFileName, g_cocs_floatBProfFileName);
+         o_inputError = 1;
+         return
+      end
+   end
 
    % check input parameters
    if (~isempty(g_cocs_floatCProfFileName) && ~(exist(g_cocs_floatCProfFileName, 'file') == 2))
@@ -577,7 +621,14 @@ if (g_cocs_createOnlyMultiProfFlag == '0')
       o_inputError = 1;
       return
    end
-   
+   if (g_cocs_addPresCoreFlag == 1)
+      if ~(exist(g_cocs_outputPresCoreDirName, 'dir') == 7)
+         o_logLines{end+1} = sprintf('ERROR: Output directory not found: %s\n', g_cocs_outputPresCoreDirName);
+         o_inputError = 1;
+         return
+      end
+   end
+
    if (~isempty(g_cocs_floatWmo))
       o_logLines{end+1} = sprintf('WARNING: unexpected input argument (''floatWmo'') - ignored\n');
    end
@@ -668,16 +719,6 @@ else
    end
 end
 
-if (~isempty(addPresCore))
-   if ((addPresCore ~= '0') && (addPresCore ~= '1'))
-      o_logLines{end+1} = sprintf('ERROR: Inconsistent ''addPresCore'' value (%s) (expected ''0'' or ''1'')\n', addPresCore);
-      o_inputError = 1;
-      return
-   else
-      g_cocs_addPresCoreFlag = str2double(addPresCore);
-   end
-end
-
 o_logLines{end+1} = sprintf('INPUT PARAMETERS\n');
 o_logLines{end+1} = sprintf('createOnlyMultiProfFlag : %s\n', g_cocs_createOnlyMultiProfFlag);
 if (g_cocs_createOnlyMultiProfFlag == '0')
@@ -689,6 +730,7 @@ else
    o_logLines{end+1} = sprintf('floatWmo                : %s\n', g_cocs_floatWmo);
 end
 o_logLines{end+1} = sprintf('outputDirName           : %s\n', g_cocs_outputDirName);
+o_logLines{end+1} = sprintf('outputPresCoreDirName   : %s\n', g_cocs_outputPresCoreDirName);
 o_logLines{end+1} = sprintf('outputLogDirName        : %s\n', g_cocs_outputLogDirName);
 o_logLines{end+1} = sprintf('outputCsvDirName        : %s\n', g_cocs_outputCsvDirName);
 o_logLines{end+1} = sprintf('xmlReportDirName        : %s\n', g_cocs_outputXmlReportDirName);
@@ -741,84 +783,97 @@ o_status = 'ok';
 
 % finalize the report
 docNode = g_cocs_xmlReportDOMNode;
-docRootNode = docNode.getDocumentElement;
+docRootNode = getDocumentElement(docNode);
 
 % input parameter
-newChild = docNode.createElement('input_param');
+newChild = createElement(docNode, 'input_param');
 
-newChildBis = docNode.createElement('createOnlyMultiProfFlag');
-newChildBis.appendChild(docNode.createTextNode(g_cocs_createOnlyMultiProfFlag));
-newChild.appendChild(newChildBis);
+newChildBis = createElement(docNode, 'createOnlyMultiProfFlag');
+textNode = g_cocs_createOnlyMultiProfFlag;
+appendChild(newChildBis, createTextNode(docNode, textNode));
+appendChild(newChild, newChildBis);
 
-docRootNode.appendChild(newChild);
+appendChild(docRootNode, newChild);
 
 % list of input files
-newChild = docNode.createElement('input_files');
+newChild = createElement(docNode, 'input_files');
 
 if (~isempty(g_cocs_reportData.inputCProfFile))
-   newChildBis = docNode.createElement('input_c_prof_file');
-   newChildBis.appendChild(docNode.createTextNode(g_cocs_reportData.inputCProfFile));
-   newChild.appendChild(newChildBis);
+   newChildBis = createElement(docNode, 'input_c_prof_file');
+   textNode = g_cocs_reportData.inputCProfFile;
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
 end
 
 if (~isempty(g_cocs_reportData.inputBProfFile))
-   newChildBis = docNode.createElement('input_b_prof_file');
-   newChildBis.appendChild(docNode.createTextNode(g_cocs_reportData.inputBProfFile));
-   newChild.appendChild(newChildBis);
+   newChildBis = createElement(docNode, 'input_b_prof_file');
+   textNode = g_cocs_reportData.inputBProfFile;
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
 end
 
 if (~isempty(g_cocs_reportData.inputMetaFile))
-   newChildBis = docNode.createElement('input_meta_file');
-   newChildBis.appendChild(docNode.createTextNode(g_cocs_reportData.inputMetaFile));
-   newChild.appendChild(newChildBis);
+   newChildBis = createElement(docNode, 'input_meta_file');
+   textNode = g_cocs_reportData.inputMetaFile;
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
 end
 
-docRootNode.appendChild(newChild);
+appendChild(docRootNode, newChild);
 
 % list of output files
-newChild = docNode.createElement('output_files');
+newChild = createElement(docNode, 'output_files');
 
 if (~isempty(g_cocs_reportData.outputSMonoProfFile))
-   newChildBis = docNode.createElement('output_s_mono_prof_file');
-   newChildBis.appendChild(docNode.createTextNode(g_cocs_reportData.outputSMonoProfFile));
-   newChild.appendChild(newChildBis);
+   newChildBis = createElement(docNode, 'output_s_mono_prof_file');
+   textNode = g_cocs_reportData.outputSMonoProfFile;
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
+end
+
+if (~isempty(g_cocs_reportData.outputPresCoreSMonoProfFile))
+   newChildBis = createElement(docNode, 'output_pres_core_s_mono_prof_file');
+   textNode = g_cocs_reportData.outputPresCoreSMonoProfFile;
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
 end
 
 if (~isempty(g_cocs_reportData.outputSMultiProfFile))
-   newChildBis = docNode.createElement('output_s_multi_prof_file');
-   newChildBis.appendChild(docNode.createTextNode(g_cocs_reportData.outputSMultiProfFile));
-   newChild.appendChild(newChildBis);
+   newChildBis = createElement(docNode, 'output_s_multi_prof_file');
+   textNode = g_cocs_reportData.outputSMultiProfFile;
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
 end
 
-docRootNode.appendChild(newChild);
+appendChild(docRootNode, newChild);
 
 % retrieve information from the log file
 [infoMsg, warningMsg, errorMsg] = parse_log_file(a_logFileName);
 
 if (~isempty(infoMsg))
    for idMsg = 1:length(infoMsg)
-      newChild = docNode.createElement('info');
+      newChild = createElement(docNode, 'info');
       textNode = infoMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(warningMsg))
    for idMsg = 1:length(warningMsg)
-      newChild = docNode.createElement('warning');
+      newChild = createElement(docNode, 'warning');
       textNode = warningMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(errorMsg))
    for idMsg = 1:length(errorMsg)
-      newChild = docNode.createElement('error');
+      newChild = createElement(docNode, 'error');
       textNode = errorMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
    o_status = 'nok';
 end
@@ -827,33 +882,38 @@ end
 if (~isempty(a_error))
    o_status = 'nok';
    
-   newChild = docNode.createElement('matlab_error');
-   
-   newChildBis = docNode.createElement('error_message');
-   textNode = regexprep(a_error.message, char(10), ': ');
-   newChildBis.appendChild(docNode.createTextNode(textNode));
-   newChild.appendChild(newChildBis);
-   
-   for idS = 1:size(a_error.stack, 1)
-      newChildBis = docNode.createElement('stack_line');
-      textNode = sprintf('Line: %3d File: %s (func: %s)', ...
-         a_error.stack(idS). line, ...
-         a_error.stack(idS). file, ...
-         a_error.stack(idS). name);
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+   newChild = createElement(docNode, 'matlab_error');
+
+   for idE = 1:length(a_error)
+      errStruct = a_error(idE);
+
+      newChildBis = createElement(docNode, 'error_message');
+      textNode = regexprep(errStruct.message, newline, ': ');
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
+
+      for idS = 1:size(errStruct.stack, 1)
+         newChildBis = createElement(docNode, 'stack_line');
+         textNode = sprintf('Line: %3d File: %s (func: %s)', ...
+            errStruct.stack(idS). line, ...
+            errStruct.stack(idS). file, ...
+            errStruct.stack(idS). name);
+         appendChild(newChildBis, createTextNode(docNode, textNode));
+         appendChild(newChild, newChildBis);
+      end
    end
-   
-   docRootNode.appendChild(newChild);
+   appendChild(docRootNode, newChild);
 end
 
-newChild = docNode.createElement('duration');
-newChild.appendChild(docNode.createTextNode(format_time(toc(a_ticStartTime)/3600)));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'duration');
+textNode = format_time(toc(a_ticStartTime)/3600);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('status');
-newChild.appendChild(docNode.createTextNode(o_status));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'status');
+textNode = o_status;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 return
 

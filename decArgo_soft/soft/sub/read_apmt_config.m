@@ -133,6 +133,9 @@ if ((currentSectionNum ~= -1) && (currentSectionNum ~= 0))
    end
 end
 
+% remove config information of sensors that are not in EMAP_1.P2 list
+configData = clean_config_data(configData);
+
 % retrieve technical information
 fieldNames = fieldnames(configData);
 for idF = 1:length(fieldNames)
@@ -161,7 +164,7 @@ for idF = 1:length(fieldNames)
          if (strcmp(data, 'P60=0'))
             continue
          end
-      elseif (ismember(a_decoderId, [128, 129, 130, 131, 132, 133, 135, 137, 138, 141]))
+      elseif (ismember(a_decoderId, [128, 129, 130, 131, 132, 133, 135, 137, 138, 141, 142]))
          allowedNum = [configInfoStruct.(fieldNames{idF}){:}];
          allowedNum = [allowedNum.num];
          idFEq = strfind(data, '=');
@@ -273,14 +276,243 @@ switch (a_decoderId)
       [o_configSectionList, o_configInfoStruct] = init_config_info_struct_128;
    case {129, 130, 131, 132, 133, 137, 141}
       [o_configSectionList, o_configInfoStruct] = init_config_info_struct_129_to_133_137_141;
-   case {135, 138}
-      [o_configSectionList, o_configInfoStruct] = init_config_info_struct_135_138;
-   case {139, 140}
-      [o_configSectionList, o_configInfoStruct] = init_config_info_struct_139_140;
+   case {135, 138, 142}
+      [o_configSectionList, o_configInfoStruct] = init_config_info_struct_135_138_142;
+   case {139, 140, 143, 144}
+      [o_configSectionList, o_configInfoStruct] = init_config_info_struct_139_140_143_144;
    otherwise
       fprintf('ERROR: Don''t know how to initialize decoding structure for decoder Id #%d\n', ...
          a_decoderId);
       return
+end
+
+return
+
+% ------------------------------------------------------------------------------
+% Remove config information of sensors that are not in EMAP_1.P2 list
+%
+% SYNTAX :
+%  [o_configData] = clean_config_data(a_configData)
+%
+% INPUT PARAMETERS :
+%   a_configData : input config data structure
+%
+% OUTPUT PARAMETERS :
+%   o_configData : output config data structure
+%
+% EXAMPLES :
+%
+% SEE ALSO : 
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   02/05/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_configData] = clean_config_data(a_configData)
+
+% output parameters initialization
+o_configData = a_configData;
+
+
+% retrieve the list of sensor Ids from EMAP_1.P2
+sensorList = [];
+if (isfield(o_configData, 'EMAP_1'))
+   data = o_configData.EMAP_1.raw;
+   idF = strfind(data, 'P2=');
+   idF = find(~cellfun(@isempty, idF));  
+   data = data{idF};
+   idFEq = strfind(data, '=');
+   data = textscan(data(idFEq+1:end), '%s', 'delimiter', ';');
+   sensorList = str2double(data{:});
+end
+
+% check configuration data
+if (~isempty(sensorList))
+
+   % 2 – DO
+   % 3 – OCR
+   % 4 – ECO
+   % 5 – SBEPH
+   % 6 – CROVER
+   % 7 – SUNA
+   % 8 – UVP6
+   % 12 – ECOV2
+   % 13 – EXTTRIG
+   % 14 – RAMSES
+   % 15 – OPUS
+   % 17 – MPE
+   % 18 – HYDROC
+   % 20 – IMU
+   % 21 – RAMSES2
+   % 22 – FLTRIDER
+   % 23 – PAL
+   % 24 – TRIDENTE
+   % 25 – SENSO
+   % 26 – RINKO
+
+   fieldNames = fieldnames(o_configData);
+   itempToDel = [];
+   for idF = 1:length(fieldNames)
+      switch (upper(fieldNames{idF}))
+         case 'DO'
+            if (~any(sensorList == 2))
+               itempToDel{end+1} = 'DO';
+            end
+         case 'SENSOR_02'
+            if (~any(sensorList == 2))
+               itempToDel{end+1} = 'SENSOR_02';
+            end
+         case 'OCR'
+            if (~any(sensorList == 3))
+               itempToDel{end+1} = 'OCR';
+            end
+         case 'SENSOR_03'
+            if (~any(sensorList == 3))
+               itempToDel{end+1} = 'SENSOR_03';
+            end
+         case 'ECO'
+            if (~any(sensorList == 4))
+               itempToDel{end+1} = 'ECO';
+            end
+         case 'SENSOR_04'
+            if (~any(sensorList == 4))
+               itempToDel{end+1} = 'SENSOR_04';
+            end
+         case 'SBEPH'
+            if (~any(sensorList == 5))
+               itempToDel{end+1} = 'SBEPH';
+            end
+         case 'SENSOR_05'
+            if (~any(sensorList == 5))
+               itempToDel{end+1} = 'SENSOR_05';
+            end
+         case 'CROVER'
+            if (~any(sensorList == 6))
+               itempToDel{end+1} = 'CROVER';
+            end
+         case 'SENSOR_06'
+            if (~any(sensorList == 6))
+               itempToDel{end+1} = 'SENSOR_06';
+            end
+         case 'SUNA'
+            if (~any(sensorList == 7))
+               itempToDel{end+1} = 'SUNA';
+            end
+         case 'SENSOR_07'
+            if (~any(sensorList == 7))
+               itempToDel{end+1} = 'SENSOR_07';
+            end
+         case 'UVP6'
+            if (~any(sensorList == 8))
+               itempToDel{end+1} = 'UVP6';
+            end
+         case 'SENSOR_08'
+            if (~any(sensorList == 8))
+               itempToDel{end+1} = 'SENSOR_08';
+            end
+         case 'ECOV2'
+            if (~any(sensorList == 12))
+               itempToDel{end+1} = 'ECOV2';
+            end
+         case 'SENSOR_12'
+            if (~any(sensorList == 12))
+               itempToDel{end+1} = 'SENSOR_12';
+            end
+         case 'RAMSES'
+            if (~any(sensorList == 14))
+               itempToDel{end+1} = 'RAMSES';
+            end
+         case 'SENSOR_14'
+            if (~any(sensorList == 14))
+               itempToDel{end+1} = 'SENSOR_14';
+            end
+         case 'OPUS'
+            if (~any(sensorList == 15))
+               itempToDel{end+1} = 'OPUS';
+            end
+         case 'SENSOR_15'
+            if (~any(sensorList == 15))
+               itempToDel{end+1} = 'SENSOR_15';
+            end
+         case 'MPE'
+            if (~any(sensorList == 17))
+               itempToDel{end+1} = 'MPE';
+            end
+         case 'SENSOR_17'
+            if (~any(sensorList == 17))
+               itempToDel{end+1} = 'SENSOR_17';
+            end
+         case 'HYDROC'
+            if (~any(sensorList == 18))
+               itempToDel{end+1} = 'HYDROC';
+            end
+         case 'SENSOR_18'
+            if (~any(sensorList == 18))
+               itempToDel{end+1} = 'SENSOR_18';
+            end
+         case 'IMU'
+            if (~any(sensorList == 20))
+               itempToDel{end+1} = 'IMU';
+            end
+         case 'SENSOR_20'
+            if (~any(sensorList == 20))
+               itempToDel{end+1} = 'SENSOR_20';
+            end
+         case 'RAMSES2'
+            if (~any(sensorList == 21))
+               itempToDel{end+1} = 'RAMSES2';
+            end
+         case 'SENSOR_21'
+            if (~any(sensorList == 21))
+               itempToDel{end+1} = 'SENSOR_21';
+            end
+         case 'FLTRIDER'
+            if (~any(sensorList == 22))
+               itempToDel{end+1} = 'FLTRIDER';
+            end
+         case 'SENSOR_22'
+            if (~any(sensorList == 22))
+               itempToDel{end+1} = 'SENSOR_22';
+            end
+         case 'PAL'
+            if (~any(sensorList == 23))
+               itempToDel{end+1} = 'PAL';
+            end
+         case 'SENSOR_23'
+            if (~any(sensorList == 23))
+               itempToDel{end+1} = 'SENSOR_23';
+            end
+         case 'TRIDENTE'
+            if (~any(sensorList == 24))
+               itempToDel{end+1} = 'TRIDENTE';
+            end
+         case 'SENSOR_24'
+            if (~any(sensorList == 24))
+               itempToDel{end+1} = 'SENSOR_24';
+            end
+         case 'SENSO'
+            if (~any(sensorList == 25))
+               itempToDel{end+1} = 'SENSO';
+            end
+         case 'SENSOR_25'
+            if (~any(sensorList == 25))
+               itempToDel{end+1} = 'SENSOR_25';
+            end
+         case 'RINKO'
+            if (~any(sensorList == 26))
+               itempToDel{end+1} = 'RINKO';
+            end
+         case 'SENSOR_26'
+            if (~any(sensorList == 26))
+               itempToDel{end+1} = 'SENSOR_26';
+            end
+      end
+   end
+
+   % retrieve useless configuration data
+   for idField = 1:length(itempToDel)
+      o_configData = rmfield(o_configData, itempToDel{idField});
+   end
 end
 
 return

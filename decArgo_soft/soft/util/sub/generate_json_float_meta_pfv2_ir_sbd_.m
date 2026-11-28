@@ -5,7 +5,7 @@
 % SYNTAX :
 % generate_json_float_meta_pfv2_ir_sbd_( ...
 %   a_floatMetaFileName, a_sensorListFileName, a_floatListFileName, ...
-%   a_configDirName, a_rbrMetaDataDirName, a_outputDirName, ...
+%   a_configDirName, a_ctdConfigDirName, a_outputDirName, ...
 %   a_dirInputRsyncData, a_tmpDirName, a_currentTime, a_rtVersionFlag)
 %
 % INPUT PARAMETERS :
@@ -13,7 +13,7 @@
 %   a_sensorListFileName : list of sensors mounted on floats
 %   a_floatListFileName  : list of concerned floats
 %   a_configDirName      : directory of float configuration at launch files
-%   a_rbrMetaDataDirName : directory of RBR meta-data files
+%   a_ctdConfigDirName   : directory of CTD configuration files
 %   a_outputDirName      : directory of individual json float meta-data files
 %   a_dirInputRsyncData  : directory of Iridium email files
 %   a_tmpDirName         : temporary directory used to decode received XML settings files
@@ -32,7 +32,7 @@
 % ------------------------------------------------------------------------------
 function generate_json_float_meta_pfv2_ir_sbd_( ...
    a_floatMetaFileName, a_sensorListFileName, a_floatListFileName, ...
-   a_configDirName, a_rbrMetaDataDirName, a_outputDirName, ...
+   a_configDirName, a_ctdConfigDirName, a_outputDirName, ...
    a_dirInputRsyncData, a_tmpDirName, a_currentTime, a_rtVersionFlag)
 
 % report information structure
@@ -41,34 +41,34 @@ global g_cogj_reportData;
 
 % check inputs
 fprintf('Generating json meta-data files from input file: \n FLOAT_META_FILE_NAME = %s\n', a_floatMetaFileName);
-
 if ~(exist(a_floatMetaFileName, 'file') == 2)
    fprintf('ERROR: Meta-data file not found: %s\n', a_floatMetaFileName);
    return
 end
 
 fprintf('Using sensor list from file: \n SENSOR_LIST_FILE_NAME = %s\n', a_sensorListFileName);
-
 if ~(exist(a_sensorListFileName, 'file') == 2)
    fprintf('ERROR: Sensor list file not found: %s\n', a_sensorListFileName);
    return
 end
 
 fprintf('Generating json meta-data files for floats of the list: \n FLOAT_LIST_FILE_NAME = %s\n', a_floatListFileName);
-
 if ~(exist(a_floatListFileName, 'file') == 2)
    fprintf('ERROR: Float file list not found: %s\n', a_floatListFileName);
    return
 end
 
 fprintf('Directory of float launch configuration files used: \n CONFIG_DIR_NAME = %s\n', a_configDirName);
-
 if ~(exist(a_configDirName, 'dir') == 7)
    fprintf('ERROR: Directory not found: %s\n', a_configDirName);
    return
 end
 
-fprintf('Directory of RBR meta-data files: \n RBR_META_DATA_DIR_NAME = %s\n', a_rbrMetaDataDirName);
+fprintf('Directory of CTD configuration files used: \n CTD_CONFIG_DIR_NAME = %s\n', a_ctdConfigDirName);
+if ~(exist(a_ctdConfigDirName, 'dir') == 7)
+   fprintf('ERROR: Directory not found: %s\n', a_ctdConfigDirName);
+   return
+end
 
 fprintf('Output directory of json meta-data files: \n OUTPUT_DIR_NAME = %s\n', a_outputDirName);
 
@@ -154,6 +154,12 @@ floatList = unique(wmoList);
 metaBddStruct = get_meta_bdd_struct();
 metaBddStructNames = fieldnames(metaBddStruct);
 
+% items with multiple entries to be concatenated
+multiInputs = [ ...
+   {'PROJECT_NAME'}, ...
+   {'PI_NAME'}, ...
+   ];
+
 % check needed floats against DB contents
 refFloatList = load(a_floatListFileName);
 
@@ -183,9 +189,17 @@ for idFloat = 1:length(floatList)
       metaBddStructField = metaBddStructNames{idBSN};
       metaBddStructValue = metaBddStruct.(metaBddStructField);
       if (~isempty(metaBddStructValue))
-         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue) == 1, 1);
+         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue));
          if (~isempty(idF))
-            metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            if (length(idF) > 1)
+               if (any(strcmp(metaBddStructField, multiInputs)))
+                  [~, idSort] = sort(metaData(idF, 3));
+                  multiValStr = sprintf('%s,', metaData{idF(idSort), 4});
+                  metaStruct.(metaBddStructField) = multiValStr(1:end-1);
+               end
+            else
+               metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            end
          else
             if (~isempty(find(strcmp(mandatoryList1, metaBddStructField) == 1, 1)))
                metaStruct.(metaBddStructField) = 'n/a';
@@ -212,7 +226,7 @@ for idFloat = 1:length(floatList)
    
    % check if the float version is concerned by this tool
    if (~ismember(dacFormatId, [ ...
-         {'8.01'} {'8.02'}]))
+         {'8.01.S'} {'8.02.S'} {'8.03.S'}]))
       fprintf('INFO: Float %d is not managed by this tool (DAC_FORMAT_ID (from PR_VERSION) : ''%s'')\n', ...
          floatNum, dacFormatId);
       continue
@@ -347,10 +361,31 @@ for idFloat = 1:length(floatList)
       fprintf('INFO: Expected configuration file ''%s'' not found - generating transmitted config files in directory: %s\n', confFileName, tmpDirName);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      [removeTmpDirFlag] = decode_setting_files(a_dirInputRsyncData, tmpDirName, metaStruct.IMEI, floatNum);
+      [removeTmpDirFlag] = decode_setting_files_sbd(a_dirInputRsyncData, tmpDirName, metaStruct.IMEI, floatNum);
       continue
    end
 
+   % look for SENSOR00 in the configuration; if present add IMU sensor
+   if (any(strcmp(configParamNames, 'SENSORS-SENSOR00.P0')))
+
+      if (~any(strcmp(metaStruct.SENSOR_MOUNTED_ON_FLOAT, 'IMU')))
+         metaStruct.SENSOR_MOUNTED_ON_FLOAT = [{'IMU'}; metaStruct.SENSOR_MOUNTED_ON_FLOAT];
+         metaStruct.SENSOR = [{'AUX_INERTIAL_SENSOR'}; metaStruct.SENSOR];
+         metaStruct.SENSOR_MAKER = [{'NKE'}; metaStruct.SENSOR_MAKER];
+         metaStruct.SENSOR_MODEL = [{'3AXIS_IMU'}; metaStruct.SENSOR_MODEL];
+         if (~isempty(metaStruct.SENSOR_SERIAL_NO))
+            metaStruct.SENSOR_SERIAL_NO = [{'999999'}; metaStruct.SENSOR_SERIAL_NO];
+         end
+         if (~isempty(metaStruct.SENSOR_SERIAL_NO))
+            metaStruct.SENSOR_FIRMWARE_VERSION = [{''}; metaStruct.SENSOR_FIRMWARE_VERSION];
+         end
+      end
+   end
+
+   % add misc configuration parameters
+   [configParamNames, configParamValues, metaStruct] = add_config_misc_param( ...
+      configParamNames, configParamValues, metaStruct, dacFormatId, sensorList);
+   
    metaStruct.CONFIG_PARAMETER_NAME = configParamNames';
    metaStruct.CONFIG_PARAMETER_VALUE = configParamValues';
    metaStruct.CONFIG_MISSION_NUMBER = {'0'};
@@ -358,7 +393,7 @@ for idFloat = 1:length(floatList)
    % CALIBRATION_COEFFICIENT
    if (any(strcmp(metaStruct.SENSOR_MOUNTED_ON_FLOAT, 'OPTODE')))
       switch (dacFormatId)
-         case {'8.01', '8.02'}
+         case {'8.01.S', '8.02.S', '8.03.S'}
             idF = find((strncmp(metaData(idForWmo, 5), 'AANDERAA_OPTODE_COEF_C', length('AANDERAA_OPTODE_COEF_C')) == 1) | ...
                (strncmp(metaData(idForWmo, 5), 'AANDERAA_OPTODE_PHASE_COEF_', length('AANDERAA_OPTODE_PHASE_COEF_')) == 1) | ...
                (strncmp(metaData(idForWmo, 5), 'AANDERAA_OPTODE_TEMP_COEF_', length('AANDERAA_OPTODE_TEMP_COEF_')) == 1));
@@ -383,33 +418,17 @@ for idFloat = 1:length(floatList)
       end
    end
    
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % add the calibration information for CTD sensor (coming from dedicated
+   % files stored in a_ctdConfigDirName directory)
+
+   metaStruct = add_ctd_meta_data(metaStruct, a_ctdConfigDirName, floatNum);
+   
    % RT_OFFSET
    if (any(strcmp(metaData(idForWmo, 5), 'CALIB_RT_PARAMETER')))
       metaStruct.RT_OFFSET = get_rt_offset(metaData, idForWmo, floatNum);
    end
-   
-   % RBR META-DATA
-   if (any(strcmp(metaStruct.SENSOR_MOUNTED_ON_FLOAT, 'CTD_RBR')))
-            
-      if ~(exist(a_rbrMetaDataDirName, 'dir') == 7)
-         fprintf('WARNING: Float #%d: Directory not found: %s - RBR meta-data are missing\n', ...
-            floatNum, a_rbrMetaDataDirName);
-      else
-         files = dir([a_rbrMetaDataDirName '/' num2str(floatNum) '_*.txt']);
-         if (isempty(files))
-            fprintf('WARNING: Float #%d: No RBR meta-data file in directory: %s - RBR meta-data are missing\n', ...
-               floatNum, a_rbrMetaDataDirName);
-         elseif (length(files) > 1)
-            fprintf('WARNING: Float #%d: Multiple (%d) RBR meta-data file in directory: %s - RBR meta-data are missing\n', ...
-               floatNum, length(files), a_rbrMetaDataDirName);
-         else
-            % consider XML meta-data file
-            rbrMetaDataFileName = [a_rbrMetaDataDirName '/' files(1).name];
-            metaStruct = get_meta_data_rbr(rbrMetaDataFileName, metaStruct, floatNum);
-         end
-      end
-   end
-   
+      
    if (~check_json_meta_data(metaStruct, floatNum))
       skipFloat = 1;
    end
@@ -445,7 +464,7 @@ return
 % Decode XML settings files transmitted by the float.
 %
 % SYNTAX :
-% [o_removeTmpDirFlag] = decode_setting_files(a_rsyncDataDir, a_tmpDir, a_floatImei, a_floatWmo)
+% [o_removeTmpDirFlag] = decode_setting_files_sbd(a_rsyncDataDir, a_tmpDir, a_floatImei, a_floatWmo)
 %
 % INPUT PARAMETERS :
 %   a_rsyncDataDir : directory of Iridium email files
@@ -464,7 +483,7 @@ return
 % RELEASES :
 %   09/18/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_removeTmpDirFlag] = decode_setting_files(a_rsyncDataDir, a_tmpDir, a_floatImei, a_floatWmo)
+function [o_removeTmpDirFlag] = decode_setting_files_sbd(a_rsyncDataDir, a_tmpDir, a_floatImei, a_floatWmo)
 
 % output parameters initialization
 o_removeTmpDirFlag = 1;
@@ -539,7 +558,7 @@ fprintf('%d SBD files extracted\n', length(mailFiles));
 
 fprintf('Generating float files\n');
 
-create_data_files_pfv2({mailFiles.name}, nan(1, length(mailFiles)), ...
+create_data_files_pfv2_sbd({mailFiles.name}, nan(1, length(mailFiles)), ...
    sbdDirectory, ...
    dataDirectory, dataGzDirectory);
 
@@ -636,8 +655,8 @@ o_metaStruct = struct( ...
    'LAUNCH_QC', 'LAUNCH_QC', ...
    'START_DATE', 'START_DATE', ...
    'START_DATE_QC', 'START_DATE_QC', ...
-   'STARTUP_DATE', '', ...
-   'STARTUP_DATE_QC', '', ...
+   'STARTUP_DATE', 'STARTUP_DATE', ...
+   'STARTUP_DATE_QC', 'STARTUP_DATE_QC', ...
    'DEPLOYMENT_PLATFORM', 'DEPLOY_PLATFORM', ...
    'DEPLOYMENT_CRUISE_ID', 'CRUISE_NAME', ...
    'DEPLOYMENT_REFERENCE_STATION_ID', 'DEPLOY_AVAILABLE_PROFILE_ID', ...
@@ -655,5 +674,83 @@ o_metaStruct = struct( ...
    'CALIB_RT_ADJUSTED_ERROR', 'CALIB_RT_ADJUSTED_ERROR', ...
    'CALIB_RT_ADJ_ERROR_METHOD', 'CALIB_RT_ADJ_ERROR_METHOD', ...
    'CP_COR', 'CPcor');
+
+return
+
+% ------------------------------------------------------------------------------
+% Add additional configuration paramaters to those transmitted by the float.
+%
+% SYNTAX :
+% [o_paramName, o_paramValue] = add_config_misc_param( ...
+%   a_paramName, a_paramValue, a_dacFormatId, a_sensorList)
+%
+% INPUT PARAMETERS :
+%   a_paramName   : input list of config parameter names
+%   a_paramValue  : input list of config parameter values
+%   a_dacFormatId : DAC float version
+%   a_sensorList  : list of sensors mounted on the float
+%
+% OUTPUT PARAMETERS :
+%   o_paramName  : updated list of config parameter names
+%   o_paramValue : updated list of config parameter values
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   02/04/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_paramName, o_paramValue, o_metaStruct] = add_config_misc_param( ...
+   a_paramName, a_paramValue, a_metaStruct, a_dacFormatId, a_sensorList)
+
+% output parameters initialization
+o_paramName = a_paramName;
+o_paramValue = a_paramValue;
+o_metaStruct = a_metaStruct;
+
+switch (a_dacFormatId)
+   
+   case {'8.01.S', '8.02.S', '8.03.S'}
+      o_paramName = [o_paramName, ...
+         {'MISC.P0'}, ... % profiling direction
+         {'MISC.P1'}, ... % cut-off pressure of the ascent profile
+         ];
+      o_paramValue = [o_paramValue, ...
+         {''}, ... % profiling direction
+         {''}, ... % cut-off pressure of the ascent profile
+         ];
+
+      if (any(strcmp(a_sensorList, 'OPTODE')))
+         miscP2 = '';
+         if (isfield(o_metaStruct, 'OPTODE_VERTICAL_PRES_OFFSET'))
+            miscP2 = o_metaStruct.OPTODE_VERTICAL_PRES_OFFSET;
+         end
+         miscP3 = '';
+         if (isfield(o_metaStruct, 'OPTODE_IN_AIR_MEASUREMENT'))
+            miscP3 = o_metaStruct.OPTODE_IN_AIR_MEASUREMENT;
+         end
+
+         o_paramName = [o_paramName, ...
+            {'MISC.P2'}, ... % pressure offset between CTD and Optode sensors
+            {'MISC.P3'}, ... % optode is mounted on an additional stick
+            ];
+         o_paramValue = [o_paramValue, ...
+            {miscP2}, ... % pressure offset between CTD and Optode sensors
+            {miscP3}, ... % optode is mounted on an additional stick
+            ];
+      end
+      
+   otherwise
+      fprintf('WARNING: Nothing done yet in add_config_misc_param for dacFormatId %s\n', a_dacFormatId);
+end
+
+if (isfield(o_metaStruct, 'OPTODE_VERTICAL_PRES_OFFSET'))
+   o_metaStruct = rmfield(o_metaStruct, 'OPTODE_VERTICAL_PRES_OFFSET');
+end
+if (isfield(o_metaStruct, 'OPTODE_IN_AIR_MEASUREMENT'))
+   o_metaStruct = rmfield(o_metaStruct, 'OPTODE_IN_AIR_MEASUREMENT');
+end
 
 return

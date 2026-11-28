@@ -54,7 +54,11 @@ if (~ismember(a_decoderId, [30 32]))
       configValues = nan(size(configNames, 1), size(cellConfigValues, 2));
       configNumbers = 1:length(cellConfigValues);
       for idConf = 1:length(cellConfigValues)
-         cellConfigVals = struct2cell(cellConfigValues{idConf});
+         if (iscell(cellConfigValues))
+            cellConfigVals = struct2cell(cellConfigValues{idConf});
+         else
+            cellConfigVals = struct2cell(cellConfigValues);
+         end
          for idVal = 1:length(cellConfigVals)
             if (~isempty(cellConfigVals{idVal}))
                [value, status] = str2num(cellConfigVals{idVal});

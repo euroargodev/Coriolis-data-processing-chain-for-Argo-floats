@@ -19,6 +19,7 @@
 % ------------------------------------------------------------------------------
 function [o_now] = now_utc
 
-o_now = (java.lang.System.currentTimeMillis/8.64e7) + datenum('1970', 'yyyy');
+% o_now = (java.lang.System.currentTimeMillis/8.64e7) + datenum('1970', 'yyyy');
+o_now = datenum(char(datetime('now', 'timezone', 'UTC', 'format', 'yyyyMMddHHmmss')), 'yyyymmddHHMMSS');
 
 return

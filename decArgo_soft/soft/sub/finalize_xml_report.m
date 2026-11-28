@@ -37,115 +37,121 @@ o_status = 'ok';
 
 % finalize the report
 docNode = g_decArgo_xmlReportDOMNode;
-docRootNode = docNode.getDocumentElement;
+docRootNode = getDocumentElement(docNode);
 
 % list of processings done
 for idFloat = 1:length(g_decArgo_reportData)
    
    reportStruct = g_decArgo_reportData(idFloat);
-   
-   newChild = docNode.createElement(sprintf('float_%d', idFloat));
-   
-   newChildBis = docNode.createElement('float_wmo');
-   newChildBis.appendChild(docNode.createTextNode(num2str(reportStruct.floatNum)));
-   newChild.appendChild(newChildBis);
-   
+      
+   newChild = createElement(docNode, 'float_wmo');
+   textNode = num2str(reportStruct.floatNum);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
+
    reportStruct.cycleList = sort(unique(reportStruct.cycleList));
-   newChildBis = docNode.createElement('nb_cycles');
-   newChildBis.appendChild(docNode.createTextNode(num2str(length(reportStruct.cycleList))));
-   newChild.appendChild(newChildBis);
-   
-   newChildBis = docNode.createElement('cycle_list');
-   newChildBis.appendChild(docNode.createTextNode(sprintf('%d ', reportStruct.cycleList)));
-   newChild.appendChild(newChildBis);
+   newChild = createElement(docNode, 'nb_cycles');
+   textNode = num2str(length(reportStruct.cycleList));
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
+
+   newChild = createElement(docNode, 'cycle_list');
+   textNode = sprintf('%d ', reportStruct.cycleList);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
       
    for idFile = 1:length(reportStruct.inputFiles)
-      newChildBis = docNode.createElement('input_file');
-      textNode = char(reportStruct.inputFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'input_file');
+      textNode = reportStruct.inputFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
    
    for idFile = 1:length(reportStruct.outputMetaFiles)
-      newChildBis = docNode.createElement('output_meta_file');
-      textNode = char(reportStruct.outputMetaFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_meta_file');
+      textNode = reportStruct.outputMetaFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
    
    for idFile = 1:length(reportStruct.outputMetaAuxFiles)
-      newChildBis = docNode.createElement('output_meta_aux_file');
-      textNode = char(reportStruct.outputMetaAuxFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_meta_aux_file');
+      textNode = reportStruct.outputMetaAuxFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
    
    fileList = reportStruct.outputMonoProfFiles;
    while (~isempty(fileList))
       filePathName = fileList{1};
-      
-      newChildBis = docNode.createElement('output_mono-profile_file');
+
+      newChild = createElement(docNode, 'output_mono-profile_file');
       textNode = fileList{1};
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
-      
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
+
       fileList(1) = [];
       [filePath, fileName, fileExt] = fileparts(filePathName);
       idF = find(strcmp([filePath '/' 'B' fileName fileExt], fileList) == 1, 1);
       if (~isempty(idF))
-         
-         newChildBis = docNode.createElement('output_mono-profile_file');
+
+         newChild = createElement(docNode, 'output_mono-profile_file');
          textNode = fileList{idF};
-         newChildBis.appendChild(docNode.createTextNode(textNode));
-         newChild.appendChild(newChildBis);
-         
+         appendChild(newChild, createTextNode(docNode, textNode));
+         appendChild(docRootNode, newChild);
+
          fileList(idF) = [];
       end
    end
-   
+
    for idFile = 1:length(reportStruct.outputMonoProfAuxFiles)
-      newChildBis = docNode.createElement('output_mono-profile_aux_file');
-      textNode = char(reportStruct.outputMonoProfAuxFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_mono-profile_aux_file');
+      textNode = reportStruct.outputMonoProfAuxFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
-   
+
    for idFile = 1:length(reportStruct.outputMultiProfFiles)
-      newChildBis = docNode.createElement('output_multi-profile_file');
-      textNode = char(reportStruct.outputMultiProfFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_multi-profile_file');
+      textNode = reportStruct.outputMultiProfFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
-      
+
    for idFile = 1:length(reportStruct.outputTrajFiles)
-      newChildBis = docNode.createElement('output_trajectory_file');
-      textNode = char(reportStruct.outputTrajFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_trajectory_file');
+      textNode = reportStruct.outputTrajFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
-   
+
    for idFile = 1:length(reportStruct.outputTrajAuxFiles)
-      newChildBis = docNode.createElement('output_trajectory_aux_file');
-      textNode = char(reportStruct.outputTrajAuxFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_trajectory_aux_file');
+      textNode = reportStruct.outputTrajAuxFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
-   
+
    for idFile = 1:length(reportStruct.outputTechFiles)
-      newChildBis = docNode.createElement('output_technical_file');
-      textNode = char(reportStruct.outputTechFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_technical_file');
+      textNode = reportStruct.outputTechFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 
    for idFile = 1:length(reportStruct.outputTechAuxFiles)
-      newChildBis = docNode.createElement('output_technical_aux_file');
-      textNode = char(reportStruct.outputTechAuxFiles(idFile));
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChild = createElement(docNode, 'output_technical_aux_file');
+      textNode = reportStruct.outputTechAuxFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 
-   docRootNode.appendChild(newChild);
+   for idFile = 1:length(reportStruct.outputFloatriderAuxFiles)
+      newChild = createElement(docNode, 'output_misc_aux_file');
+      textNode = reportStruct.outputFloatriderAuxFiles{idFile};
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
+   end
 end
 
 % retrieve information from the log file
@@ -155,78 +161,78 @@ end
 
 if (~isempty(decInfoMsg))
    for idMsg = 1:length(decInfoMsg)
-      newChild = docNode.createElement('decoding_info');
+      newChild = createElement(docNode, 'decoding_info');
       textNode = decInfoMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 if (~isempty(decWarningMsg))
    for idMsg = 1:length(decWarningMsg)
-      newChild = docNode.createElement('decoding_warning');
+      newChild = createElement(docNode, 'decoding_warning');
       textNode = decWarningMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 if (~isempty(decErrorMsg))
    for idMsg = 1:length(decErrorMsg)
-      newChild = docNode.createElement('decoding_error');
+      newChild = createElement(docNode, 'decoding_error');
       textNode = decErrorMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end  
    o_status = 'nok';
 end
 
 if (~isempty(rtQcInfoMsg))
    for idMsg = 1:length(rtQcInfoMsg)
-      newChild = docNode.createElement('rt_qc_info');
+      newChild = createElement(docNode, 'rt_qc_info');
       textNode = rtQcInfoMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 if (~isempty(rtQcWarningMsg))
    for idMsg = 1:length(rtQcWarningMsg)
-      newChild = docNode.createElement('rt_qc_warning');
+      newChild = createElement(docNode, 'rt_qc_warning');
       textNode = rtQcWarningMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 if (~isempty(rtQcErrorMsg))
    for idMsg = 1:length(rtQcErrorMsg)
-      newChild = docNode.createElement('rt_qc_error');
+      newChild = createElement(docNode, 'rt_qc_error');
       textNode = rtQcErrorMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end  
    o_status = 'nok';
 end
 
 if (~isempty(rtAdjInfoMsg))
    for idMsg = 1:length(rtAdjInfoMsg)
-      newChild = docNode.createElement('rt_adj_info');
+      newChild = createElement(docNode, 'rt_adj_info');
       textNode = rtAdjInfoMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 if (~isempty(rtAdjWarningMsg))
    for idMsg = 1:length(rtAdjWarningMsg)
-      newChild = docNode.createElement('rt_adj_warning');
+      newChild = createElement(docNode, 'rt_adj_warning');
       textNode = rtAdjWarningMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 if (~isempty(rtAdjErrorMsg))
    for idMsg = 1:length(rtAdjErrorMsg)
-      newChild = docNode.createElement('rt_adj_error');
+      newChild = createElement(docNode, 'rt_adj_error');
       textNode = rtAdjErrorMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end  
    o_status = 'nok';
 end
@@ -234,40 +240,43 @@ end
 % add matlab error
 if (~isempty(a_error))
    o_status = 'nok';
-   
-   newChild = docNode.createElement('matlab_error');
-   
+
+   newChild = createElement(docNode, 'matlab_error');
+
    if (~isempty(g_decArgo_floatNum))
-      newChildBis = docNode.createElement('float_wmo');
-      newChildBis.appendChild(docNode.createTextNode(num2str(g_decArgo_floatNum)));
-      newChild.appendChild(newChildBis);
+      newChildBis = createElement(docNode, 'float_wmo');
+      textNode = num2str(g_decArgo_floatNum);
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
    end
-   
-   newChildBis = docNode.createElement('error_message');
-   textNode = regexprep(a_error.message, char(10), ': ');
-   newChildBis.appendChild(docNode.createTextNode(textNode));
-   newChild.appendChild(newChildBis);
-   
+
+   newChildBis = createElement(docNode, 'error_message');
+   textNode = regexprep(a_error.message, newline, ': ');
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
+
    for idS = 1:size(a_error.stack, 1)
-      newChildBis = docNode.createElement('stack_line');
+      newChildBis = createElement(docNode, 'stack_line');
       textNode = sprintf('Line: %3d File: %s (func: %s)', ...
          a_error.stack(idS). line, ...
          a_error.stack(idS). file, ...
          a_error.stack(idS). name);
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
    end
-   
-   docRootNode.appendChild(newChild);
+
+   appendChild(docRootNode, newChild);
 end
 
-newChild = docNode.createElement('duration');
-newChild.appendChild(docNode.createTextNode(format_time_dec_argo(toc(a_ticStartTime)/3600)));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'duration');
+textNode = format_time_dec_argo(toc(a_ticStartTime)/3600);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('status');
-newChild.appendChild(docNode.createTextNode(o_status));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'status');
+textNode = o_status;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 return
 
@@ -321,7 +330,7 @@ if (~isempty(a_logFileName))
    fId = fopen(a_logFileName, 'r');
    if (fId == -1)
       errorLine = sprintf('ERROR: Unable to open file: %s\n', a_logFileName);
-      o_errorMsg = [o_errorMsg {errorLine}];
+      o_decErrorMsg = [o_decErrorMsg {errorLine}];
       return
    end
    fileContents = textscan(fId, '%s', 'delimiter', '\n');

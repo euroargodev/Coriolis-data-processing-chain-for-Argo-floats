@@ -71,7 +71,8 @@ if (~isempty(idVal))
    end
 end
 if (launchDate == g_decArgo_dateDef)
-   launchDate = datenum(a_floatLaunchDate, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+   % launchDate = datenum(a_floatLaunchDate, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+   launchDate = a_floatLaunchDate;
 end
 
 % configuration parameters

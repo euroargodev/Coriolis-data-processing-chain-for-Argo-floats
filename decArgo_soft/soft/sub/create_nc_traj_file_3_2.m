@@ -3,7 +3,7 @@
 %
 % SYNTAX :
 %  create_nc_traj_file_3_2( ...
-%    a_decoderId, a_tabTrajNMeas, a_tabTrajNCycle, a_metaDataFromJson, a_traj31Generated)
+%    a_decoderId, a_tabTrajNMeas, a_tabTrajNCycle, a_metaDataFromJson)
 %
 % INPUT PARAMETERS :
 %   a_decoderId        : float decoder Id
@@ -11,7 +11,6 @@
 %   a_tabTrajNCycle    : N_CYCLE trajectory data
 %   a_metaDataFromJson : additional information retrieved from JSON meta-data
 %                        file
-%   a_traj31Generated  : flag for TRAJ 3.1 generated file
 %
 % OUTPUT PARAMETERS :
 %
@@ -24,7 +23,7 @@
 %   06/28/2021 - RNU - creation
 % ------------------------------------------------------------------------------
 function create_nc_traj_file_3_2( ...
-   a_decoderId, a_tabTrajNMeas, a_tabTrajNCycle, a_metaDataFromJson, a_traj31Generated)
+   a_decoderId, a_tabTrajNMeas, a_tabTrajNCycle, a_metaDataFromJson)
 
 % current float WMO number
 global g_decArgo_floatNum;
@@ -33,8 +32,11 @@ global g_decArgo_floatNum;
 global g_decArgo_qcStrDef;
 global g_decArgo_qcStrNoQc;
 
+% QC flag values (numerical)
+global g_decArgo_qcDef;           % -1
+global g_decArgo_qcNoQc;          % 0
+
 % configuration values
-global g_decArgo_dirOutputTraj32NetcdfFile;
 global g_decArgo_applyRtqc;
 global g_decArgo_dirOutputNetcdfFile;
 
@@ -58,7 +60,6 @@ global g_decArgo_reportStruct;
 global g_decArgo_longNameOfParamAdjErr;
 
 % global default values
-global g_decArgo_qcDef;
 global g_decArgo_ncDateDef;
 
 % to store information on PARAM adjustment
@@ -66,6 +67,15 @@ global g_decArgo_paramTrajAdjInfo;
 
 % to store information on JULD adjustment
 global g_decArgo_juldTrajAdjInfo;
+
+% generate NetCDF-4 flag for TRAJ_AUX file
+global g_decArgo_netCDF4FlagForTraj;
+
+% deflate level to use
+global g_decArgo_netCDFDeflateLevel;
+
+% estimated default chunk size
+global g_decArgo_defaultChunkSize;
 
 % json meta-data
 global g_decArgo_jsonMetaData;
@@ -99,7 +109,7 @@ end
 a_tabTrajNMeas(idDel) = [];
 
 % process Auxiliary trajectory data
-if (~isempty(tabTrajAuxNMeas) && (a_traj31Generated == 0))
+if (~isempty(tabTrajAuxNMeas))
    create_nc_traj_aux_file( ...
       a_decoderId, tabTrajAuxNMeas, a_tabTrajNCycle, a_metaDataFromJson);
 end
@@ -109,7 +119,7 @@ if (isempty(a_tabTrajNMeas) && isempty(a_tabTrajNCycle))
    return
 end
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -123,30 +133,65 @@ if (isempty(histoInstitutionMeta))
 end
 
 % collect information on trajectory
-measParamNameAll = [];
-paramNameSubLevelsAll = [];
-measSubLevelsAll = [];
+measUniqueParamName = [];
+
+NB_COL = 100000;
+paramNameSubLevelsAll = cell(1, NB_COL);
+measSubLevelsAll = nan(1, NB_COL);
+cptSubLevelsAll = 1;
+
+paramQcNameSubLevelsAll = cell(1, NB_COL);
+measQcSubLevelsAll = nan(1, NB_COL);
+cptQcSubLevelsAll = 1;
+
 for idNM = 1:length(a_tabTrajNMeas)
    nMeas = a_tabTrajNMeas(idNM);
    if (~isempty(nMeas.tabMeas))
       measParamList = [nMeas.tabMeas.paramList];
       if (~isempty(measParamList))
          measParamNameList = {measParamList.name};
-         measParamNameAll = [measParamNameAll measParamNameList];
+         measUniqueParamName = unique([measUniqueParamName measParamNameList], 'stable');
 
          idWithSubLevels = find(~cellfun(@isempty, {nMeas.tabMeas.paramNumberWithSubLevels}));
          if (~isempty(idWithSubLevels))
             for idWSL = 1:length(idWithSubLevels)
                measParamSubLevList = nMeas.tabMeas(idWithSubLevels(idWSL)).paramNumberWithSubLevels;
                measParamNameList = {nMeas.tabMeas(idWithSubLevels(idWSL)).paramList.name};
-               paramNameSubLevelsAll = [paramNameSubLevelsAll measParamNameList(measParamSubLevList)];
-               measSubLevelsAll = [measSubLevelsAll nMeas.tabMeas(idWithSubLevels(idWSL)).paramNumberOfSubLevels];
+
+               if (size(paramNameSubLevelsAll, 2) < cptSubLevelsAll - 1 + length(measParamSubLevList))
+                  paramNameSubLevelsAll = cat(2, paramNameSubLevelsAll, cell(1, NB_COL));
+                  measSubLevelsAll = cat(2, measSubLevelsAll, nan(1, NB_COL));
+               end
+
+               paramNameSubLevelsAll(cptSubLevelsAll:cptSubLevelsAll+length(measParamSubLevList)-1) = measParamNameList(measParamSubLevList);
+               measSubLevelsAll(cptSubLevelsAll:cptSubLevelsAll+length(measParamSubLevList)-1) = nMeas.tabMeas(idWithSubLevels(idWSL)).paramNumberOfSubLevels;
+               cptSubLevelsAll = cptSubLevelsAll + length(measParamSubLevList);
+            end
+         end
+
+         idWithQcSubLevels = find(~cellfun(@isempty, {nMeas.tabMeas.paramQcNumberWithSubLevels}));
+         if (~isempty(idWithQcSubLevels))
+            for idWQSL = 1:length(idWithQcSubLevels)
+               measParamQcSubLevList = nMeas.tabMeas(idWithQcSubLevels(idWQSL)).paramQcNumberWithSubLevels;
+               measParamQcNameList = {nMeas.tabMeas(idWithQcSubLevels(idWQSL)).paramList.name};
+
+               if (size(paramQcNameSubLevelsAll, 2) < cptQcSubLevelsAll - 1 + length(measParamQcSubLevList))
+                  paramQcNameSubLevelsAll = cat(2, paramQcNameSubLevelsAll, cell(1, NB_COL));
+                  measQcSubLevelsAll = cat(2, measQcSubLevelsAll, nan(1, NB_COL));
+               end
+
+               paramQcNameSubLevelsAll(cptQcSubLevelsAll:cptQcSubLevelsAll+length(measParamQcSubLevList)-1) = measParamQcNameList(measParamQcSubLevList);
+               measQcSubLevelsAll(cptQcSubLevelsAll:cptQcSubLevelsAll+length(measParamQcSubLevList)-1) = nMeas.tabMeas(idWithQcSubLevels(idWQSL)).paramQcNumberOfSubLevels;
+               cptQcSubLevelsAll = cptQcSubLevelsAll + length(measParamQcSubLevList);
             end
          end
       end
    end
 end
-measUniqueParamName = unique(measParamNameAll, 'stable');
+paramNameSubLevelsAll(cptSubLevelsAll:end) = [];
+measSubLevelsAll(cptSubLevelsAll:end) = [];
+paramQcNameSubLevelsAll(cptQcSubLevelsAll:end) = [];
+measQcSubLevelsAll(cptQcSubLevelsAll:end) = [];
 nbMeasParam = length(measUniqueParamName);
 
 % due to erroneous received data, the number of sublevels can vary for a same
@@ -158,6 +203,14 @@ for idParamSL = 1:length(paramSubLevels)
       max(measSubLevelsAll(find(strcmp(paramNameSubLevelsAll, paramSubLevels{idParamSL}))))];
 end
 measSubLevels = sort(unique(dimSubLevels), 'descend');
+
+paramQcSubLevels = unique(paramQcNameSubLevelsAll, 'stable');
+dimQcSubLevels = [];
+for idParamQcSL = 1:length(paramQcSubLevels)
+   dimQcSubLevels = [dimQcSubLevels ...
+      max(measQcSubLevelsAll(find(strcmp(paramQcNameSubLevelsAll, paramQcSubLevels{idParamQcSL}))))];
+end
+measQcSubLevels = sort(unique(dimQcSubLevels), 'descend');
 
 % mandatory parameter list
 mandatoryParamList = [ ...
@@ -187,7 +240,7 @@ end
 % create output file pathname
 
 floatNumStr = num2str(g_decArgo_floatNum);
-outputDirName = [g_decArgo_dirOutputTraj32NetcdfFile '/' floatNumStr '/'];
+outputDirName = [g_decArgo_dirOutputNetcdfFile '/' floatNumStr '/'];
 if ~(exist(outputDirName, 'dir') == 7)
    mkdir(outputDirName);
 end
@@ -267,26 +320,31 @@ if (exist(ncPathFileName, 'file') == 2)
    end
 
    if ((VERBOSE_MODE == 1) || (VERBOSE_MODE == 2))
-      fprintf('Updating NetCDF TRAJECTORY 3.2 file (%s) ...\n', ncFileName);
+      fprintf('Updating NetCDF TRAJECTORY file (%s) ...\n', ncFileName);
    end
 
 else
    if ((VERBOSE_MODE == 1) || (VERBOSE_MODE == 2))
-      fprintf('Creating NetCDF TRAJECTORY 3.2 file (%s) ...\n', ncFileName);
+      fprintf('Creating NetCDF TRAJECTORY file (%s) ...\n', ncFileName);
    end
 end
 
 currentDate = datestr(now_utc, 'yyyymmddHHMMSS');
 
 % create and open NetCDF file
-fCdf = netcdf.create(tmpNcPathFileName, 'NC_CLOBBER');
+mode = netcdf.getConstant('NC_CLOBBER');
+if (g_decArgo_netCDF4FlagForTraj)
+   mode = bitor(mode, netcdf.getConstant('NETCDF4'));
+   mode = bitor(mode, netcdf.getConstant('CLASSIC_MODEL'));
+end
+fCdf = netcdf.create(tmpNcPathFileName, mode);
 if (isempty(fCdf))
    fprintf('ERROR: Unable to create NetCDF output file: %s\n', tmpNcPathFileName);
    return
 end
 
 try
-
+   
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % DEFINE MODE BEGIN
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -310,8 +368,9 @@ try
 
    nMeasurementDimId = netcdf.defDim(fCdf, 'N_MEASUREMENT', netcdf.getConstant('NC_UNLIMITED'));
 
-   for idSL = 1:length(measSubLevels)
-      netcdf.defDim(fCdf, sprintf('N_VALUES%d', measSubLevels(idSL)), measSubLevels(idSL));
+   measSubLevelsAll = sort(unique([measSubLevels measQcSubLevels]), 'descend');
+   for idSL = 1:length(measSubLevelsAll)
+      netcdf.defDim(fCdf, sprintf('N_VALUES%d', measSubLevelsAll(idSL)), measSubLevelsAll(idSL));
    end
 
    nCycleDimId = netcdf.defDim(fCdf, 'N_CYCLE', nCycle);
@@ -322,7 +381,7 @@ try
    nbCalibJuld = max(1, size(g_decArgo_juldTrajAdjInfo, 1));
    nCalibJuldDimId = netcdf.defDim(fCdf, 'N_CALIB_JULD', nbCalibJuld);
 
-   % determe the N_HISTORY dimension
+   % determine the N_HISTORY dimension
    % we create a trajectory file with 2 additionnal N_HISTORY set of arrays (to
    % speed up the RTQC phase)
    nHistoryDim = length(histoToCopyListId) + 3;
@@ -331,8 +390,8 @@ try
    if (VERBOSE_MODE == 2)
       fprintf('N_PARAM = %d\n', nbMeasParam+nbMeasAddParam);
       fprintf('N_CYCLE = %d\n', nCycle);
-      for idSL = 1:length(measSubLevels)
-         fprintf('N_SUBLEVELS%d = %d\n', measSubLevels(idSL), measSubLevels(idSL));
+      for idSL = 1:length(measSubLevelsAll)
+         fprintf('N_SUBLEVELS%d = %d\n', measSubLevelsAll(idSL), measSubLevelsAll(idSL));
       end
    end
 
@@ -679,11 +738,36 @@ try
 
                   paramNameInFileAll{end+1} = measParamQcName;
 
-                  measParamQcVarId = netcdf.defVar(fCdf, measParamQcName, 'NC_CHAR', nMeasurementDimId);
+                  % find if this parameter QC has sublevels
+                  paramQcWithSubLevels = 0;
+                  if (~isempty(meas.paramQcNumberWithSubLevels))
+                     if (any(meas.paramQcNumberWithSubLevels == idParam))
+                        paramQcWithSubLevels = 1;
+                        paramQcSubLevelsDim = dimQcSubLevels(find(strcmp(measParamName, paramQcSubLevels), 1));
+                        nValuesDimId = netcdf.inqDimID(fCdf, sprintf('N_VALUES%d', paramQcSubLevelsDim));
+                     end
+                  end
 
-                  netcdf.putAtt(fCdf, measParamQcVarId, 'long_name', 'quality flag');
-                  netcdf.putAtt(fCdf, measParamQcVarId, 'conventions', 'Argo reference table 2');
-                  netcdf.putAtt(fCdf, measParamQcVarId, '_FillValue', ' ');
+                  if (paramQcWithSubLevels == 0)
+                     measParamQcVarId = netcdf.defVar(fCdf, measParamQcName, 'NC_CHAR', nMeasurementDimId);
+
+                     netcdf.putAtt(fCdf, measParamQcVarId, 'long_name', 'quality flag');
+                     netcdf.putAtt(fCdf, measParamQcVarId, 'conventions', 'Argo reference table 2');
+                     netcdf.putAtt(fCdf, measParamQcVarId, '_FillValue', ' ');
+                  else
+                     % measParamQcVarId = netcdf.defVar(fCdf, measParamQcName, 'NC_BYTE', fliplr([nMeasurementDimId nValuesDimId]));
+                     % 
+                     % netcdf.putAtt(fCdf, measParamQcVarId, 'long_name', 'quality flag');
+                     % netcdf.putAtt(fCdf, measParamQcVarId, 'flag_values', '0, 1, 2, 3, 4, 5, 8, 9');
+                     % netcdf.putAtt(fCdf, measParamQcVarId, 'flag_meanings', 'no_qc_performed good_data probably_good_data bad_data_that_are_potentially_correctable bad_data value_changed interpolated_value missing_value');
+                     % netcdf.putAtt(fCdf, measParamQcVarId, '_FillValue', intmin('int8'));
+                  
+                     measParamQcVarId = netcdf.defVar(fCdf, measParamQcName, 'NC_CHAR', fliplr([nMeasurementDimId nValuesDimId]));
+
+                     netcdf.putAtt(fCdf, measParamQcVarId, 'long_name', 'quality flag');
+                     netcdf.putAtt(fCdf, measParamQcVarId, 'conventions', 'Argo reference table 2');
+                     netcdf.putAtt(fCdf, measParamQcVarId, '_FillValue', ' ');
+                  end
                end
 
                % parameter adjusted variable and attributes
@@ -758,11 +842,26 @@ try
 
                      paramNameInFileAll{end+1} = measParamAdjQcName;
 
-                     measParamAdjQcVarId = netcdf.defVar(fCdf, measParamAdjQcName, 'NC_CHAR', nMeasurementDimId);
+                     if (paramQcWithSubLevels == 0)
+                        measParamAdjQcVarId = netcdf.defVar(fCdf, measParamAdjQcName, 'NC_CHAR', nMeasurementDimId);
 
-                     netcdf.putAtt(fCdf, measParamAdjQcVarId, 'long_name', 'quality flag');
-                     netcdf.putAtt(fCdf, measParamAdjQcVarId, 'conventions', 'Argo reference table 2');
-                     netcdf.putAtt(fCdf, measParamAdjQcVarId, '_FillValue', ' ');
+                        netcdf.putAtt(fCdf, measParamAdjQcVarId, 'long_name', 'quality flag');
+                        netcdf.putAtt(fCdf, measParamAdjQcVarId, 'conventions', 'Argo reference table 2');
+                        netcdf.putAtt(fCdf, measParamAdjQcVarId, '_FillValue', ' ');
+                     else
+                        % measParamAdjQcVarId = netcdf.defVar(fCdf, measParamAdjQcName, 'NC_BYTE', fliplr([nMeasurementDimId nValuesDimId]));
+                        % 
+                        % netcdf.putAtt(fCdf, measParamAdjQcVarId, 'long_name', 'quality flag');
+                        % netcdf.putAtt(fCdf, measParamAdjQcVarId, 'flag_values', '0, 1, 2, 3, 4, 5, 8, 9');
+                        % netcdf.putAtt(fCdf, measParamAdjQcVarId, 'flag_meanings', 'no_qc_performed good_data probably_good_data bad_data_that_are_potentially_correctable bad_data value_changed interpolated_value missing_value');
+                        % netcdf.putAtt(fCdf, measParamAdjQcVarId, '_FillValue', intmin('int8'));
+
+                        measParamAdjQcVarId = netcdf.defVar(fCdf, measParamAdjQcName, 'NC_CHAR', fliplr([nMeasurementDimId nValuesDimId]));
+
+                        netcdf.putAtt(fCdf, measParamAdjQcVarId, 'long_name', 'quality flag');
+                        netcdf.putAtt(fCdf, measParamAdjQcVarId, 'conventions', 'Argo reference table 2');
+                        netcdf.putAtt(fCdf, measParamAdjQcVarId, '_FillValue', ' ');
+                     end
                   end
 
                   % parameter adjusted error variable and attributes
@@ -1399,6 +1498,28 @@ try
    netcdf.putAtt(fCdf, historyQcTestVarId, 'conventions', 'Write tests performed when ACTION=QCP$; tests failed when ACTION=QCF$');
    netcdf.putAtt(fCdf, historyQcTestVarId, '_FillValue', ' ');
 
+   % set deflate mechanism to selected parameters
+   if (g_decArgo_netCDF4FlagForTraj)
+
+      % estimate default chunk size
+      if (isnan(g_decArgo_defaultChunkSize))
+         if (g_decArgo_realtimeFlag == 1)
+            tmpDirPathName= g_decArgo_ncTempDir;
+         else
+            tmpDirPathName = outputDirName;
+         end
+         g_decArgo_defaultChunkSize = estimate_default_chunk_size(tmpDirPathName, 'tmp');
+      end
+
+      % list of dimensions to deflate
+      deflateDimIdList = [nMeasurementDimId nCycleDimId nCalibParamDimId nHistoryDimId];
+
+      % assign a deflate function to the variables indexed by dimensions of the
+      % deflateDimList
+      fCdf = set_deflate_to_vars(fCdf, deflateDimIdList, ...
+         g_decArgo_netCDFDeflateLevel, g_decArgo_defaultChunkSize, tmpNcPathFileName);
+   end
+   
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % DEFINE MODE END
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1602,9 +1723,10 @@ try
    % create the list of N_MEASUREMENT variable Ids with sub levels
    varSubLevelsNameList = [];
    for idVar = 1:length(paramSubLevels)
-      varSubLevelsNameList = [ varSubLevelsNameList ...
+      varSubLevelsNameList = [varSubLevelsNameList ...
          {paramSubLevels{idVar}} ...
          {[paramSubLevels{idVar} '_ADJUSTED']} ...
+         {[paramSubLevels{idVar} '_ADJUSTED_ERROR']} ...
          ];
    end
    varSubLevelsNameList = unique(varSubLevelsNameList, 'stable');
@@ -1614,6 +1736,24 @@ try
       if (var_is_present_dec_argo(fCdf, varSubLevelsNameList{idVar}))
          varSubLevelsIdList = [varSubLevelsIdList netcdf.inqVarID(fCdf, varSubLevelsNameList{idVar})];
          varIdList(find(varIdList == varSubLevelsIdList(end))) = [];
+      end
+   end
+
+   % create the list of N_MEASUREMENT QC variable Ids with sub levels
+   varQcSubLevelsNameList = [];
+   for idVar = 1:length(paramQcSubLevels)
+      varQcSubLevelsNameList = [varQcSubLevelsNameList ...
+         {[paramQcSubLevels{idVar} '_QC']} ...
+         {[paramQcSubLevels{idVar} '_ADJUSTED_QC']} ...
+         ];
+   end
+   varQcSubLevelsNameList = unique(varQcSubLevelsNameList, 'stable');
+
+   varQcSubLevelsIdList = [];
+   for idVar = 1:length(varQcSubLevelsNameList)
+      if (var_is_present_dec_argo(fCdf, varQcSubLevelsNameList{idVar}))
+         varQcSubLevelsIdList = [varQcSubLevelsIdList netcdf.inqVarID(fCdf, varQcSubLevelsNameList{idVar})];
+         varIdList(find(varIdList == varQcSubLevelsIdList(end))) = [];
       end
    end
 
@@ -1649,8 +1789,22 @@ try
             data{idVar+1} = repmat(fillValue, 1, length(nMeas.tabMeas));
          elseif (ismember(idVar, varSubLevelsIdList))
             [varName, ~, ~, ~] = netcdf.inqVar(fCdf, idVar);
-            idF = find(strcmp(varName, paramSubLevels));
+            if ((length(varName) > 8) && strcmp(varName(end-8:end), '_ADJUSTED'))
+               idF = find(strcmp(varName(1:end-9), paramSubLevels));
+            elseif ((length(varName) > 14) && strcmp(varName(end-14:end), '_ADJUSTED_ERROR'))
+               idF = find(strcmp(varName(1:end-15), paramSubLevels));
+            else
+               idF = find(strcmp(varName, paramSubLevels));
+            end
             data{idVar+1} = repmat(fillValue, dimSubLevels(idF), length(nMeas.tabMeas));
+         elseif (ismember(idVar, varQcSubLevelsIdList))
+            [varName, ~, ~, ~] = netcdf.inqVar(fCdf, idVar);
+            if ((length(varName) > 11) && strcmp(varName(end-11:end), '_ADJUSTED_QC'))
+               idF = find(strcmp(varName(1:end-12), paramQcSubLevels));
+            elseif ((length(varName) > 2) && strcmp(varName(end-2:end), '_QC'))
+               idF = find(strcmp(varName(1:end-3), paramQcSubLevels));
+            end
+            data{idVar+1} = repmat(fillValue, dimQcSubLevels(idF), length(nMeas.tabMeas));
          elseif (idVar == trajParamDataModeId)
             data{idVar+1} = repmat(fillValue, nbMeasParam+nbMeasAddParam, length(nMeas.tabMeas));
          end
@@ -1750,7 +1904,6 @@ try
          for idParam = 1:length(measParamList)
 
             measParam = measParamList(idParam);
-
             measParamName = measParam.name;
             measParamVarId = netcdf.inqVarID(fCdf, measParamName);
 
@@ -1778,106 +1931,39 @@ try
                measParamAdjErrorVarId = netcdf.inqVarID(fCdf, measParamAdjErrorName);
             end
 
-            % parameter data
+            % determine in which cas we are concerning PARAM and
+            % PARAM_QC sublevels
             if (isempty(meas.paramNumberWithSubLevels))
-
-               % none of the profile parameters has sublevels
-
-               % parameter data
-               paramData = meas.paramData(:, idParam);
-               data{measParamVarId+1}(idM) = paramData;
-
-               if (~isempty(measParamQcVarId))
-                  if (isempty(meas.paramDataQc))
-                     paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
-                     paramDataQcStr(paramData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
-                  else
-                     paramDataQc = meas.paramDataQc(:, idParam);
-                     if (any(paramDataQc ~= g_decArgo_qcDef))
-                        paramDataQcStr = repmat(g_decArgo_qcStrDef, length(paramDataQc), 1);
-                        idNoDef = find(paramDataQc ~= g_decArgo_qcDef);
-                        paramDataQcStr(idNoDef) = num2str(paramDataQc(idNoDef));
-                     else
-                        paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
-                        paramDataQcStr(paramData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
-                     end
-                  end
-                  data{measParamQcVarId+1}(idM) = paramDataQcStr;
-               end
-
-               if (~isempty(meas.paramDataAdj))
-                  if (~isempty(measParamAdjVarId))
-
-                     paramAdjData = meas.paramDataAdj(:, idParam);
-                     data{measParamAdjVarId+1}(idM) = paramAdjData;
-
-                     if (~isempty(measParamAdjQcVarId))
-                        if (isempty(meas.paramDataAdjQc))
-                           paramDataAdjQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                           paramDataAdjQcStr(paramAdjData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
-                        else
-                           paramDataAdjQc = meas.paramDataAdjQc(:, idParam);
-                           if (any(paramDataAdjQc ~= g_decArgo_qcDef))
-                              paramDataAdjQcStr = repmat(g_decArgo_qcStrDef, length(paramDataAdjQc), 1);
-                              idNoDef = find(paramDataAdjQc ~= g_decArgo_qcDef);
-                              paramDataAdjQcStr(idNoDef) = num2str(paramDataAdjQc(idNoDef));
-                           else
-                              paramDataAdjQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                              paramDataAdjQcStr(paramAdjData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
-                           end
-                        end
-                        data{measParamAdjQcVarId+1}(idM) = paramDataAdjQcStr;
-                     end
-                  end
-
-                  if (~isempty(meas.paramDataAdjError))
-                     if (~isempty(measParamAdjErrorVarId))
-
-                        paramAdjErrorData = meas.paramDataAdjError(:, idParam);
-                        data{measParamAdjErrorVarId+1}(idM) = paramAdjErrorData;
-                     end
-                  end
-               end
-
-               idParamInList = find(strcmp(paramNameInFile, measParamName), 1);
-               if (isempty(meas.paramDataMode))
-                  if (paramData ~= measParam.fillValue)
-                     data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
-                  end
-               else
-                  if (meas.paramDataMode(idParam) == 'A')
-                     data{trajParamDataModeId+1}(idParamInList, idM) = 'A';
-                  else
-                     if (paramData ~= measParam.fillValue)
-                        data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
-                     end
-                  end
-               end
-
+               dimCase = 1; % PARAM and PARAM_QC without sublevels
             else
-
-               % some profile parameters have sublevels
-
-               % retrieve the column(s) associated with the parameter data
-               idF = find(meas.paramNumberWithSubLevels < idParam);
-               if (isempty(idF))
-                  firstCol = idParam;
+               if (~any(meas.paramNumberWithSubLevels == idParam))
+                  dimCase = 1; % PARAM and PARAM_QC without sublevels
                else
-                  firstCol = idParam + sum(meas.paramNumberOfSubLevels(idF)) - length(idF);
+                  if (isempty(meas.paramQcNumberWithSubLevels))
+                     dimCase = 2; % PARAM with and PARAM_QC without sublevels
+                  else
+                     if (~any(meas.paramQcNumberWithSubLevels == idParam))
+                        dimCase = 2; % PARAM with and PARAM_QC without sublevels
+                     else
+                        dimCase = 3; % PARAM and PARAM_QC with sublevels
+                     end
+                  end
                end
+            end
 
-               idF = find(meas.paramNumberWithSubLevels == idParam);
-               if (isempty(idF))
-                  lastCol = firstCol;
-               else
-                  lastCol = firstCol + meas.paramNumberOfSubLevels(idF) - 1;
-               end
+            % note that prof.dataQc can be empty in all cases, it
+            % can have been removed by the remove_data_qc function
+            % (when not RTQC is applied)
+            % in such case we will initialize a new one
 
-               % parameter data
-               paramData = meas.paramData(:, firstCol:lastCol);
+            switch (dimCase)
+               case 1
 
-               if (size(paramData, 2) == 1)
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % PARAM and PARAM_QC without sublevels
 
+                  % parameter and QC data
+                  paramData = meas.paramData(:, idParam);
                   data{measParamVarId+1}(idM) = paramData;
 
                   if (~isempty(measParamQcVarId))
@@ -1901,7 +1987,8 @@ try
                   if (~isempty(meas.paramDataAdj))
                      if (~isempty(measParamAdjVarId))
 
-                        paramAdjData = meas.paramDataAdj(:, firstCol:lastCol);
+                        % parameter adjusted and QC data
+                        paramAdjData = meas.paramDataAdj(:, idParam);
                         data{measParamAdjVarId+1}(idM) = paramAdjData;
 
                         if (~isempty(measParamAdjQcVarId))
@@ -1925,30 +2012,23 @@ try
 
                      if (~isempty(meas.paramDataAdjError))
                         if (~isempty(measParamAdjErrorVarId))
-
-                           paramAdjErrorData = meas.paramDataAdjError(:, firstCol:lastCol);
+                           paramAdjErrorData = meas.paramDataAdjError(:, idParam);
                            data{measParamAdjErrorVarId+1}(idM) = paramAdjErrorData;
                         end
                      end
                   end
 
-                  idParamInList = find(strcmp(paramNameInFile, measParamName), 1);
-                  if (isempty(meas.paramDataMode))
-                     if (paramData ~= measParam.fillValue)
-                        data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
-                     end
-                  else
-                     if (meas.paramDataMode(idParam) == 'A')
-                        data{trajParamDataModeId+1}(idParamInList, idM) = 'A';
-                     else
-                        if (paramData ~= measParam.fillValue)
-                           data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
-                        end
-                     end
-                  end
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-               else
+               case 2
 
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % PARAM with and PARAM_QC without sublevels
+
+                  [~, firstCol, lastCol] = get_param_data_index(meas, measParamName);
+
+                  % parameter and QC data
+                  paramData = meas.paramData(:, firstCol:lastCol);
                   data{measParamVarId+1}(1:size(paramData, 2), idM) = paramData';
 
                   if (~isempty(measParamQcVarId))
@@ -2012,28 +2092,94 @@ try
 
                      if (~isempty(meas.paramDataAdjError))
                         if (~isempty(measParamAdjErrorVarId))
-
                            paramAdjErrorData = meas.paramDataAdjError(:, firstCol:lastCol);
                            data{measParamAdjErrorVarId+1}(1:size(paramAdjErrorData, 2), idM) = paramAdjErrorData';
                         end
                      end
                   end
 
-                  idParamInList = find(strcmp(paramNameInFile, measParamName), 1);
-                  if (isempty(meas.paramDataMode))
-                     if (any(paramData ~= measParam.fillValue))
-                        data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
-                     end
-                  else
-                     if (meas.paramDataMode(idParam) == 'A')
-                        data{trajParamDataModeId+1}(idParamInList, idM) = 'A';
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+               case 3
+
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % PARAM and PARAM_QC with sublevels
+
+                  [~, firstCol, lastCol] = get_param_data_index(meas, measParamName);
+                  [~, firstColQc, lastColQc] = get_param_data_qc_index(meas, measParamName);
+
+                  % parameter and QC data
+                  paramData = meas.paramData(:, firstCol:lastCol);
+                  data{measParamVarId+1}(1:size(paramData, 2), idM) = paramData';
+
+                  if (~isempty(measParamQcVarId))
+                     if (isempty(meas.paramDataQc))
+                        paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData));
+                        paramDataQcStr(paramData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
                      else
-                        if (any(paramData ~= measParam.fillValue))
-                           data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
+                        paramDataQc = meas.paramDataQc(:, firstColQc:lastColQc);
+
+                        paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData));
+                        if (any(paramDataQc ~= g_decArgo_qcDef))
+                           paramDataQcStr(paramDataQc ~= g_decArgo_qcDef) = num2str(paramDataQc(paramDataQc ~= g_decArgo_qcDef));
+                        else
+                           paramDataQcStr(paramData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
+                        end
+                     end
+                     data{measParamQcVarId+1}(1:size(paramDataQcStr, 2), idM) = paramDataQcStr';
+                  end
+
+                  if (~isempty(meas.paramDataAdj))
+                     if (~isempty(measParamAdjVarId))
+
+                        paramAdjData = meas.paramDataAdj(:, firstCol:lastCol);
+                        data{measParamAdjVarId+1}(1:size(paramAdjData, 2), idM) = paramAdjData';
+
+                        if (~isempty(measParamAdjQcVarId))
+                           if (isempty(meas.paramDataAdjQc))
+                              paramDataAdjQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData));
+                              paramDataAdjQcStr(paramAdjData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
+                           else
+                              paramDataAdjQc = meas.paramDataAdjQc(:, firstCol:lastCol);
+
+                              paramDataAdjQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData));
+                              if (any(paramDataAdjQc ~= g_decArgo_qcDef))
+                                 paramDataAdjQcStr(paramDataAdjQc ~= g_decArgo_qcDef) = num2str(paramDataAdjQc(paramDataAdjQc ~= g_decArgo_qcDef));
+                              else
+                                 paramDataAdjQcStr(paramAdjData ~= measParam.fillValue) = g_decArgo_qcStrNoQc;
+                              end
+                           end
+                           data{measParamAdjQcVarId+1}(1:size(paramDataAdjQcStr, 2), idM) = paramDataAdjQcStr';
+                        end
+                     end
+
+                     if (~isempty(meas.paramDataAdjError))
+                        if (~isempty(measParamAdjErrorVarId))
+                           paramAdjErrorData = meas.paramDataAdjError(:, firstCol:lastCol);
+                           data{measParamAdjErrorVarId+1}(1:size(paramAdjErrorData, 2), idM) = paramAdjErrorData';
                         end
                      end
                   end
 
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+               otherwise
+                  fprintf('ERROR: Anomaly in ''%s'' file generation: Case #%d not managed\n', ...
+                     ncFileName, dimCase);
+            end
+
+            idParamInList = find(strcmp(paramNameInFile, measParamName), 1);
+            if (isempty(meas.paramDataMode))
+               if (paramData ~= measParam.fillValue)
+                  data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
+               end
+            else
+               if (meas.paramDataMode(idParam) == 'A')
+                  data{trajParamDataModeId+1}(idParamInList, idM) = 'A';
+               else
+                  if (paramData ~= measParam.fillValue)
+                     data{trajParamDataModeId+1}(idParamInList, idM) = 'R';
+                  end
                end
             end
          end
@@ -2042,9 +2188,7 @@ try
       for idVar= 0:nbVars-1
          if (ismember(idVar, varIdList))
             netcdf.putVar(fCdf, idVar, measPos, length(nMeas.tabMeas), data{idVar+1});
-         elseif (ismember(idVar, varSubLevelsIdList))
-            netcdf.putVar(fCdf, idVar, [0 measPos], size(data{idVar+1}), data{idVar+1});
-         elseif (idVar == trajParamDataModeId)
+         elseif (ismember(idVar, varSubLevelsIdList) || ismember(idVar, varQcSubLevelsIdList) || (idVar == trajParamDataModeId))
             netcdf.putVar(fCdf, idVar, [0 measPos], size(data{idVar+1}), data{idVar+1});
          end
       end
@@ -2255,15 +2399,8 @@ catch MException
 end
 
 if ((g_decArgo_realtimeFlag == 1) || (g_decArgo_delayedModeFlag == 1) || (g_decArgo_applyRtqc == 1))
-
-   % store information for the XML report (only if TRAJ 3.2 is in the NetCDF
-   % common directory (Laure's requirement)
-   [dirOutputNetcdfFile, ~, ~] = fileparts(g_decArgo_dirOutputNetcdfFile);
-   [dirOutputTraj32NetcdfFile, ~, ~] = fileparts(g_decArgo_dirOutputTraj32NetcdfFile);
-   if (strcmp(dirOutputNetcdfFile, dirOutputTraj32NetcdfFile))
-      g_decArgo_reportStruct.outputTrajFiles = [g_decArgo_reportStruct.outputTrajFiles ...
-         {ncPathFileName}];
-   end
+   g_decArgo_reportStruct.outputTrajFiles = [g_decArgo_reportStruct.outputTrajFiles ...
+      {ncPathFileName}];
 end
 if (g_decArgo_realtimeFlag == 1)
    % store NetCDF files to move

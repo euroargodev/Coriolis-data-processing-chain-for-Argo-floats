@@ -21,33 +21,12 @@ function nc_meta_2_csv(varargin)
 
 % top directory of the NetCDF files to convert
 DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
-% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\NAVIS_US_BGC\DATA\NAVIS_US_BGC_DATA\GDAC\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo_rt\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc3_2_nc4\nc_input_decArgo_test\dac\coriolis\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc3_2_nc4\nc_output_decArgo_test\coriolis\';
 
 % default list of floats to convert
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_cm.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_arn_ir.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_4.54.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_argos_020110.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_argos_071807.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_apmt_all.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_5.45.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\provor_5.74.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\provor_5.75.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_deep_5.64.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_apmt_all.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_ir_rudics_all.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\provor_6.11.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_apf11_argos_all.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_info\DerivedParameters\DOXY\refonte_DO_201809\test_modifs\lists\nke_cts5.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_212.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_214.txt';
-% FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_216.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_nke_217.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_apf11_iridium-rudics_2.11.3.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\provor_6.11_all.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\tmp.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\Argo\ActionsCoriolis\ConvertNkeOldVersionsTo3.1_20210913\list\provor_4.6_4.61.txt';
-FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\Argo\ActionsCoriolis\GenerateMeta3.1WhenNoData_20210920\list\float list.txt';
+FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp_cts5_usea_2RAMSES.txt';
 
 % directory to store the log file
 DIR_LOG_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\log\';
@@ -167,8 +146,8 @@ function nc_meta_2_csv_file(a_inputPathFileName, a_outputPathFileName, ...
 [inputPath, inputName, inputExt] = fileparts(a_inputPathFileName);
 [outputPath, outputName, outputExt] = fileparts(a_outputPathFileName);
 inputFileName = [inputName inputExt];
-ourputFileName = [outputName outputExt];
-fprintf('Converting: %s to %s\n', inputFileName, ourputFileName);
+outputFileName = [outputName outputExt];
+fprintf('Converting: %s to %s\n', inputFileName, outputFileName);
 
 % retrieve information from meta file
 wantedMetaVars = [ ...
@@ -584,18 +563,18 @@ wantedMetaVars = [ ...
 idVal = find(strcmp('FORMAT_VERSION', metaData));
 formatVersion = strtrim(metaData{idVal+1}');
 
-if (strcmp(formatVersion, '1.0'))
+if (strcmp(formatVersion, '1.0') || strcmp(formatVersion, '1.1'))
 
-   nc_meta_aux_1_0_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
+   nc_meta_aux_1_x_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
       a_floatNum, a_comparisonFlag)
 
-elseif (strcmp(formatVersion, '2.0'))
+elseif (strcmp(formatVersion, '2.0') || strcmp(formatVersion, '2.1'))
 
-   nc_meta_aux_2_0_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
+   nc_meta_aux_2_x_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
       a_floatNum, a_comparisonFlag)
 
 else
-   fprintf('File format version is %g (1.0 or 2.0 expected) => exit\n', ...
+   fprintf('File format version is %s (1.0, 1.1, 2.0 or 2.1 expected) => exit\n', ...
       formatVersion);
    return
 end
@@ -606,7 +585,7 @@ return
 % Convert one NetCDF meta-data AUX file contents in CSV format.
 %
 % SYNTAX :
-%  nc_meta_aux_1_0_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
+%  nc_meta_aux_1_x_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
 %    a_floatNum, a_comparisonFlag)
 %
 % INPUT PARAMETERS :
@@ -625,15 +604,15 @@ return
 % RELEASES :
 %   02/21/2017 - RNU - creation
 % ------------------------------------------------------------------------------
-function nc_meta_aux_1_0_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
+function nc_meta_aux_1_x_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
    a_floatNum, a_comparisonFlag)
 
 % input and output file names
 [inputPath, inputName, inputExt] = fileparts(a_inputPathFileName);
 [outputPath, outputName, outputExt] = fileparts(a_outputPathFileName);
 inputFileName = [inputName inputExt];
-ourputFileName = [outputName outputExt];
-fprintf('Converting: %s to %s\n', inputFileName, ourputFileName);
+outputFileName = [outputName outputExt];
+fprintf('Converting: %s to %s\n', inputFileName, outputFileName);
 
 % retrieve information from meta file
 wantedMetaVars = [ ...
@@ -1001,7 +980,7 @@ return
 % Convert one NetCDF meta-data AUX file contents in CSV format.
 %
 % SYNTAX :
-%  nc_meta_aux_2_0_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
+%  nc_meta_aux_2_x_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
 %    a_floatNum, a_comparisonFlag)
 %
 % INPUT PARAMETERS :
@@ -1020,15 +999,15 @@ return
 % RELEASES :
 %   01/04/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function nc_meta_aux_2_0_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
+function nc_meta_aux_2_x_to_csv_file(a_inputPathFileName, a_outputPathFileName, ...
    a_floatNum, a_comparisonFlag)
 
 % input and output file names
 [inputPath, inputName, inputExt] = fileparts(a_inputPathFileName);
 [outputPath, outputName, outputExt] = fileparts(a_outputPathFileName);
 inputFileName = [inputName inputExt];
-ourputFileName = [outputName outputExt];
-fprintf('Converting: %s to %s\n', inputFileName, ourputFileName);
+outputFileName = [outputName outputExt];
+fprintf('Converting: %s to %s\n', inputFileName, outputFileName);
 
 % retrieve information from meta file
 wantedMetaVars = [ ...

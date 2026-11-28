@@ -73,6 +73,12 @@ switch (a_dacFormatId)
       decoderId = 140;
    case {'7.26'}
       decoderId = 141;
+   case {'7.27'}
+      decoderId = 142;
+   case {'7.28'}
+      decoderId = 143;
+   case {'7.29'}
+      decoderId = 144;
    otherwise
       fprintf('ERROR: Cannot find decoderId from DAC version ''%s'' in get_conf_at_launch_cts5\n', ...
          a_dacFormatId);

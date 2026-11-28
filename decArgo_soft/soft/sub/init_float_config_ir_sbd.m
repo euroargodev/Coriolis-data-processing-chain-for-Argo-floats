@@ -156,11 +156,12 @@ switch (a_decoderId)
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-   case {401, 402}
-      % Arvor PFV2 8.01
-      % Arvor PFV2 8.02
-      
-      init_float_config_prv_ir_sbd_40x(a_launchDate);
+   case {401, 402, 404}
+      % Arvor PFV2 8.01.S
+      % Arvor PFV2 8.02.S
+      % Arvor PFV2 8.03.S
+
+      init_float_config_prv_ir_40x(a_launchDate);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%      
       

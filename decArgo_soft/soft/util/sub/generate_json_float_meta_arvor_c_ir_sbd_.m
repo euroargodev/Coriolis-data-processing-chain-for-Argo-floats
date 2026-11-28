@@ -4,11 +4,12 @@
 %
 % SYNTAX :
 %  generate_json_float_meta_arvor_c_ir_sbd_( ...
-%    a_floatMetaFileName, a_floatListFileName, a_outputDirName, a_rtVersionFlag)
+%    a_floatMetaFileName, a_floatListFileName, a_ctdConfigDirName, a_outputDirName, a_rtVersionFlag)
 %
 % INPUT PARAMETERS :
 %   a_floatMetaFileName : meta-data file exported from Coriolis data base
 %   a_floatListFileName : list of concerned floats
+%   a_ctdConfigDirName  : directory of CTD configuration files
 %   a_outputDirName     : directory of individual json float meta-data files
 %   a_rtVersionFlag     : 1 if it is the RT version of the tool, 0 otherwise
 %
@@ -23,7 +24,7 @@
 %   09/17/2019 - RNU - creation
 % ------------------------------------------------------------------------------
 function generate_json_float_meta_arvor_c_ir_sbd_( ...
-   a_floatMetaFileName, a_floatListFileName, a_outputDirName, a_rtVersionFlag)
+   a_floatMetaFileName, a_floatListFileName, a_ctdConfigDirName, a_outputDirName, a_rtVersionFlag)
 
 % report information structure
 global g_cogj_reportData;
@@ -31,16 +32,20 @@ global g_cogj_reportData;
 
 % check inputs
 fprintf('Generating json meta-data files from input file: \n FLOAT_META_FILE_NAME = %s\n', a_floatMetaFileName);
-
 if ~(exist(a_floatMetaFileName, 'file') == 2)
    fprintf('ERROR: Meta-data file not found: %s\n', a_floatMetaFileName);
    return
 end
 
 fprintf('Generating json meta-data files for floats of the list: \n FLOAT_LIST_FILE_NAME = %s\n', a_floatListFileName);
-
 if ~(exist(a_floatListFileName, 'file') == 2)
    fprintf('ERROR: Float file list not found: %s\n', a_floatListFileName);
+   return
+end
+
+fprintf('Directory of CTD configuration files used: \n CTD_CONFIG_DIR_NAME = %s\n', a_ctdConfigDirName);
+if ~(exist(a_ctdConfigDirName, 'dir') == 7)
+   fprintf('ERROR: Directory not found: %s\n', a_ctdConfigDirName);
    return
 end
 
@@ -108,6 +113,12 @@ floatList = unique(wmoList);
 metaBddStruct = get_meta_bdd_struct();
 metaBddStructNames = fieldnames(metaBddStruct);
 
+% items with multiple entries to be concatenated
+multiInputs = [ ...
+   {'PROJECT_NAME'}, ...
+   {'PI_NAME'}, ...
+   ];
+
 % check needed floats against DB contents
 refFloatList = load(a_floatListFileName);
 
@@ -137,9 +148,17 @@ for idFloat = 1:length(floatList)
       metaBddStructField = metaBddStructNames{idBSN};
       metaBddStructValue = metaBddStruct.(metaBddStructField);
       if (~isempty(metaBddStructValue))
-         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue) == 1, 1);
+         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue));
          if (~isempty(idF))
-            metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            if (length(idF) > 1)
+               if (any(strcmp(metaBddStructField, multiInputs)))
+                  [~, idSort] = sort(metaData(idF, 3));
+                  multiValStr = sprintf('%s,', metaData{idF(idSort), 4});
+                  metaStruct.(metaBddStructField) = multiValStr(1:end-1);
+               end
+            else
+               metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            end
          else
             if (~isempty(find(strcmp(mandatoryList1, metaBddStructField) == 1, 1)))
                metaStruct.(metaBddStructField) = 'n/a';
@@ -387,6 +406,12 @@ for idFloat = 1:length(floatList)
    metaStruct.CONFIG_PARAMETER_VALUE = configParamVal;
    metaStruct.CONFIG_MISSION_NUMBER = {'0'};
    
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % add the calibration information for CTD sensor (coming from dedicated
+   % files stored in a_ctdConfigDirName directory)
+
+   metaStruct = add_ctd_meta_data(metaStruct, a_ctdConfigDirName, floatNum);
+
    % RT_OFFSET
    if (any(strcmp(metaData(idForWmo, 5), 'CALIB_RT_PARAMETER')))
       metaStruct.RT_OFFSET = get_rt_offset(metaData, idForWmo);
@@ -557,8 +582,8 @@ o_metaStruct = struct( ...
    'LAUNCH_QC', 'LAUNCH_QC', ...
    'START_DATE', 'START_DATE', ...
    'START_DATE_QC', 'START_DATE_QC', ...
-   'STARTUP_DATE', '', ...
-   'STARTUP_DATE_QC', '', ...
+   'STARTUP_DATE', 'STARTUP_DATE', ...
+   'STARTUP_DATE_QC', 'STARTUP_DATE_QC', ...
    'DEPLOYMENT_PLATFORM', 'DEPLOY_PLATFORM', ...
    'DEPLOYMENT_CRUISE_ID', 'CRUISE_NAME', ...
    'DEPLOYMENT_REFERENCE_STATION_ID', 'DEPLOY_AVAILABLE_PROFILE_ID', ...

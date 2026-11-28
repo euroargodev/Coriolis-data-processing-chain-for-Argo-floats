@@ -59,7 +59,7 @@ if (~isempty(profInfo))
             anomaly = 0;
             for sensorNum = 0:max(sensorNumbers)
                idFS = find(sensorNumbers == sensorNum);
-               if ((((sensorNum == 0) || (sensorNum == 0) )&& (length(idFS) > 2)) || ...
+               if ((((sensorNum == 0) || (sensorNum == 1) )&& (length(idFS) > 2)) || ...
                      ((sensorNum > 1) && (length(idFS) > 1)))
                   anomaly = 1;
                   break

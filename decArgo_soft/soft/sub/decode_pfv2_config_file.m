@@ -34,7 +34,7 @@ global g_decArgo_janFirst1950InMatlab;
 fileType = 30;
 missionNum = nan;
 cycleNum = nan;
-settingDate = datenum(a_fileName(1:14), 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+settingDate = datenum(a_fileName(1:12), 'yymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
 
 % read config file
 filePathName = [g_decArgo_archiveDataDirectory '/' a_fileName];

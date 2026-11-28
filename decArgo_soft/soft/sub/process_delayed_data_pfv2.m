@@ -4,12 +4,14 @@
 %
 % SYNTAX :
 % [o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles] = ...
-%   process_delayed_data_pfv2(a_tabTrajNMeas, a_tabTrajNCycle, a_tabProfiles)
+%   process_delayed_data_pfv2(a_tabTrajNMeas, a_tabTrajNCycle, a_tabProfiles, a_decoderId, a_launchDate)
 %
 % INPUT PARAMETERS :
 %   a_tabTrajNMeas  : input trajectory N_MEASUREMENT data
 %   a_tabTrajNCycle : input trajectory N_CYCLE data
 %   a_tabProfiles   : input profile data
+%   a_decoderId     : float decoder Id
+%   a_launchDate    : launch date
 %
 % OUTPUT PARAMETERS :
 %   o_tabTrajNMeas  : output trajectory N_MEASUREMENT data
@@ -25,7 +27,7 @@
 %   10/03/2024 - RNU - creation
 % ------------------------------------------------------------------------------
 function [o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles] = ...
-   process_delayed_data_pfv2(a_tabTrajNMeas, a_tabTrajNCycle, a_tabProfiles)
+   process_delayed_data_pfv2(a_tabTrajNMeas, a_tabTrajNCycle, a_tabProfiles, a_decoderId, a_launchDate)
 
 % output parameters initialization
 o_tabTrajNMeas = a_tabTrajNMeas;
@@ -57,17 +59,22 @@ global g_JULD_STATUS_4;
 % default values
 global g_decArgo_argosLonDef;
 
+% lists of managed decoders
+global g_decArgo_decoderIdListNkePfv2IridiumSbd;
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % finalize TET management data
 cyNumList = unique([g_decArgo_transTimes.cycleNum]);
 for cyNum = cyNumList
    idF1 = find(([g_decArgo_transTimes.cycleNum] == cyNum) & ([g_decArgo_transTimes.techNum] == 1));
-   idF2 = find(g_decArgo_transTimes.cycleClockOffset(:, 1) == cyNum - 1);
-   if (~isempty(idF1) && ~isempty(idF2))
-      transEndTimePrevCy = g_decArgo_transTimes.transEndTimePrevCy(idF1);
-      transEndTimePrevCyAdj = adjust_time_pfv2(transEndTimePrevCy, g_decArgo_transTimes.cycleClockOffset(idF2, 2:end), '');
-      g_decArgo_transTimes.transEndTimePrevCyAdj(idF1) = transEndTimePrevCyAdj;
+   if (~isempty(g_decArgo_transTimes.cycleClockOffset))
+      idF2 = find(g_decArgo_transTimes.cycleClockOffset(:, 1) == cyNum - 1);
+      if (~isempty(idF1) && ~isempty(idF2))
+         transEndTimePrevCy = g_decArgo_transTimes.transEndTimePrevCy(idF1);
+         transEndTimePrevCyAdj = adjust_time_pfv2(transEndTimePrevCy, g_decArgo_transTimes.cycleClockOffset(idF2, 2:end), '');
+         g_decArgo_transTimes.transEndTimePrevCyAdj(idF1) = transEndTimePrevCyAdj;
+      end
    end
 end
 
@@ -171,57 +178,62 @@ end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % assign a cycle number to each transmission session (i.e. to each mail file)
-if (~isempty(g_decArgo_transTimes.cycleNum))
-   for idC = 1:length(tabCyNum)
-      cyNum = tabCyNum(idC);
-      if (idC == 1)
-         if (cyNum == 0)
-            idF = find([g_decArgo_iridiumMailData.timeOfSessionJuld] <= tabTetF(idC));
-         else
-            idF = find([g_decArgo_iridiumMailData.timeOfSessionJuld] < tabTstF(idC));
+
+if (ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2IridiumSbd))
+   if (~isempty(g_decArgo_transTimes.cycleNum))
+      for idC = 1:length(tabCyNum)
+         cyNum = tabCyNum(idC);
+         if (idC == 1)
+            if (cyNum == 0)
+               idF = find([g_decArgo_iridiumMailData.timeOfSessionJuld] <= tabTetF(idC));
+            else
+               idF = find([g_decArgo_iridiumMailData.timeOfSessionJuld] < tabTstF(idC));
+            end
+            cyNumList = zeros(1, length(idF));
+            cyNumList = num2cell(cyNumList);
+            [g_decArgo_iridiumMailData(idF).cycleNumber] = deal(cyNumList{:});
+            if (cyNum == 0)
+               continue
+            end
          end
-         cyNumList = zeros(1, length(idF));
+
+         idF = find(([g_decArgo_iridiumMailData.timeOfSessionJuld] >= tabTstF(idC)) & ...
+            ([g_decArgo_iridiumMailData.timeOfSessionJuld] <= tabTetF(idC)));
+         if (any([g_decArgo_iridiumMailData(idF).cycleNumber] ~= -1))
+            fprintf('ERROR: Float #%d: Cycle number already set for some mail file\n', ...
+               g_decArgo_floatNum);
+         end
+         cyNumList = ones(1, length(idF))*cyNum;
          cyNumList = num2cell(cyNumList);
          [g_decArgo_iridiumMailData(idF).cycleNumber] = deal(cyNumList{:});
-         if (cyNum == 0)
-            continue
-         end
       end
-
-      idF = find(([g_decArgo_iridiumMailData.timeOfSessionJuld] >= tabTstF(idC)) & ...
-         ([g_decArgo_iridiumMailData.timeOfSessionJuld] <= tabTetF(idC)));
-      if (any([g_decArgo_iridiumMailData(idF).cycleNumber] ~= -1))
-         fprintf('ERROR: Float #%d: Cycle number already set for some mail file\n', ...
-            g_decArgo_floatNum);
-      end
-      cyNumList = ones(1, length(idF))*cyNum;
-      cyNumList = num2cell(cyNumList);
-      [g_decArgo_iridiumMailData(idF).cycleNumber] = deal(cyNumList{:});
-   end
-   % the TET of the last cycle is unknown, some mail remains without cycle
-   % number
-   if (any([g_decArgo_iridiumMailData.cycleNumber] == -1))
-      idNotSet = find([g_decArgo_iridiumMailData.cycleNumber] == -1);
-      for id = idNotSet
-         idF1 = find(g_decArgo_iridiumMailData(id).timeOfSessionJuld <= (tabTetF + 1/86400), 1, 'first');
-         if (~isempty(idF))
-            g_decArgo_iridiumMailData(id).cycleNumber = tabCyNum(idF1);
-         else
-            idF2 = find(g_decArgo_iridiumMailData(id).timeOfSessionJuld >= (tabTstF - 1/86400), 1, 'last');
-            if (~isempty(idF2))
-               g_decArgo_iridiumMailData(id).cycleNumber = tabCyNum(idF2);
+      % the TET of the last cycle is unknown, some mail remains without cycle
+      % number
+      if (any([g_decArgo_iridiumMailData.cycleNumber] == -1))
+         idNotSet = find([g_decArgo_iridiumMailData.cycleNumber] == -1);
+         for id = idNotSet
+            idF1 = find(g_decArgo_iridiumMailData(id).timeOfSessionJuld <= (tabTetF + 1/86400), 1, 'first');
+            if (~isempty(idF))
+               g_decArgo_iridiumMailData(id).cycleNumber = tabCyNum(idF1);
+            else
+               idF2 = find(g_decArgo_iridiumMailData(id).timeOfSessionJuld >= (tabTstF - 1/86400), 1, 'last');
+               if (~isempty(idF2))
+                  g_decArgo_iridiumMailData(id).cycleNumber = tabCyNum(idF2);
+               end
             end
          end
       end
+   else
+      cyNumList = zeros(1, length(g_decArgo_iridiumMailData));
+      cyNumList = num2cell(cyNumList);
+      [g_decArgo_iridiumMailData.cycleNumber] = deal(cyNumList{:});
    end
-else
-   cyNumList = zeros(1, length(g_decArgo_iridiumMailData));
-   cyNumList = num2cell(cyNumList);
-   [g_decArgo_iridiumMailData.cycleNumber] = deal(cyNumList{:});
-end
-if (any([g_decArgo_iridiumMailData.cycleNumber] == -1))
-   fprintf('ERROR: Float #%d: Some mail files without cycle number\n', ...
-      g_decArgo_floatNum);
+   if (any([g_decArgo_iridiumMailData.cycleNumber] == -1))
+      if (any(([g_decArgo_iridiumMailData.cycleNumber] == -1) & ([g_decArgo_iridiumMailData.timeOfSessionJuld] >= a_launchDate)))
+         fprintf('ERROR: Float #%d: Some mail files without cycle number\n', ...
+            g_decArgo_floatNum);
+      end
+   end
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -233,84 +245,87 @@ for cyNum = cyNumList
    idNC = find([o_tabTrajNCycle.cycleNumber] == cyNum);
    idT = find(tabCyNum == cyNum);
 
-   idF = find([g_decArgo_iridiumMailData.cycleNumber] == cyNum);
-   if (~isempty(idF))
+   if (ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2IridiumSbd))
 
-      clockDriftKnown = ~isempty(o_tabTrajNCycle(idNC).clockOffset);
+      idF = find([g_decArgo_iridiumMailData.cycleNumber] == cyNum);
+      if (~isempty(idF))
 
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      % FIRST AND LAST MESSAGE TIMES
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         clockDriftKnown = ~isempty(o_tabTrajNCycle(idNC).clockOffset);
 
-      firstMsgTime = min([g_decArgo_iridiumMailData(idF).timeOfSessionJuld]);
-      lastMsgTime = max([g_decArgo_iridiumMailData(idF).timeOfSessionJuld]);
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         % FIRST AND LAST MESSAGE TIMES
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-      measStruct = create_one_meas_surface(g_MC_FMT, ...
-         firstMsgTime, ...
-         g_decArgo_argosLonDef, [], [], [], [], clockDriftKnown);
-      o_tabTrajNMeas(idNM).tabMeas = [o_tabTrajNMeas(idNM).tabMeas; measStruct];
+         firstMsgTime = min([g_decArgo_iridiumMailData(idF).timeOfSessionJuld]);
+         lastMsgTime = max([g_decArgo_iridiumMailData(idF).timeOfSessionJuld]);
 
-      measStruct = create_one_meas_surface(g_MC_LMT, ...
-         lastMsgTime, ...
-         g_decArgo_argosLonDef, [], [], [], [], clockDriftKnown);
-      o_tabTrajNMeas(idNM).tabMeas = [o_tabTrajNMeas(idNM).tabMeas; measStruct];
+         measStruct = create_one_meas_surface(g_MC_FMT, ...
+            firstMsgTime, ...
+            g_decArgo_argosLonDef, [], [], [], [], clockDriftKnown);
+         o_tabTrajNMeas(idNM).tabMeas = [o_tabTrajNMeas(idNM).tabMeas; measStruct];
 
-      o_tabTrajNCycle(idNC).juldFirstMessage = firstMsgTime;
-      o_tabTrajNCycle(idNC).juldFirstMessageStatus = g_JULD_STATUS_4;
-      o_tabTrajNCycle(idNC).juldLastMessage = lastMsgTime;
-      o_tabTrajNCycle(idNC).juldLastMessageStatus = g_JULD_STATUS_4;
+         measStruct = create_one_meas_surface(g_MC_LMT, ...
+            lastMsgTime, ...
+            g_decArgo_argosLonDef, [], [], [], [], clockDriftKnown);
+         o_tabTrajNMeas(idNM).tabMeas = [o_tabTrajNMeas(idNM).tabMeas; measStruct];
 
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      % IRIDIUM LOCATIONS
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         o_tabTrajNCycle(idNC).juldFirstMessage = firstMsgTime;
+         o_tabTrajNCycle(idNC).juldFirstMessageStatus = g_JULD_STATUS_4;
+         o_tabTrajNCycle(idNC).juldLastMessage = lastMsgTime;
+         o_tabTrajNCycle(idNC).juldLastMessageStatus = g_JULD_STATUS_4;
 
-      surfaceLocData = repmat(get_traj_one_meas_init_struct, length(idF), 1);
-      cpt = 1;
-      for idFix = idF
-         if (g_decArgo_iridiumMailData(idFix).cepRadius ~= 0)
-            surfaceLocData(cpt) = create_one_meas_surface_with_error_ellipse(g_MC_Surface, ...
-               g_decArgo_iridiumMailData(idFix).timeOfSessionJuld, ...
-               g_decArgo_iridiumMailData(idFix).unitLocationLon, ...
-               g_decArgo_iridiumMailData(idFix).unitLocationLat, ...
-               'I', ...
-               0, ... % no need to set a Qc, it will be set during RTQC
-               g_decArgo_iridiumMailData(idFix).cepRadius*1000, ...
-               g_decArgo_iridiumMailData(idFix).cepRadius*1000, ...
-               '', ...
-               ' ', ...
-               clockDriftKnown);
-            cpt = cpt + 1;
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         % IRIDIUM LOCATIONS
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+         surfaceLocData = repmat(get_traj_one_meas_init_struct, length(idF), 1);
+         cpt = 1;
+         for idFix = idF
+            if (g_decArgo_iridiumMailData(idFix).cepRadius ~= 0)
+               surfaceLocData(cpt) = create_one_meas_surface_with_error_ellipse(g_MC_Surface, ...
+                  g_decArgo_iridiumMailData(idFix).timeOfSessionJuld, ...
+                  g_decArgo_iridiumMailData(idFix).unitLocationLon, ...
+                  g_decArgo_iridiumMailData(idFix).unitLocationLat, ...
+                  'I', ...
+                  0, ... % no need to set a Qc, it will be set during RTQC
+                  g_decArgo_iridiumMailData(idFix).cepRadius*1000, ...
+                  g_decArgo_iridiumMailData(idFix).cepRadius*1000, ...
+                  '', ...
+                  ' ', ...
+                  clockDriftKnown);
+               cpt = cpt + 1;
+            end
          end
+         surfaceLocData(cpt:end) = [];
+         o_tabTrajNMeas(idNM).tabMeas = [o_tabTrajNMeas(idNM).tabMeas; surfaceLocData];
       end
-      surfaceLocData(cpt:end) = [];
-      o_tabTrajNMeas(idNM).tabMeas = [o_tabTrajNMeas(idNM).tabMeas; surfaceLocData];
+   end
 
-      % sort GPS and Iridium fixes in chronological order
-      idS = find([o_tabTrajNMeas(idNM).tabMeas.measCode] == g_MC_Surface);
-      tabMeasSurf = o_tabTrajNMeas(idNM).tabMeas(idS);
-      tabMeasSurfTimes = [tabMeasSurf.juld];
-      [~, idSort] = sort(tabMeasSurfTimes);
-      o_tabTrajNMeas(idNM).tabMeas(idS) = tabMeasSurf(idSort);
+   % sort GPS and Iridium fixes in chronological order
+   idS = find([o_tabTrajNMeas(idNM).tabMeas.measCode] == g_MC_Surface);
+   tabMeasSurf = o_tabTrajNMeas(idNM).tabMeas(idS);
+   tabMeasSurfTimes = [tabMeasSurf.juld];
+   [~, idSort] = sort(tabMeasSurfTimes);
+   o_tabTrajNMeas(idNM).tabMeas(idS) = tabMeasSurf(idSort);
 
-      o_tabTrajNCycle(idNC).juldFirstLocation = min(tabMeasSurfTimes);
-      o_tabTrajNCycle(idNC).juldFirstLocationStatus = g_JULD_STATUS_4;
-      o_tabTrajNCycle(idNC).juldLastLocation = max(tabMeasSurfTimes);
-      o_tabTrajNCycle(idNC).juldLastLocationStatus = g_JULD_STATUS_4;
+   o_tabTrajNCycle(idNC).juldFirstLocation = min(tabMeasSurfTimes);
+   o_tabTrajNCycle(idNC).juldFirstLocationStatus = g_JULD_STATUS_4;
+   o_tabTrajNCycle(idNC).juldLastLocation = max(tabMeasSurfTimes);
+   o_tabTrajNCycle(idNC).juldLastLocationStatus = g_JULD_STATUS_4;
 
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      % TRANSMISSION END TIME
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % TRANSMISSION END TIME
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-      if (~isempty(idT) && ~isnan(tabTet(idT)))
-         idTet = find([o_tabTrajNMeas(idNM).tabMeas.measCode] == g_MC_TET);
-         [measStruct, nCycleTime] = create_one_meas_float_time_pfv2( ...
-            g_MC_TET, ...
-            tabTet(idT), g_JULD_STATUS_2, tabTetAdj(idT));
-         o_tabTrajNMeas(idNM).tabMeas(idTet) = measStruct;
+   if (~isempty(idT) && ~isnan(tabTet(idT)))
+      idTet = find([o_tabTrajNMeas(idNM).tabMeas.measCode] == g_MC_TET);
+      [measStruct, nCycleTime] = create_one_meas_float_time_pfv2( ...
+         g_MC_TET, ...
+         tabTet(idT), g_JULD_STATUS_2, tabTetAdj(idT));
+      o_tabTrajNMeas(idNM).tabMeas(idTet) = measStruct;
 
-         trajNCycleStruct.juldTransmissionEnd = nCycleTime;
-         trajNCycleStruct.juldTransmissionEndStatus = g_JULD_STATUS_2;
-      end
+      trajNCycleStruct.juldTransmissionEnd = nCycleTime;
+      trajNCycleStruct.juldTransmissionEndStatus = g_JULD_STATUS_2;
    end
 end
 
@@ -326,9 +341,15 @@ for idP = 1:length(o_tabProfiles)
    ascentEndDate = o_tabTrajNCycle(idNC).juldAscentEnd;
    transStartDate = o_tabTrajNCycle(idNC).juldTransmissionStart;
 
-   o_tabProfiles(idP) = add_profile_date_and_location_201_to_230_40x_2001_to_2003( ...
-      prof, g_decArgo_gpsData, g_decArgo_iridiumMailData, ...
-      descentToParkStartDate, ascentEndDate, transStartDate);
+   if (ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2IridiumSbd))
+      o_tabProfiles(idP) = add_profile_date_and_location_201_to_230_40x_2001_to_2003( ...
+         prof, g_decArgo_gpsData, g_decArgo_iridiumMailData, ...
+         descentToParkStartDate, ascentEndDate, transStartDate);
+   else
+      o_tabProfiles(idP) = add_profile_date_and_location_ir_rudics_pfv2( ...
+         prof, g_decArgo_gpsData, ...
+         descentToParkStartDate, ascentEndDate, transStartDate);
+   end
 end
 
 return

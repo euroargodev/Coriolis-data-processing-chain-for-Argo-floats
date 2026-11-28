@@ -33,7 +33,7 @@ global g_decArgo_qcStrDef;
 global g_decArgo_qcStrNoQc;
 
 % configuration values
-global g_decArgo_dirOutputTraj31NetcdfFile;
+global g_decArgo_dirOutputNetcdfFile;
 global g_decArgo_applyRtqc;
 
 % temporary directory used to store generated NetCDF files
@@ -94,7 +94,7 @@ if (isempty(a_tabTrajNMeas) && isempty(a_tabTrajNCycle))
    return
 end
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -151,7 +151,7 @@ if (nbMeasParam > 1) % PRES and at least another parameter
 
    % create output file pathname
    floatNumStr = num2str(g_decArgo_floatNum);
-   outputDirName = [g_decArgo_dirOutputTraj31NetcdfFile '/' floatNumStr '/'];
+   outputDirName = [g_decArgo_dirOutputNetcdfFile '/' floatNumStr '/'];
    if ~(exist(outputDirName, 'dir') == 7)
       mkdir(outputDirName);
    end
@@ -1141,19 +1141,7 @@ if (nbMeasParam > 1) % PRES and at least another parameter
                         % some profile parameters have sublevels
 
                         % retrieve the column(s) associated with the parameter data
-                        idF = find(meas.paramNumberWithSubLevels < idParam);
-                        if (isempty(idF))
-                           firstCol = idParam;
-                        else
-                           firstCol = idParam + sum(meas.paramNumberOfSubLevels(idF)) - length(idF);
-                        end
-
-                        idF = find(meas.paramNumberWithSubLevels == idParam);
-                        if (isempty(idF))
-                           lastCol = firstCol;
-                        else
-                           lastCol = firstCol + meas.paramNumberOfSubLevels(idF) - 1;
-                        end
+                        [~, firstCol, lastCol] = get_param_data_index(meas, measParamName);
 
                         % parameter data
                         paramData = meas.paramData(:, firstCol:lastCol);

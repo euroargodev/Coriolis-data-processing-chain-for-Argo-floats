@@ -46,6 +46,9 @@
 %                             updated (PROFILE_PARAM_QC should be computed with
 %                             PARAM_ADJUSTED_QC if exists PARAM_QC otherwise).
 %   11/14/2024 - RNU - V 1.7: manage <PARAM>_STD and <PARAM>_MED parameters.
+%   09/14/2026 - RNU - V 1.8: before updating the output file, check that the
+%                             'N_HISTORY' dimension is UNLIMITED (we received
+%                             few BODC files where this was not the case).
 % ------------------------------------------------------------------------------
 function nc_copy_synthetic_profile_qc(varargin)
 
@@ -86,7 +89,7 @@ g_cocsq_realtimeFlag = 0;
 
 % program version
 global g_cocsq_ncCopySyntheticProfileQcVersion;
-g_cocsq_ncCopySyntheticProfileQcVersion = '1.7';
+g_cocsq_ncCopySyntheticProfileQcVersion = '1.8';
 
 % date of the run
 global g_cocsq_nowUtc;

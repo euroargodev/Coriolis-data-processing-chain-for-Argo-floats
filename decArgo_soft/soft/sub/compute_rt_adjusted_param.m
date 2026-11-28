@@ -60,12 +60,12 @@ end
 if (ismember(a_decoderId, g_decArgo_decoderIdListNkeIridiumDeep))
    % perform PSAL RT adjustment of Deep floats
    [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
-      compute_rt_adjusted_psal_for_deep_float( ...
-      o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle);
+      compute_rt_adjusted_pres_and_psal_for_deep_float( ...
+      o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle, a_decoderId);
    if (ismember(a_decoderId, [228, 229]))
       % for decIds 228 and 229 SBE61 data are in (PRES2, TEMP2, PSAL2) profiles
       [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
-         compute_rt_adjusted_psal_for_deep_float_228_229( ...
+         compute_rt_adjusted_pres_and_psal_for_deep_float_228_229( ...
          o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle);
    end
 end
@@ -132,8 +132,8 @@ global g_decArgo_qcCorrectable;
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % current float WMO number
 global g_decArgo_floatNum;
@@ -347,7 +347,7 @@ end
 % adjust trajectory data
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-if (g_decArgo_generateNcTraj32 ~= 0)
+if (g_decArgo_generateNcTraj ~= 0)
 
    adjFlag = 0;
    for idNMeas = 1:length(o_tabTrajNMeas)
@@ -429,25 +429,18 @@ if (g_decArgo_generateNcTraj32 ~= 0)
                psalAjValues = PSAL_ADJUSTED_Padj_CTM;
                psalAjValues(isnan(psalAjValues)) = paramPsal.fillValue;
 
-               % create array for adjusted data
+               % store adjusted data
                paramFillValue = get_prof_param_fill_value(tabMeas);
                if (isempty(tabMeas.paramDataAdj))
                   tabMeas.paramDataMode = repmat(' ', 1, length(tabMeas.paramList));
                   tabMeas.paramDataAdj = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
                end
-               if (isempty(tabMeas.paramDataAdjQc))
-                  tabMeas.paramDataAdjQc = ones(size(tabMeas.paramDataAdj, 1), length(tabMeas.paramList))*g_decArgo_qcDef;
-               end
-               if (isempty(tabMeas.paramDataAdjError))
-                  tabMeas.paramDataAdjError = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
-               end
-
-               % store adjusted data
                tabMeas.paramDataMode(idPsal) = 'A';
                tabMeas.paramDataAdj(idNoDefPts, idPsal) = psalAjValues;
-
-               idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
-               tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
+               if (~isempty(tabMeas.paramDataAdjQc))
+                  idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
+                  tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
+               end
 
                o_tabTrajNMeas(idNMeas).tabMeas(idMeas) = tabMeas;
                adjFlag = 1;
@@ -525,8 +518,8 @@ global g_decArgo_qcCorrectable;
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % current float WMO number
 global g_decArgo_floatNum;
@@ -740,7 +733,7 @@ end
 % adjust trajectory data
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-if (g_decArgo_generateNcTraj32 ~= 0)
+if (g_decArgo_generateNcTraj ~= 0)
 
    adjFlag = 0;
    for idNMeas = 1:length(o_tabTrajNMeas)
@@ -822,25 +815,18 @@ if (g_decArgo_generateNcTraj32 ~= 0)
                psalAjValues = PSAL_ADJUSTED_Padj_CTM;
                psalAjValues(isnan(psalAjValues)) = paramPsal.fillValue;
 
-               % create array for adjusted data
+               % store adjusted data
                paramFillValue = get_prof_param_fill_value(tabMeas);
                if (isempty(tabMeas.paramDataAdj))
                   tabMeas.paramDataMode = repmat(' ', 1, length(tabMeas.paramList));
                   tabMeas.paramDataAdj = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
                end
-               if (isempty(tabMeas.paramDataAdjQc))
-                  tabMeas.paramDataAdjQc = ones(size(tabMeas.paramDataAdj, 1), length(tabMeas.paramList))*g_decArgo_qcDef;
-               end
-               if (isempty(tabMeas.paramDataAdjError))
-                  tabMeas.paramDataAdjError = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
-               end
-
-               % store adjusted data
                tabMeas.paramDataMode(idPsal) = 'A';
                tabMeas.paramDataAdj(idNoDefPts, idPsal) = psalAjValues;
-
-               idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
-               tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
+               if (~isempty(tabMeas.paramDataAdjQc))
+                  idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
+                  tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
+               end
 
                o_tabTrajNMeas(idNMeas).tabMeas(idMeas) = tabMeas;
                adjFlag = 1;
@@ -965,12 +951,13 @@ return
 %
 % SYNTAX :
 %  [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
-%    compute_rt_adjusted_psal_for_deep_float(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle)
+%    compute_rt_adjusted_pres_and_psal_for_deep_float(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle, a_decoderId)
 %
 % INPUT PARAMETERS :
 %   a_tabProfiles   : input profile structures
 %   a_tabTrajNMeas  : input N_MEASUREMENT trajectory data
 %   a_tabTrajNCycle : input N_CYCLE trajectory data
+%   a_decoderId     : float decoder Id
 %
 % OUTPUT PARAMETERS :
 %   o_tabProfiles   : output profile structures
@@ -986,7 +973,7 @@ return
 %   02/04/2021 - RNU - creation
 % ------------------------------------------------------------------------------
 function [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
-   compute_rt_adjusted_psal_for_deep_float(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle)
+   compute_rt_adjusted_pres_and_psal_for_deep_float(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle, a_decoderId)
 
 % output parameters initialization
 o_tabProfiles = a_tabProfiles;
@@ -1001,8 +988,8 @@ global g_decArgo_qcNoQc;
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % json meta-data
 global g_decArgo_jsonMetaData;
@@ -1012,14 +999,18 @@ global g_decArgo_jsonMetaData;
 % February 2025"
 DELTA = 3.25e-6;
 CPCOR_SBE = -9.57e-8;
-% CPCOR_NEW_SBE_61 = –11.7e–8; % for Deep Apex and Deep SOLO => unused
+CPCOR_NEW_SBE_61 = -11.7e-8; % for Deep Apex and Deep SOLO => unused
 CPCOR_NEW_SBE_41CP = -11.7e-8; % for Deep Arvor and Deep Ninja
 
 % a specific CPCOR value may exist
 if (isfield(g_decArgo_jsonMetaData, 'CP_COR') && ~isempty(g_decArgo_jsonMetaData.CP_COR))
-   cpCorNewSbe41cp = str2double(g_decArgo_jsonMetaData.CP_COR);
+   cpCorNew = str2double(g_decArgo_jsonMetaData.CP_COR);
 else
-   cpCorNewSbe41cp = CPCOR_NEW_SBE_41CP;
+   if (ismember(a_decoderId, [403]))
+      cpCorNew = CPCOR_NEW_SBE_61;
+   else
+      cpCorNew = CPCOR_NEW_SBE_41CP;
+   end
 end
 
 % involved parameter information
@@ -1029,7 +1020,7 @@ paramPsal = get_netcdf_param_attributes('PSAL');
 
 % basic adjustment information for NetCDF files
 equation = 'new conductivity = original conductivity * (1 + delta*TEMP + CPcor_SBE*PRES) / (1 + delta*TEMP_ADJUSTED + CPcor_new*PRES_ADJUSTED)';
-coefficient = sprintf('CPcor_new = %g, CPcor_SBE = %g, delta = %g', cpCorNewSbe41cp, CPCOR_SBE, DELTA);
+coefficient = sprintf('CPcor_new = %g, CPcor_SBE = %g, delta = %g', cpCorNew, CPCOR_SBE, DELTA);
 comment = 'New conductivity computed by using a different CPcor value from that provided by Sea-Bird.';
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -1037,7 +1028,12 @@ comment = 'New conductivity computed by using a different CPcor value from that 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 for idProf = 1:length(o_tabProfiles)
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % adjust PSAL for Deep floats
+
    profile = o_tabProfiles(idProf);
+
    if (any(strcmp({profile.paramList.name}, 'PSAL')))
       
       % retrieve PTS and PT_ADJUSTED values
@@ -1059,7 +1055,7 @@ for idProf = 1:length(o_tabProfiles)
             tempAdjValues = profile.dataAdj(:, idTemp);
          end
       end
-      
+
       % clean fill values
       idNoDefPts = find((presValues ~= paramPres.fillValue) & ...
          (presAdjValues ~= paramPres.fillValue) & ...
@@ -1074,13 +1070,13 @@ for idProf = 1:length(o_tabProfiles)
       
       if (~isempty(presValues) && ~isempty(tempValues) && ~isempty(psalValues) && ...
             ~isempty(presAdjValues) && ~isempty(tempAdjValues))
-         
+
          % compute original conductivity
          cndcValues = gsw_C_from_SP(psalValues, tempValues, presValues);
          
          % adjust conductivity
          cndcAdjValues = cndcValues.*(1 + DELTA*tempValues + CPCOR_SBE*presValues)./ ...
-            (1 + DELTA*tempAdjValues + cpCorNewSbe41cp*presAdjValues);
+            (1 + DELTA*tempAdjValues + cpCorNew*presAdjValues);
          
          % compute adjusted salinity
          psalAjValues = gsw_SP_from_C(cndcAdjValues, tempAdjValues, presAdjValues);
@@ -1138,13 +1134,17 @@ end
 % adjust trajectory data
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-if (g_decArgo_generateNcTraj32 ~= 0)
-   
+if (g_decArgo_generateNcTraj ~= 0)
+
    adjFlag = 0;
    for idNMeas = 1:length(o_tabTrajNMeas)
       for idMeas = 1:length(o_tabTrajNMeas(idNMeas).tabMeas)
          
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         % adjust PSAL for Deep floats
+
          tabMeas = o_tabTrajNMeas(idNMeas).tabMeas(idMeas);
+
          if (~isempty(tabMeas.paramList) && ...
                any(strcmp({tabMeas.paramList.name}, 'PSAL')))
             
@@ -1167,7 +1167,7 @@ if (g_decArgo_generateNcTraj32 ~= 0)
                   tempAdjValues = tabMeas.paramDataAdj(:, idTemp);
                end
             end
-            
+
             % clean fill values
             idNoDefPts = find((presValues ~= paramPres.fillValue) & ...
                (presAdjValues ~= paramPres.fillValue) & ...
@@ -1188,33 +1188,30 @@ if (g_decArgo_generateNcTraj32 ~= 0)
                
                % adjust conductivity
                cndcAdjValues = cndcValues.*(1 + DELTA*tempValues + CPCOR_SBE*presValues)./ ...
-                  (1 + DELTA*tempAdjValues + cpCorNewSbe41cp*presAdjValues);
+                  (1 + DELTA*tempAdjValues + cpCorNew*presAdjValues);
                
                % compute adjusted salinity
                psalAjValues = gsw_SP_from_C(cndcAdjValues, tempAdjValues, presAdjValues);
                psalAjValues(isnan(psalAjValues)) = paramPsal.fillValue;
                
-               % create array for adjusted data
+               % store adjusted data
                paramFillValue = get_prof_param_fill_value(tabMeas);
                if (isempty(tabMeas.paramDataAdj))
                   tabMeas.paramDataMode = repmat(' ', 1, length(tabMeas.paramList));
                   tabMeas.paramDataAdj = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
                end
-               if (isempty(tabMeas.paramDataAdjQc))
-                  tabMeas.paramDataAdjQc = ones(size(tabMeas.paramDataAdj, 1), length(tabMeas.paramList))*g_decArgo_qcDef;
+               tabMeas.paramDataMode(idPsal) = 'A';
+               tabMeas.paramDataAdj(idNoDefPts, idPsal) = psalAjValues;
+               if (~isempty(tabMeas.paramDataAdjQc))
+                  idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
+                  tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
                end
+
+               % store error on adjusted data
                if (isempty(tabMeas.paramDataAdjError))
                   tabMeas.paramDataAdjError = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
                end
-               
-               % store adjusted data
-               tabMeas.paramDataMode(idPsal) = 'A';
-               tabMeas.paramDataAdj(idNoDefPts, idPsal) = psalAjValues;
 
-               idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
-               tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
-
-               % store error on adjusted data
                if (tabMeas.paramDataMode(idPres) == 'A')
                   idNoDef = find(tabMeas.paramData(:, idPres) ~= paramPres.fillValue);
                   tabMeas.paramDataAdjError(idNoDef, idPres) = (2.5/6000) * tabMeas.paramData(idNoDef, idPres) + 2;
@@ -1264,7 +1261,7 @@ return
 %
 % SYNTAX :
 %  [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
-%    compute_rt_adjusted_psal_for_deep_float_228_229(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle)
+%    compute_rt_adjusted_pres_and_psal_for_deep_float_228_229(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle)
 %
 % INPUT PARAMETERS :
 %   a_tabProfiles   : input profile structures
@@ -1285,7 +1282,7 @@ return
 %   05/14/2024 - RNU - creation
 % ------------------------------------------------------------------------------
 function [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
-   compute_rt_adjusted_psal_for_deep_float_228_229(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle)
+   compute_rt_adjusted_pres_and_psal_for_deep_float_228_229(a_tabProfiles, a_tabTrajNMeas, a_tabTrajNCycle)
 
 % output parameters initialization
 o_tabProfiles = a_tabProfiles;
@@ -1300,8 +1297,8 @@ global g_decArgo_qcNoQc;
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % json meta-data
 global g_decArgo_jsonMetaData;
@@ -1437,7 +1434,7 @@ end
 % adjust trajectory data
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-if (g_decArgo_generateNcTraj32 ~= 0)
+if (g_decArgo_generateNcTraj ~= 0)
    
    adjFlag = 0;
    for idNMeas = 1:length(o_tabTrajNMeas)
@@ -1493,27 +1490,24 @@ if (g_decArgo_generateNcTraj32 ~= 0)
                psalAjValues = gsw_SP_from_C(cndcAdjValues, tempAdjValues, presAdjValues);
                psalAjValues(isnan(psalAjValues)) = paramPsal.fillValue;
                
-               % create array for adjusted data
-               paramFillValue = get_prof_param_fill_value(tabMeas);
+               % store adjusted data
+               paramsFillValue = get_prof_param_fill_value(tabMeas);
                if (isempty(tabMeas.paramDataAdj))
                   tabMeas.paramDataMode = repmat(' ', 1, length(tabMeas.paramList));
-                  tabMeas.paramDataAdj = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
+                  tabMeas.paramDataAdj = repmat(double(paramsFillValue), size(tabMeas.paramData, 1), 1);
                end
-               if (isempty(tabMeas.paramDataAdjQc))
-                  tabMeas.paramDataAdjQc = ones(size(tabMeas.paramDataAdj, 1), length(tabMeas.paramList))*g_decArgo_qcDef;
-               end
-               if (isempty(tabMeas.paramDataAdjError))
-                  tabMeas.paramDataAdjError = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
-               end
-               
-               % store adjusted data
                tabMeas.paramDataMode(idPsal) = 'A';
                tabMeas.paramDataAdj(idNoDefPts, idPsal) = psalAjValues;
-
-               idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
-               tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
+               if (~isempty(tabMeas.paramDataAdjQc))
+                  idNoDef = find(tabMeas.paramDataAdj(:, idPsal) ~= paramPsal.fillValue);
+                  tabMeas.paramDataAdjQc(idNoDef, idPsal) = g_decArgo_qcNoQc;
+               end
 
                % store error on adjusted data
+               if (isempty(tabMeas.paramDataAdjError))
+                  tabMeas.paramDataAdjError = repmat(double(paramsFillValue), size(tabMeas.paramData, 1), 1);
+               end
+               
                if (tabMeas.paramDataMode(idPres) == 'A')
                   idNoDef = find(tabMeas.paramData(:, idPres) ~= paramPres.fillValue);
                   tabMeas.paramDataAdjError(idNoDef, idPres) = (2.5/6000) * tabMeas.paramData(idNoDef, idPres) + 2;
@@ -1607,8 +1601,8 @@ global g_decArgo_janFirst1950InMatlab;
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 
 if (isempty(g_decArgo_rtOffsetInfo))
@@ -1722,7 +1716,7 @@ for idPar = 1:length(g_decArgo_rtOffsetInfo.param)
          % adjust trajectory data
          %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
          
-         if (g_decArgo_generateNcTraj32 ~= 0)
+         if (g_decArgo_generateNcTraj ~= 0)
             
             idProfToAdjust = find(([o_tabProfiles.date] ~= g_decArgo_dateDef) & ...
                (([o_tabProfiles.date] + g_decArgo_nbHourForProfDateCompInRtOffsetAdj/24) >= dateAdjApply));
@@ -1752,23 +1746,21 @@ for idPar = 1:length(g_decArgo_rtOffsetInfo.param)
                      idNoDef = find(paramDataAdj ~= tabMeas.paramList(idParam).fillValue);
                      paramDataAdj(idNoDef) = paramDataAdj(idNoDef)*slopeRtAdj + offsetRtAdj;
 
-                     % create array for adjusted data
+                     % store adjusted data
                      if (isempty(tabMeas.paramDataAdj))
                         tabMeas.paramDataMode = repmat(' ', 1, length(tabMeas.paramList));
                         paramFillValue = get_prof_param_fill_value(tabMeas);
                         tabMeas.paramDataAdj = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
                      end
-                     if (isempty(tabMeas.paramDataAdjQc))
-                        tabMeas.paramDataAdjQc = ones(size(tabMeas.paramDataAdj, 1), length(tabMeas.paramList))*g_decArgo_qcDef;
-                     end
-                     
-                     % store adjusted data
                      if (~isempty(idNoDef))
                         tabMeas.paramDataMode(idParam) = 'A';
                      end
                      tabMeas.paramDataAdj(:, firstCol:lastCol) = paramDataAdj;
-                     idNoDef = find(paramDataAdj ~= tabMeas.paramList(idParam).fillValue);
-                     tabMeas.paramDataAdjQc(idNoDef, idParam) = g_decArgo_qcNoQc;
+                     if (~isempty(tabMeas.paramDataAdjQc))
+                        idNoDef = find(paramDataAdj ~= tabMeas.paramList(idParam).fillValue);
+                        tabMeas.paramDataAdjQc(idNoDef, idParam) = g_decArgo_qcNoQc;
+                     end
+
                      o_tabTrajNMeas(idTraj).tabMeas(idMeas) = tabMeas;
                      adjFlag = 1;
                      
@@ -1784,7 +1776,7 @@ for idPar = 1:length(g_decArgo_rtOffsetInfo.param)
 end
 
 % update DATA_MODE
-if (g_decArgo_generateNcTraj32 ~= 0)
+if (g_decArgo_generateNcTraj ~= 0)
    if (adjFlag)
       if (any([o_tabTrajNCycle.dataMode] ~= 'A'))
          idCyList = find([o_tabTrajNCycle.dataMode] ~= 'A');
@@ -1854,8 +1846,8 @@ global g_decArgo_janFirst1950InMatlab;
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 
 % look for DOXY profiles
@@ -2046,7 +2038,7 @@ if (~isempty(doSlope))
          % adjust DOXY trajectory data
          %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-         if (g_decArgo_generateNcTraj32 ~= 0)
+         if (g_decArgo_generateNcTraj ~= 0)
 
             idProfToAdjust = find(([o_tabProfiles.date] ~= g_decArgo_dateDef) & ...
                (([o_tabProfiles.date] + g_decArgo_nbHourForProfDateCompInRtOffsetAdj/24) >= doDateApply(idAdj)));
@@ -2121,7 +2113,6 @@ return
 %   a_trajNMeas  : associated cycle measurements
 %   a_idMeas     : index of current measurement in cycle measurements
 %   a_decoderId  : float decoder Id
-
 %
 % OUTPUT PARAMETERS :
 %   o_ok      : 1 if the adjustment has been performed, 0 otherwise
@@ -2197,8 +2188,9 @@ tempValues = a_tabMeas.ptsForDoxy(:, 2);
 psalValues = a_tabMeas.ptsForDoxy(:, 3);
 
 % retrieve DOXY measurements
-idDoxy = find(strcmp({a_tabMeas.paramList.name}, 'DOXY'));
-doxyValues = a_tabMeas.paramData(:, idDoxy);
+[idDoxyParam, idDoxyData, ~] = get_param_data_index(a_tabMeas, 'DOXY');
+[~, idDoxyDataQc, ~] = get_param_data_qc_index(a_tabMeas, 'DOXY');
+doxyValues = a_tabMeas.paramData(:, idDoxyData);
 
 % adjust DOXY data
 [doxyAdjValues, doxyAdjErrValues] = compute_DOXY_ADJUSTED_traj_meas( ...
@@ -2209,30 +2201,26 @@ doxyValues = a_tabMeas.paramData(:, idDoxy);
 
 if (any(doxyAdjValues ~= paramDoxy.fillValue))
    
-   % create array for adjusted data
+   % store adjusted data
    tabMeas = a_tabMeas;
-   paramFillValue = get_prof_param_fill_value(tabMeas);
+   paramsFillValue = get_prof_param_fill_value(tabMeas);
    if (isempty(tabMeas.paramDataAdj))
       tabMeas.paramDataMode = repmat(' ', 1, length(tabMeas.paramList));
-      tabMeas.paramDataAdj = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
+      tabMeas.paramDataAdj = repmat(double(paramsFillValue), size(tabMeas.paramData, 1), 1);
    end
-   if (isempty(tabMeas.paramDataAdjQc))
-      tabMeas.paramDataAdjQc = ones(size(tabMeas.paramDataAdj, 1), length(tabMeas.paramList))*g_decArgo_qcDef;
+   tabMeas.paramDataMode(idDoxyParam) = 'A';
+   tabMeas.paramDataAdj(:, idDoxyData) = doxyAdjValues;
+   if (~isempty(tabMeas.paramDataAdjQc))
+      idNoDef = find(tabMeas.paramDataAdj(:, idDoxyData) ~= paramDoxy.fillValue);
+      tabMeas.paramDataAdjQc(idNoDef, idDoxyDataQc) = g_decArgo_qcNoQc;
    end
-   if (isempty(tabMeas.paramDataAdjError))
-      tabMeas.paramDataAdjError = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
-   end
-   
-   % store adjusted data
-   tabMeas.paramDataMode(idDoxy) = 'A';
-   tabMeas.paramDataAdj(:, idDoxy) = doxyAdjValues;
-   
-   idNoDef = find(tabMeas.paramDataAdj(:, idDoxy) ~= paramDoxy.fillValue);
-   tabMeas.paramDataAdjQc(idNoDef, idDoxy) = g_decArgo_qcNoQc;
-   
+
    % store error on adjusted data
    if (~isempty(doxyAdjErrValues))
-      tabMeas.paramDataAdjError(:, idDoxy) = doxyAdjErrValues;
+      if (isempty(tabMeas.paramDataAdjError))
+         tabMeas.paramDataAdjError = repmat(double(paramsFillValue), size(tabMeas.paramData, 1), 1);
+      end
+      tabMeas.paramDataAdjError(:, idDoxyData) = doxyAdjErrValues;
    end
    
    % output parameters
@@ -2294,9 +2282,9 @@ global g_decArgo_qcDef;
 global g_decArgo_qcNoQc;
 
 % lists of managed decoders
+global g_decArgo_decoderIdListNavis;
 global g_decArgo_decoderIdListBgcFloatAll;
 global g_decArgo_decoderIdListNkePfv2Iridium;
-global g_decArgo_decoderIdListNavis;
 
 
 % involved parameter information
@@ -2320,7 +2308,8 @@ idDoxy = find(strcmp({a_profile.paramList.name}, 'DOXY'));
 % where T and S are not avaialable (we duplicate the shallowest PTS bin on NS
 % pressures), it should be process as a 'real' BGC float
 if ~((a_decoderId == g_decArgo_decoderIdListNavis) || ...
-   ismember(a_decoderId, g_decArgo_decoderIdListBgcFloatAll))
+   ismember(a_decoderId, g_decArgo_decoderIdListBgcFloatAll) || ...
+   ismember(a_decoderId, g_decArgo_decoderIdListNkePfv2Iridium))
    
    % case of a PTSO float
    presValues = a_profile.data(:, idPres);
@@ -2468,16 +2457,18 @@ function [o_tabProfiles] = compute_rt_adjusted_chla(a_tabProfiles)
 % output parameters initialization
 o_tabProfiles = a_tabProfiles;
 
-% current float WMO number
-global g_decArgo_floatNum;
 
 % QC flag values (numerical)
 global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
+global g_decArgo_qcGood;
+global g_decArgo_qcProbablyGood;
 
 % to store information on CHLA adjustment
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
+
+% global default values
+global g_decArgo_argosLonDef;
 
 
 % look for CHLA profiles
@@ -2493,138 +2484,109 @@ if (noChlaProfile)
    return
 end
 
-if (1)
-
-   % basic adjustment information for NetCDF files
-   equation = 'CHLA_ADJUSTED = CHLA/2';
-   comment = 'Real-time CHLA adjustment following recommendations of Roesler et al., 2017 (https://doi.org/10.1002/lom3.10185)';
-
-   % adjust CHLA data
-   for idProf = 1:length(o_tabProfiles)
-      profile = o_tabProfiles(idProf);
-      if (any(strcmp({profile.paramList.name}, 'CHLA')))
-
-         paramChla = get_netcdf_param_attributes('CHLA');
-
-         % retrieve CHLA data
-         idChla = find(strcmp({profile.paramList.name}, 'CHLA'));
-         if (~isempty(profile.paramNumberWithSubLevels))
-            idSub = find(profile.paramNumberWithSubLevels < idChla);
-            if (~isempty(idSub))
-               idChla = idChla + sum(profile.paramNumberOfSubLevels(idSub)) - length(idSub);
-            end
-         end
-         chlaData = profile.data(:, idChla);
-
-         if (any(chlaData ~= paramChla.fillValue))
-
-            % create array for adjusted data
-            if (isempty(profile.dataAdj))
-               paramFillValue = get_prof_param_fill_value(profile);
-               profile.paramDataMode = repmat(' ', 1, length(profile.paramList));
-               profile.dataAdj = repmat(double(paramFillValue), size(profile.data, 1), 1);
-            end
-            if (isempty(profile.dataAdjQc))
-               profile.dataAdjQc = ones(size(profile.dataAdj, 1), length(profile.paramList))*g_decArgo_qcDef;
-            end
-
-            % adjust CHLA data
-            idNoDef = find(chlaData ~= paramChla.fillValue);
-            chlaDataAdj = chlaData;
-            chlaDataAdj(idNoDef) = chlaDataAdj(idNoDef)/2;
-
-            % store adjusted CHLA data
-            profile.paramDataMode(idChla) = 'A';
-            profile.dataAdj(:, idChla) = chlaDataAdj;
-            profile.dataAdjQc(idNoDef, idChla) = g_decArgo_qcNoQc;
-            profile.rtParamAdjIdList = [profile.rtParamAdjIdList g_decArgo_paramProfAdjId];
-            o_tabProfiles(idProf) = profile;
-
-            % store profile adjustment information for NetCDF file
-            if (profile.direction == 'A')
-               direction = 2;
-            else
-               direction = 1;
-            end
-
-            g_decArgo_paramProfAdjInfo = [g_decArgo_paramProfAdjInfo;
-               g_decArgo_paramProfAdjId profile.outputCycleNumber direction ...
-               {'CHLA'} {equation} {''} {comment} {''}];
-            g_decArgo_paramProfAdjId = g_decArgo_paramProfAdjId + 1;
-         end
-      end
+% sort profiles to their cycle number and direction
+cycleNum = nan(length(o_tabProfiles), 1);
+for idProf = 1:length(o_tabProfiles)
+   if (o_tabProfiles(idProf).direction == 'D')
+      cycleNum(idProf) = o_tabProfiles(idProf).outputCycleNumber*10;
+   else
+      cycleNum(idProf) = o_tabProfiles(idProf).outputCycleNumber*10 + 1;
    end
+end
+[~, idSort] = sort(cycleNum);
+o_tabProfiles = o_tabProfiles(idSort);
 
-else
+physioRatioLastProfValidPos = nan;
+for idProf = 1:length(o_tabProfiles)
+   profile = o_tabProfiles(idProf);
+   if (any(strcmp({profile.paramList.name}, 'CHLA')))
 
-   % TEMPORARY CHLA adjustment 20250411
+      paramChla = get_netcdf_param_attributes('CHLA');
 
-   % retrieve PHYSIO_RATIO to adjust CHLA
-   tabPhysioRatio = get_chla_cor_fact_data([o_tabProfiles.locationLon], [o_tabProfiles.locationLat]);
+      % retrieve CHLA data
+      [~, idChla, ~] = get_param_data_index(profile, 'CHLA');
+      chlaData = profile.data(:, idChla);
 
-   % adjust CHLA data
-   for idProf = 1:length(o_tabProfiles)
-      profile = o_tabProfiles(idProf);
-      if (any(strcmp({profile.paramList.name}, 'CHLA')))
+      if (any(chlaData ~= paramChla.fillValue))
 
-         paramChla = get_netcdf_param_attributes('CHLA');
-
-         % retrieve CHLA data
-         idChla = find(strcmp({profile.paramList.name}, 'CHLA'));
-         if (~isempty(profile.paramNumberWithSubLevels))
-            idSub = find(profile.paramNumberWithSubLevels < idChla);
-            if (~isempty(idSub))
-               idChla = idChla + sum(profile.paramNumberOfSubLevels(idSub)) - length(idSub);
-            end
-         end
-         chlaData = profile.data(:, idChla);
-
-         if (any(chlaData ~= paramChla.fillValue))
-
-            physioRatio = tabPhysioRatio(idProf);
-
-            if (~isnan(physioRatio))
-
-               % create array for adjusted data
-               if (isempty(profile.dataAdj))
-                  paramFillValue = get_prof_param_fill_value(profile);
-                  profile.paramDataMode = repmat(' ', 1, length(profile.paramList));
-                  profile.dataAdj = repmat(double(paramFillValue), size(profile.data, 1), 1);
-               end
-               if (isempty(profile.dataAdjQc))
-                  profile.dataAdjQc = ones(size(profile.dataAdj, 1), length(profile.paramList))*g_decArgo_qcDef;
-               end
-
-               % adjust CHLA data
-               idNoDef = find(chlaData ~= paramChla.fillValue);
-               chlaDataAdj = chlaData;
-               chlaDataAdj(idNoDef) = chlaDataAdj(idNoDef)/physioRatio;
-
-               % store adjusted CHLA data
-               profile.paramDataMode(idChla) = 'A';
-               profile.dataAdj(:, idChla) = chlaDataAdj;
-               profile.dataAdjQc(idNoDef, idChla) = g_decArgo_qcNoQc;
-               profile.rtParamAdjIdList = [profile.rtParamAdjIdList g_decArgo_paramProfAdjId];
-               o_tabProfiles(idProf) = profile;
-
-               % store profile adjustment information for NetCDF file
-               if (profile.direction == 'A')
-                  direction = 2;
+         % retrieve PHYSIO_RATIO to adjust CHLA
+         if (profile.locationLon ~= g_decArgo_argosLonDef)
+            physioRatio = get_chla_cor_fact_data(profile.locationLon, profile.locationLat);
+            chlaAdjQc = g_decArgo_qcGood;
+            commentType = 'extracted';
+            if (isnan(physioRatio))
+               if (~isnan(physioRatioLastProfValidPos))
+                  physioRatio = physioRatioLastProfValidPos;
+                  chlaAdjQc = g_decArgo_qcProbablyGood;
+                  commentType = 'last good FV';
                else
-                  direction = 1;
+                  physioRatio = 2;
+                  chlaAdjQc = g_decArgo_qcProbablyGood;
+                  commentType = 'default';
                end
-
-               % adjustment information for NetCDF files
-               equation = 'CHLA_ADJUSTED = CHLA/PHYSIO_RATIO';
-               coefficient = sprintf('PHYSIO_RATIO = %g', physioRatio);
-               comment = 'CHLA real time adjustment (PHYSIO_RATIO from version X.X in https://doi.org/TBD)';
-
-               g_decArgo_paramProfAdjInfo = [g_decArgo_paramProfAdjInfo;
-                  g_decArgo_paramProfAdjId profile.outputCycleNumber direction ...
-                  {'CHLA'} {equation} {coefficient} {comment} {''}];
-               g_decArgo_paramProfAdjId = g_decArgo_paramProfAdjId + 1;
+            else
+               physioRatioLastProfValidPos = physioRatio;
+            end
+         else
+            if (~isnan(physioRatioLastProfValidPos))
+               physioRatio = physioRatioLastProfValidPos;
+               chlaAdjQc = g_decArgo_qcProbablyGood;
+               commentType = 'last good BP';
+            else
+               physioRatio = 2;
+               chlaAdjQc = g_decArgo_qcProbablyGood;
+               commentType = 'default';
             end
          end
+
+         % create array for adjusted data
+         if (isempty(profile.dataAdj))
+            paramFillValue = get_prof_param_fill_value(profile);
+            profile.paramDataMode = repmat(' ', 1, length(profile.paramList));
+            profile.dataAdj = repmat(double(paramFillValue), size(profile.data, 1), 1);
+         end
+         if (isempty(profile.dataAdjQc))
+            profile.dataAdjQc = ones(size(profile.dataAdj, 1), length(profile.paramList))*g_decArgo_qcDef;
+         end
+
+         % adjust CHLA data
+         idNoDef = find(chlaData ~= paramChla.fillValue);
+         chlaDataAdj = chlaData;
+         chlaDataAdj(idNoDef) = chlaDataAdj(idNoDef)/physioRatio;
+
+         % store adjusted CHLA data
+         profile.paramDataMode(idChla) = 'A';
+         profile.dataAdj(:, idChla) = chlaDataAdj;
+         profile.dataAdjQc(idNoDef, idChla) = chlaAdjQc;
+         profile.rtParamAdjIdList = [profile.rtParamAdjIdList g_decArgo_paramProfAdjId];
+         o_tabProfiles(idProf) = profile;
+
+         % store profile adjustment information for NetCDF file
+         if (profile.direction == 'A')
+            direction = 2;
+         else
+            direction = 1;
+         end
+
+         % adjustment information for NetCDF files
+         equation = 'CHLA_ADJUSTED = CHLA/PHYSIO_RATIO';
+         coefficient = sprintf('PHYSIO_RATIO = %g', physioRatio);
+         comment = 'CHLA real time adjustment (following recommendations of Sauzede et al., 2025 (https://doi.org/10.17882/105732)). ';
+         switch (commentType)
+            case 'extracted'
+               comment = [comment 'PHYSIO_RATIO extracted from the LUT.'];
+            case 'last good FV'
+               comment = [comment 'PHYSIO_RATIO set to the last good extracted value.'];
+            case 'last good BP'
+               comment = [comment 'PHYSIO_RATIO set to the last good extracted value.'];
+            case 'default'
+               comment = [comment 'PHYSIO_RATIO set to the Roesler’s default value of 2.'];
+         end
+
+         g_decArgo_paramProfAdjInfo = [g_decArgo_paramProfAdjInfo;
+            g_decArgo_paramProfAdjId profile.outputCycleNumber direction ...
+            {'CHLA'} {equation} {coefficient} {comment} {''}];
+         g_decArgo_paramProfAdjId = g_decArgo_paramProfAdjId + 1;
       end
    end
 end
@@ -2709,23 +2671,10 @@ for idProf = 1:length(a_tabProfiles)
          direction = 1;
       end
       
-      idPres = find(strcmp({profile.paramList.name}, 'PRES'));
-      if (~isempty(profile.paramNumberWithSubLevels))
-         idSub = find(profile.paramNumberWithSubLevels < idPres);
-         if (~isempty(idSub))
-            idPres = idPres + sum(profile.paramNumberOfSubLevels(idSub)) - length(idSub);
-         end
-      end
+      [~, idPres, ~] = get_param_data_index(profile, 'PRES');
       presData = profile.data(:, idPres);
-      
-      idNitrateParam = find(strcmp({profile.paramList.name}, 'NITRATE'));
-      idNitrateData = idNitrateParam;
-      if (~isempty(profile.paramNumberWithSubLevels))
-         idSub = find(profile.paramNumberWithSubLevels < idNitrateData);
-         if (~isempty(idSub))
-            idNitrateData = idNitrateData + sum(profile.paramNumberOfSubLevels(idSub)) - length(idSub);
-         end
-      end
+
+      [~, idNitrateData, ~] = get_param_data_index(profile, 'NITRATE');
       nitrateData = profile.data(:, idNitrateData);
       rmsErrorData = profile.rmsError;
       
@@ -2781,14 +2730,7 @@ if (~isempty(profInfo))
          profile = a_tabProfiles(idProf);
          
          % retrieve NITRATE data
-         idNitrateParam = find(strcmp({profile.paramList.name}, 'NITRATE'));
-         idNitrateData = idNitrateParam;
-         if (~isempty(profile.paramNumberWithSubLevels))
-            idSub = find(profile.paramNumberWithSubLevels < idNitrateData);
-            if (~isempty(idSub))
-               idNitrateData = idNitrateData + sum(profile.paramNumberOfSubLevels(idSub)) - length(idSub);
-            end
-         end
+         [idNitrateParam, idNitrateData, ~] = get_param_data_index(profile, 'NITRATE');
          nitrateData = profile.data(:, idNitrateData);
          
          if (any(nitrateData ~= paramNitrate.fillValue))

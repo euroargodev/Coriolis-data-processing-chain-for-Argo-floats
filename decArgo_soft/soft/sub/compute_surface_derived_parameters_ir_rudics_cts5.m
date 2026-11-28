@@ -28,6 +28,9 @@ o_tabSurf = [];
 % sensor list
 global g_decArgo_sensorMountedOnFloat;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 % collect information on surface measurement profiles
 surfInfo = [];
@@ -80,6 +83,9 @@ if (~isempty(surfInfo))
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % compute UVP derived parameters
    idSensor107 = find((surfInfo(:, 2) == 107) & (surfInfo(:, 3) == 0));
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    idSensor107 = find((surfInfo(:, 2) == 7) & (surfInfo(:, 3) == 0));
+   % end
    for idP = 1:length(idSensor107)
       a_tabSurf(surfInfo(idSensor107(idP), 1)) = compute_surface_derived_parameters_for_UVP(a_tabSurf(surfInfo(idSensor107(idP), 1)));
    end
@@ -94,6 +100,9 @@ if (~isempty(surfInfo))
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % compute RAMSES_ACC derived parameters
    idSensor109 = find((surfInfo(:, 2) == 109) & (surfInfo(:, 3) == 0));
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    idSensor109 = find((surfInfo(:, 2) == 9) & (surfInfo(:, 3) == 0));
+   % end
    for idP = 1:length(idSensor109)
       a_tabSurf(surfInfo(idSensor109(idP), 1)) = compute_surface_derived_parameters_for_RAMSES_ACC(a_tabSurf(surfInfo(idSensor109(idP), 1)));
    end
@@ -101,6 +110,9 @@ if (~isempty(surfInfo))
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % compute RAMSES_ARC derived parameters
    idSensor112 = find((surfInfo(:, 2) == 112) & (surfInfo(:, 3) == 0));
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    idSensor112 = find((surfInfo(:, 2) == 12) & (surfInfo(:, 3) == 0));
+   % end
    for idP = 1:length(idSensor112)
       a_tabSurf(surfInfo(idSensor112(idP), 1)) = compute_surface_derived_parameters_for_RAMSES_ARC(a_tabSurf(surfInfo(idSensor112(idP), 1)));
    end
@@ -139,10 +151,6 @@ function [o_surfOptode] = compute_surface_derived_parameters_for_OPTODE( ...
 % output parameters initialization
 o_surfOptode = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the surface profile
 paramNameList = {a_surfOptode.paramList.name};
@@ -180,12 +188,12 @@ for idS = 1:size(paramToDeriveList, 1)
          a_surfOptode, a_decoderId);
       
       a_surfOptode.data(:, end+1) = ppoxDoxy;
-      if (isempty(a_surfOptode.dataQc))
-         a_surfOptode.dataQc = ones(size(a_surfOptode.data, 1), length(a_surfOptode.paramList))*g_decArgo_qcDef;
-      end
-      ppoxDoxyQc = ones(size(a_surfOptode.data, 1), 1)*g_decArgo_qcDef;
-      ppoxDoxyQc(find(ppoxDoxy ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_surfOptode.dataQc(:, end+1) = ppoxDoxyQc;
+      % if (isempty(a_surfOptode.dataQc))
+      %    a_surfOptode.dataQc = ones(size(a_surfOptode.data, 1), length(a_surfOptode.paramList))*g_decArgo_qcDef;
+      % end
+      % ppoxDoxyQc = ones(size(a_surfOptode.data, 1), 1)*g_decArgo_qcDef;
+      % ppoxDoxyQc(find(ppoxDoxy ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_surfOptode.dataQc(:, end+1) = ppoxDoxyQc;
       
       a_surfOptode.paramList = [a_surfOptode.paramList derivedParam];
       if (~isempty(a_surfOptode.paramDataMode))
@@ -253,10 +261,11 @@ global g_decArgo_floatNum;
 
 switch (a_decoderId)
    
-   case {121, 122, 124, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {121, 122, 124, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, ...
+         137, 138, 139, 140, 141, 142, 143, 144}
       
       % compute PPOX_DOXY values using the Stern-Volmer equation
-      o_PPOX_DOXY = compute_PPOX_DOXY_1xx_7_9_to_11_13_to_15_21_22_24_26_to_41( ...
+      o_PPOX_DOXY = compute_PPOX_DOXY_1xx_7_9_to_11_13_to_15_21_22_24_26_to_44( ...
          a_C1PHASE_DOXY, ...
          a_C2PHASE_DOXY, ...
          a_TEMP_DOXY, ...
@@ -320,10 +329,6 @@ function [o_surfOcr] = compute_surface_derived_parameters_for_OCR(a_surfOcr)
 % output parameters initialization
 o_surfOcr = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the surface profile
 paramNameList = {a_surfOcr.paramList.name};
@@ -341,17 +346,17 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
       
-      downIrr380 = compute_DOWN_IRRADIANCE380_105_to_112_121_to_133_135_to_141( ...
+      downIrr380 = compute_DOWN_IRR380_105_to_112_121_to_133_135_to_142( ...
          a_surfOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfOcr.data(:, end+1) = downIrr380;
-      if (isempty(a_surfOcr.dataQc))
-         a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr380Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr380Qc(downIrr380 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
-      a_surfOcr.dataQc(:, end+1) = downIrr380Qc;
+      % if (isempty(a_surfOcr.dataQc))
+      %    a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr380Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr380Qc(downIrr380 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
+      % a_surfOcr.dataQc(:, end+1) = downIrr380Qc;
       
       a_surfOcr.paramList = [a_surfOcr.paramList derivedParam];
       if (~isempty(a_surfOcr.paramDataMode))
@@ -373,17 +378,17 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
       
-      downIrr412 = compute_DOWN_IRRADIANCE412_105_to_112_121_to_132_135_to_137_141( ...
+      downIrr412 = compute_DOWN_IRR412_105_to_112_121_to_132_135_to_137_141_142( ...
          a_surfOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfOcr.data(:, end+1) = downIrr412;
-      if (isempty(a_surfOcr.dataQc))
-         a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr412Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr412Qc(downIrr412 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
-      a_surfOcr.dataQc(:, end+1) = downIrr412Qc;
+      % if (isempty(a_surfOcr.dataQc))
+      %    a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr412Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr412Qc(downIrr412 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
+      % a_surfOcr.dataQc(:, end+1) = downIrr412Qc;
       
       a_surfOcr.paramList = [a_surfOcr.paramList derivedParam];
       if (~isempty(a_surfOcr.paramDataMode))
@@ -405,17 +410,17 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
       
-      downIrr443 = compute_DOWN_IRRADIANCE443_130_133_138_to_140( ...
+      downIrr443 = compute_DOWN_IRR443_130_133_138_to_140( ...
          a_surfOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfOcr.data(:, end+1) = downIrr443;
-      if (isempty(a_surfOcr.dataQc))
-         a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr443Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr443Qc(downIrr443 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
-      a_surfOcr.dataQc(:, end+1) = downIrr443Qc;
+      % if (isempty(a_surfOcr.dataQc))
+      %    a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr443Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr443Qc(downIrr443 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
+      % a_surfOcr.dataQc(:, end+1) = downIrr443Qc;
       
       a_surfOcr.paramList = [a_surfOcr.paramList derivedParam];
       if (~isempty(a_surfOcr.paramDataMode))
@@ -437,17 +442,17 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
       
-      downIrr490 = compute_DOWN_IRRADIANCE490_105_to_112_121_to_133_135_to_141( ...
+      downIrr490 = compute_DOWN_IRR490_105_to_112_121_to_133_135_to_142( ...
          a_surfOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfOcr.data(:, end+1) = downIrr490;
-      if (isempty(a_surfOcr.dataQc))
-         a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr490Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr490Qc(downIrr490 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
-      a_surfOcr.dataQc(:, end+1) = downIrr490Qc;
+      % if (isempty(a_surfOcr.dataQc))
+      %    a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr490Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr490Qc(downIrr490 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
+      % a_surfOcr.dataQc(:, end+1) = downIrr490Qc;
       
       a_surfOcr.paramList = [a_surfOcr.paramList derivedParam];
       if (~isempty(a_surfOcr.paramDataMode))
@@ -469,17 +474,17 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
       
-      downIrr555 = compute_DOWN_IRRADIANCE555_133_138_to_140( ...
+      downIrr555 = compute_DOWN_IRR555_133_138_to_140( ...
          a_surfOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfOcr.data(:, end+1) = downIrr555;
-      if (isempty(a_surfOcr.dataQc))
-         a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr555Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr555Qc(downIrr555 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
-      a_surfOcr.dataQc(:, end+1) = downIrr555Qc;
+      % if (isempty(a_surfOcr.dataQc))
+      %    a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr555Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr555Qc(downIrr555 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
+      % a_surfOcr.dataQc(:, end+1) = downIrr555Qc;
       
       a_surfOcr.paramList = [a_surfOcr.paramList derivedParam];
       if (~isempty(a_surfOcr.paramDataMode))
@@ -501,17 +506,17 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
       
-      downIrr665 = compute_DOWN_IRRADIANCE665_130( ...
+      downIrr665 = compute_DOWN_IRR665_130( ...
          a_surfOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfOcr.data(:, end+1) = downIrr665;
-      if (isempty(a_surfOcr.dataQc))
-         a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr665Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr665Qc(downIrr665 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
-      a_surfOcr.dataQc(:, end+1) = downIrr665Qc;
+      % if (isempty(a_surfOcr.dataQc))
+      %    a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr665Qc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr665Qc(downIrr665 ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
+      % a_surfOcr.dataQc(:, end+1) = downIrr665Qc;
       
       a_surfOcr.paramList = [a_surfOcr.paramList derivedParam];
       if (~isempty(a_surfOcr.paramDataMode))
@@ -533,17 +538,17 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
       
-      downPar = compute_DOWNWELLING_PAR_1xx_5_to_12_21_to_29_32_35_to_37_41( ...
+      downPar = compute_DOWNWELLING_PAR_1xx_5_to_12_21_to_29_32_35_to_37_41_42( ...
          a_surfOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfOcr.data(:, end+1) = downPar;
-      if (isempty(a_surfOcr.dataQc))
-         a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
-      end
-      downParQc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
-      downParQc(downPar ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
-      a_surfOcr.dataQc(:, end+1) = downParQc;
+      % if (isempty(a_surfOcr.dataQc))
+      %    a_surfOcr.dataQc = ones(size(a_surfOcr.data, 1), length(a_surfOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downParQc = ones(size(a_surfOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downParQc(downPar ~= derivedParam.fillValue) = g_decArgo_qcNoQc;
+      % a_surfOcr.dataQc(:, end+1) = downParQc;
       
       a_surfOcr.paramList = [a_surfOcr.paramList derivedParam];
       if (~isempty(a_surfOcr.paramDataMode))
@@ -583,10 +588,6 @@ function [o_surfCrover] = compute_surface_derived_parameters_for_CROVER(a_surfCr
 % output parameters initialization
 o_surfCrover = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the profile
 paramNameList = {a_surfCrover.paramList.name};
@@ -614,11 +615,11 @@ for idP = 1:length(paramToDeriveList)
       idFDerivedParam = find(strcmp({a_surfCrover.paramList.name}, derivedParamList{idP}), 1);
       if (isempty(idFDerivedParam))
          a_surfCrover.data(:, end+1) = ones(size(a_surfCrover.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_surfCrover.dataQc))
-            a_surfCrover.dataQc = ones(size(a_surfCrover.data, 1), length(a_surfCrover.paramList))*g_decArgo_qcDef;
-         else
-            a_surfCrover.dataQc(:, end+1) = ones(size(a_surfCrover.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (isempty(a_surfCrover.dataQc))
+         %    a_surfCrover.dataQc = ones(size(a_surfCrover.data, 1), length(a_surfCrover.paramList))*g_decArgo_qcDef;
+         % else
+         %    a_surfCrover.dataQc(:, end+1) = ones(size(a_surfCrover.data, 1), 1)*g_decArgo_qcDef;
+         % end
          a_surfCrover.paramList = [a_surfCrover.paramList derivedParam];
          if (~isempty(a_surfCrover.paramDataMode))
             a_surfCrover.paramDataMode = [a_surfCrover.paramDataMode ' '];
@@ -629,9 +630,9 @@ for idP = 1:length(paramToDeriveList)
       end
       
       a_surfCrover.data(:, derivedParamId) = cp660;
-      cp660Qc = ones(size(a_surfCrover.data, 1), 1)*g_decArgo_qcDef;
-      cp660Qc(find(cp660 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_surfCrover.dataQc(:, derivedParamId) = cp660Qc;
+      % cp660Qc = ones(size(a_surfCrover.data, 1), 1)*g_decArgo_qcDef;
+      % cp660Qc(find(cp660 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_surfCrover.dataQc(:, derivedParamId) = cp660Qc;
    end
 end
 
@@ -666,10 +667,6 @@ function [o_surfEcoFlntu] = compute_surface_derived_parameters_for_ECO_FLNTU(a_s
 % output parameters initialization
 o_surfEcoFlntu = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the profile
 paramNameList = {a_surfEcoFlntu.paramList.name};
@@ -692,19 +689,19 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_surfEcoFlntu.data(:, end+1) = chla;
-      if (isempty(a_surfEcoFlntu.dataQc))
-         a_surfEcoFlntu.dataQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
-      end
-      chlaQc = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-      chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_surfEcoFlntu.dataQc(:, end+1) = chlaQc;
+      % if (isempty(a_surfEcoFlntu.dataQc))
+      %    a_surfEcoFlntu.dataQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaQc = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+      % chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_surfEcoFlntu.dataQc(:, end+1) = chlaQc;
 
       if (~isempty(a_surfEcoFlntu.dataAdj))
          a_surfEcoFlntu.dataAdj(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_surfEcoFlntu.dataAdjQc))
-            a_surfEcoFlntu.dataAdjQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
-         end
-         a_surfEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_surfEcoFlntu.dataAdjQc))
+         %    a_surfEcoFlntu.dataAdjQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
+         % end
+         % a_surfEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_surfEcoFlntu.paramList = [a_surfEcoFlntu.paramList derivedParam];
@@ -714,21 +711,21 @@ for idP = 1:length(paramToDeriveList)
 
       % duplicate CHLA profile as CHLA_FLUORESCENCE one
       a_surfEcoFlntu.data(:, end+1) = chla;
-      if (isempty(a_surfEcoFlntu.dataQc))
-         a_surfEcoFlntu.dataQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
-      end
-      chlaFluoQc = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-      chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_surfEcoFlntu.dataQc(:, end+1) = chlaFluoQc;
+      % if (isempty(a_surfEcoFlntu.dataQc))
+      %    a_surfEcoFlntu.dataQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaFluoQc = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+      % chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_surfEcoFlntu.dataQc(:, end+1) = chlaFluoQc;
 
       chlaFluoParam = get_netcdf_param_attributes('CHLA_FLUORESCENCE');
 
       if (~isempty(a_surfEcoFlntu.dataAdj))
          a_surfEcoFlntu.dataAdj(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*chlaFluoParam.fillValue;
-         if (isempty(a_surfEcoFlntu.dataAdjQc))
-            a_surfEcoFlntu.dataAdjQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
-         end
-         a_surfEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_surfEcoFlntu.dataAdjQc))
+         %    a_surfEcoFlntu.dataAdjQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
+         % end
+         % a_surfEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_surfEcoFlntu.paramList = [a_surfEcoFlntu.paramList chlaFluoParam];
@@ -761,11 +758,11 @@ for idP = 1:length(paramToDeriveList)
       idFDerivedParam = find(strcmp({a_surfEcoFlntu.paramList.name}, derivedParamList{idP}), 1);
       if (isempty(idFDerivedParam))
          a_surfEcoFlntu.data(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_surfEcoFlntu.dataQc))
-            a_surfEcoFlntu.dataQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
-         else
-            a_surfEcoFlntu.dataQc(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (isempty(a_surfEcoFlntu.dataQc))
+         %    a_surfEcoFlntu.dataQc = ones(size(a_surfEcoFlntu.data, 1), length(a_surfEcoFlntu.paramList))*g_decArgo_qcDef;
+         % else
+         %    a_surfEcoFlntu.dataQc(:, end+1) = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+         % end
          a_surfEcoFlntu.paramList = [a_surfEcoFlntu.paramList derivedParam];
          if (~isempty(a_surfEcoFlntu.paramDataMode))
             a_surfEcoFlntu.paramDataMode = [a_surfEcoFlntu.paramDataMode ' '];
@@ -776,9 +773,9 @@ for idP = 1:length(paramToDeriveList)
       end
       
       a_surfEcoFlntu.data(:, derivedParamId) = turbi;
-      turbiQc = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-      turbiQc(find(turbi ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_surfEcoFlntu.dataQc(:, derivedParamId) = turbiQc;
+      % turbiQc = ones(size(a_surfEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+      % turbiQc(find(turbi ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_surfEcoFlntu.dataQc(:, derivedParamId) = turbiQc;
    end
 end
 
@@ -822,6 +819,9 @@ global g_decArgo_cycleNum;
 % arrays to store decoded calibration coefficient
 global g_decArgo_calibInfo;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 % list of parameters of the profile
 paramNameList = {a_surfUvp.paramList.name};
@@ -845,7 +845,7 @@ if (any(strcmp('NB_IMAGE_PARTICLES', paramNameList)) && ...
    elseif (isfield(g_decArgo_calibInfo.UVP, 'ImageVolume'))
       imageVolume = str2double(g_decArgo_calibInfo.UVP.ImageVolume);
    else
-      fprintf('ERROR: Float #%d Cycle #%d: inconsistent ECO3 sensor calibration information\n', ...
+      fprintf('ERROR: Float #%d Cycle #%d: inconsistent UVP sensor calibration information\n', ...
          g_decArgo_floatNum, ...
          g_decArgo_cycleNum);
       return
@@ -875,6 +875,10 @@ if (any(strcmp('NB_IMAGE_PARTICLES', paramNameList)) && ...
 
    a_surfUvp.data(:, end+1:end+size(dataConcLpm, 2)) = dataConcLpm;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_surfUvp.paramQcNumberWithSubLevels = [a_surfUvp.paramQcNumberWithSubLevels length(a_surfUvp.paramList)];
+      a_surfUvp.paramQcNumberOfSubLevels = [a_surfUvp.paramQcNumberOfSubLevels size(dataConcLpm, 2)];
+   end
 end
 
 % compute CONCENTRATION_LPM data and add them in the profile structure
@@ -895,7 +899,7 @@ if (any(strcmp('NB_SIZE_SPECTRA_PARTICLES_PER_IMAGE', paramNameList)))
    elseif (isfield(g_decArgo_calibInfo.UVP, 'ImageVolume'))
       imageVolume = str2double(g_decArgo_calibInfo.UVP.ImageVolume);
    else
-      fprintf('ERROR: Float #%d Cycle #%d: inconsistent ECO3 sensor calibration information\n', ...
+      fprintf('ERROR: Float #%d Cycle #%d: inconsistent UVP sensor calibration information\n', ...
          g_decArgo_floatNum, ...
          g_decArgo_cycleNum);
       return
@@ -921,6 +925,10 @@ if (any(strcmp('NB_SIZE_SPECTRA_PARTICLES_PER_IMAGE', paramNameList)))
 
    a_surfUvp.data(:, end+1:end+size(dataConcLpm, 2)) = dataConcLpm;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_surfUvp.paramQcNumberWithSubLevels = [a_surfUvp.paramQcNumberWithSubLevels length(a_surfUvp.paramList)];
+      a_surfUvp.paramQcNumberOfSubLevels = [a_surfUvp.paramQcNumberOfSubLevels size(dataConcLpm, 2)];
+   end
 end
 
 % compute CONCENTRATION_CATEGORY and BIOVOLUME_CATEGORY data and add them in the profile structure
@@ -944,7 +952,7 @@ if (any(strcmp('NB_IMAGE_CATEGORY', paramNameList)) && ...
       imageVolume = str2double(g_decArgo_calibInfo.UVP.ImageVolume);
       pixelSize = str2double(g_decArgo_calibInfo.UVP.PixelSize);
    else
-      fprintf('ERROR: Float #%d Cycle #%d: inconsistent ECO3 sensor calibration information\n', ...
+      fprintf('ERROR: Float #%d Cycle #%d: inconsistent UVP sensor calibration information\n', ...
          g_decArgo_floatNum, ...
          g_decArgo_cycleNum);
       return
@@ -979,6 +987,11 @@ if (any(strcmp('NB_IMAGE_CATEGORY', paramNameList)) && ...
 
    a_surfUvp.data(:, end+1:end+size(dataConcCat, 2)) = dataConcCat;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_surfUvp.paramQcNumberWithSubLevels = [a_surfUvp.paramQcNumberWithSubLevels length(a_surfUvp.paramList)];
+      a_surfUvp.paramQcNumberOfSubLevels = [a_surfUvp.paramQcNumberOfSubLevels size(dataConcCat, 2)];
+   end
+
    dataBioVolCat = dataConcCat.*(dataObjMeanVolCat*pixelSize*pixelSize*pixelSize)/1000;
    dataBioVolCat(isnan(dataBioVolCat)) = paramBioVolCat.fillValue;
 
@@ -991,6 +1004,10 @@ if (any(strcmp('NB_IMAGE_CATEGORY', paramNameList)) && ...
 
    a_surfUvp.data(:, end+1:end+size(dataBioVolCat, 2)) = dataBioVolCat;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_surfUvp.paramQcNumberWithSubLevels = [a_surfUvp.paramQcNumberWithSubLevels length(a_surfUvp.paramList)];
+      a_surfUvp.paramQcNumberOfSubLevels = [a_surfUvp.paramQcNumberOfSubLevels size(dataBioVolCat, 2)];
+   end
 end
 
 % retrieve ECOTAXA_CATEGORY_ID from INDEX_CATEGORY (and configuration information) and add them in the profile structure
@@ -1207,10 +1224,6 @@ function [o_surfMpe] = compute_surface_derived_parameters_for_MPE(a_surfMpe)
 % output parameters initialization
 o_surfMpe = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the surface profile
 paramNameList = {a_surfMpe.paramList.name};
@@ -1233,12 +1246,12 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
       
       a_surfMpe.data(:, end+1) = downPar;
-      if (isempty(a_surfMpe.dataQc))
-         a_surfMpe.dataQc = ones(size(a_surfMpe.data, 1), length(a_surfMpe.paramList))*g_decArgo_qcDef;
-      end
-      downParQc = ones(size(a_surfMpe.data, 1), 1)*g_decArgo_qcDef;
-      downParQc(find(downPar ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_surfMpe.dataQc(:, end+1) = downParQc;
+      % if (isempty(a_surfMpe.dataQc))
+      %    a_surfMpe.dataQc = ones(size(a_surfMpe.data, 1), length(a_surfMpe.paramList))*g_decArgo_qcDef;
+      % end
+      % downParQc = ones(size(a_surfMpe.data, 1), 1)*g_decArgo_qcDef;
+      % downParQc(find(downPar ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_surfMpe.dataQc(:, end+1) = downParQc;
       
       a_surfMpe.paramList = [a_surfMpe.paramList derivedParam];
       if (~isempty(a_surfMpe.paramDataMode))
@@ -1278,9 +1291,8 @@ function [o_surfRamsesAcc] = compute_surface_derived_parameters_for_RAMSES_ACC(a
 % output parameters initialization
 o_surfRamsesAcc = a_surfRamsesAcc;
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
 
 
 % list of parameters of the surface profile
@@ -1291,11 +1303,10 @@ paramNameList = {o_surfRamsesAcc.paramList.name};
 paramToDeriveList = [ ...
    {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'} ...
    {'RADIOMETER_DOWN_IRR_DARK_AVERAGE'} ...
-   {'RAW_DOWNWELLING_IRRADIANCE'} ...
+   {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'} ...
    ];
 derivedParamList = [ ...
    {'DOWN_IRRADIANCE_SPECTRUM'} ...
-   {'DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS'} ...
    ];
 
 for idP = 1:size(paramToDeriveList, 1)
@@ -1306,67 +1317,47 @@ for idP = 1:size(paramToDeriveList, 1)
       paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
       paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
       paramToDerive3 = get_netcdf_param_attributes(paramToDeriveList{idP, 3});
-      derivedParam1 = get_netcdf_param_attributes(derivedParamList{idP, 1});
-      derivedParam2 = get_netcdf_param_attributes(derivedParamList{idP, 2});
+      derivedParam = get_netcdf_param_attributes(derivedParamList{idP, 1});
 
-      [downIrrSpectrum, downIrrSpectrumWavelengths] = compute_DOWN_IRRADIANCE_SPECTRUM( ...
+      [downIrrSpectrum] = compute_DOWN_IRRADIANCE_SPECTRUM( ...
          o_surfRamsesAcc.data(:, idF1), ...
          o_surfRamsesAcc.data(:, idF2), ...
          o_surfRamsesAcc.data(:, idF3:idF3+o_surfRamsesAcc.paramNumberOfSubLevels-1), ...
          paramToDerive1.fillValue, ...
          paramToDerive2.fillValue, ...
          paramToDerive3.fillValue, ...
-         derivedParam1.fillValue, ...
-         derivedParam2.fillValue, ...
+         derivedParam.fillValue, ...
          o_surfRamsesAcc);
 
       % store DOWN_IRRADIANCE_SPECTRUM
-      o_surfRamsesAcc.data(:, end+1:end+size(downIrrSpectrum, 2)) = downIrrSpectrum;
-      if (isempty(o_surfRamsesAcc.dataQc))
-         o_surfRamsesAcc.dataQc = ones(size(o_surfRamsesAcc.data, 1), length(o_surfRamsesAcc.paramList))*g_decArgo_qcDef;
-      end
-      downIrrSpectrumQc = ones(size(o_surfRamsesAcc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(downIrrSpectrum, 1)
-         data = downIrrSpectrum(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam1.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_surfRamsesAcc.data, 1), idDef);
-      downIrrSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
-      o_surfRamsesAcc.dataQc(:, end+1) = downIrrSpectrumQc;
 
-      o_surfRamsesAcc.paramList = [o_surfRamsesAcc.paramList derivedParam1];
+      o_surfRamsesAcc.data(:, end+1:end+size(downIrrSpectrum, 2)) = downIrrSpectrum;
+      % if (isempty(o_surfRamsesAcc.dataQc))
+      %    o_surfRamsesAcc.dataQc = ones(size(o_surfRamsesAcc.data, 1), length(o_surfRamsesAcc.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrrSpectrumQc = ones(size(o_surfRamsesAcc.data, 1), 1)*g_decArgo_qcDef;
+      % idDef = [];
+      % for idL = 1:size(downIrrSpectrum, 1)
+      %    data = downIrrSpectrum(idL, :);
+      %    if ((length(unique(data)) == 1) && (unique(data) == derivedParam.fillValue))
+      %       idDef = [idDef; idL];
+      %    end
+      % end
+      % idNoDef = setdiff(1:size(o_surfRamsesAcc.data, 1), idDef);
+      % downIrrSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
+      % o_surfRamsesAcc.dataQc(:, end+1) = downIrrSpectrumQc;
+
+      o_surfRamsesAcc.paramList = [o_surfRamsesAcc.paramList derivedParam];
       if (~isempty(o_surfRamsesAcc.paramDataMode))
          o_surfRamsesAcc.paramDataMode = [o_surfRamsesAcc.paramDataMode ' '];
       end
       o_surfRamsesAcc.paramNumberWithSubLevels = [o_surfRamsesAcc.paramNumberWithSubLevels length(o_surfRamsesAcc.paramList)];
       o_surfRamsesAcc.paramNumberOfSubLevels = [o_surfRamsesAcc.paramNumberOfSubLevels size(downIrrSpectrum, 2)];
 
-      % store DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS
-      o_surfRamsesAcc.data(:, end+1:end+size(downIrrSpectrumWavelengths, 2)) = downIrrSpectrumWavelengths;
-      if (isempty(o_surfRamsesAcc.dataQc))
-         o_surfRamsesAcc.dataQc = ones(size(o_surfRamsesAcc.data, 1), length(o_surfRamsesAcc.paramList))*g_decArgo_qcDef;
+      if (g_decArgo_tempSpectralQc == 1)
+         o_surfRamsesAcc.paramQcNumberWithSubLevels = [o_surfRamsesAcc.paramQcNumberWithSubLevels length(o_surfRamsesAcc.paramList)];
+         o_surfRamsesAcc.paramQcNumberOfSubLevels = [o_surfRamsesAcc.paramQcNumberOfSubLevels size(downIrrSpectrum, 2)];
       end
-      downIrrSpectrumWavelengthsQc = ones(size(o_surfRamsesAcc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(downIrrSpectrumWavelengths, 1)
-         data = downIrrSpectrumWavelengths(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam2.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_surfRamsesAcc.data, 1), idDef);
-      downIrrSpectrumWavelengthsQc(idNoDef) = g_decArgo_qcNoQc;
-      o_surfRamsesAcc.dataQc(:, end+1) = downIrrSpectrumWavelengthsQc;
-
-      o_surfRamsesAcc.paramList = [o_surfRamsesAcc.paramList derivedParam2];
-      if (~isempty(o_surfRamsesAcc.paramDataMode))
-         o_surfRamsesAcc.paramDataMode = [o_surfRamsesAcc.paramDataMode ' '];
-      end
-      o_surfRamsesAcc.paramNumberWithSubLevels = [o_surfRamsesAcc.paramNumberWithSubLevels length(o_surfRamsesAcc.paramList)];
-      o_surfRamsesAcc.paramNumberOfSubLevels = [o_surfRamsesAcc.paramNumberOfSubLevels size(downIrrSpectrumWavelengths, 2)];
    end
 end
 
@@ -1400,9 +1391,8 @@ function [o_surfRamsesArc] = compute_surface_derived_parameters_for_RAMSES_ARC(a
 % output parameters initialization
 o_surfRamsesArc = a_surfRamsesArc;
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
 
 
 % list of parameters of the profile
@@ -1428,7 +1418,7 @@ for idP = 1:size(paramToDeriveList, 1)
       paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
       paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
       paramToDerive3 = get_netcdf_param_attributes(paramToDeriveList{idP, 3});
-      derivedParam1 = get_netcdf_param_attributes(derivedParamList{idP, 1});
+      derivedParam = get_netcdf_param_attributes(derivedParamList{idP, 1});
       derivedParam2 = get_netcdf_param_attributes(derivedParamList{idP, 2});
 
       [upRadSpectrum, upRadSpectrumWavelengths] = compute_UP_RADIANCE_SPECTRUM( ...
@@ -1438,57 +1428,62 @@ for idP = 1:size(paramToDeriveList, 1)
          paramToDerive1.fillValue, ...
          paramToDerive2.fillValue, ...
          paramToDerive3.fillValue, ...
-         derivedParam1.fillValue, ...
+         derivedParam.fillValue, ...
          derivedParam2.fillValue, ...
          o_surfRamsesArc);
 
       % store UP_RADIANCE_SPECTRUM
       o_surfRamsesArc.data(:, end+1:end+size(upRadSpectrum, 2)) = upRadSpectrum;
-      if (isempty(o_surfRamsesArc.dataQc))
-         o_surfRamsesArc.dataQc = ones(size(o_surfRamsesArc.data, 1), length(o_surfRamsesArc.paramList))*g_decArgo_qcDef;
-      end
-      upRadSpectrumQc = ones(size(o_surfRamsesArc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(upRadSpectrum, 1)
-         data = upRadSpectrum(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam1.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_surfRamsesArc.data, 1), idDef);
-      upRadSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
-      o_surfRamsesArc.dataQc(:, end+1) = upRadSpectrumQc;
+      % if (isempty(o_surfRamsesArc.dataQc))
+      %    o_surfRamsesArc.dataQc = ones(size(o_surfRamsesArc.data, 1), length(o_surfRamsesArc.paramList))*g_decArgo_qcDef;
+      % end
+      % upRadSpectrumQc = ones(size(o_surfRamsesArc.data, 1), 1)*g_decArgo_qcDef;
+      % idDef = [];
+      % for idL = 1:size(upRadSpectrum, 1)
+      %    data = upRadSpectrum(idL, :);
+      %    if ((length(unique(data)) == 1) && (unique(data) == derivedParam.fillValue))
+      %       idDef = [idDef; idL];
+      %    end
+      % end
+      % idNoDef = setdiff(1:size(o_surfRamsesArc.data, 1), idDef);
+      % upRadSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
+      % o_surfRamsesArc.dataQc(:, end+1) = upRadSpectrumQc;
 
-      o_surfRamsesArc.paramList = [o_surfRamsesArc.paramList derivedParam1];
+      o_surfRamsesArc.paramList = [o_surfRamsesArc.paramList derivedParam];
       if (~isempty(o_surfRamsesArc.paramDataMode))
          o_surfRamsesArc.paramDataMode = [o_surfRamsesArc.paramDataMode ' '];
       end
       o_surfRamsesArc.paramNumberWithSubLevels = [o_surfRamsesArc.paramNumberWithSubLevels length(o_surfRamsesArc.paramList)];
       o_surfRamsesArc.paramNumberOfSubLevels = [o_surfRamsesArc.paramNumberOfSubLevels size(upRadSpectrum, 2)];
 
-      % store UP_RADIANCE_SPECTRUM_WAVELENGTHS
-      o_surfRamsesArc.data(:, end+1:end+size(upRadSpectrumWavelengths, 2)) = upRadSpectrumWavelengths;
-      if (isempty(o_surfRamsesArc.dataQc))
-         o_surfRamsesArc.dataQc = ones(size(o_surfRamsesArc.data, 1), length(o_surfRamsesArc.paramList))*g_decArgo_qcDef;
-      end
-      upRadSpectrumWavelengthsQc = ones(size(o_surfRamsesArc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(upRadSpectrumWavelengths, 1)
-         data = upRadSpectrumWavelengths(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam2.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_surfRamsesArc.data, 1), idDef);
-      upRadSpectrumWavelengthsQc(idNoDef) = g_decArgo_qcNoQc;
-      o_surfRamsesArc.dataQc(:, end+1) = upRadSpectrumWavelengthsQc;
+      % if (g_decArgo_tempSpectralQc == 1)
+      %    o_surfRamsesArc.paramQcNumberWithSubLevels = [o_surfRamsesArc.paramQcNumberWithSubLevels length(o_surfRamsesArc.paramList)];
+      %    o_surfRamsesArc.paramQcNumberOfSubLevels = [o_surfRamsesArc.paramQcNumberOfSubLevels size(upRadSpectrum, 2)];
+      % end
 
-      o_surfRamsesArc.paramList = [o_surfRamsesArc.paramList derivedParam2];
-      if (~isempty(o_surfRamsesArc.paramDataMode))
-         o_surfRamsesArc.paramDataMode = [o_surfRamsesArc.paramDataMode ' '];
-      end
-      o_surfRamsesArc.paramNumberWithSubLevels = [o_surfRamsesArc.paramNumberWithSubLevels length(o_surfRamsesArc.paramList)];
-      o_surfRamsesArc.paramNumberOfSubLevels = [o_surfRamsesArc.paramNumberOfSubLevels size(upRadSpectrumWavelengths, 2)];
+      % store UP_RADIANCE_SPECTRUM_WAVELENGTHS
+      % o_surfRamsesArc.data(:, end+1:end+size(upRadSpectrumWavelengths, 2)) = upRadSpectrumWavelengths;
+      % if (isempty(o_surfRamsesArc.dataQc))
+      %    o_surfRamsesArc.dataQc = ones(size(o_surfRamsesArc.data, 1), length(o_surfRamsesArc.paramList))*g_decArgo_qcDef;
+      % end
+      % upRadSpectrumWavelengthsQc = ones(size(o_surfRamsesArc.data, 1), 1)*g_decArgo_qcDef;
+      % idDef = [];
+      % for idL = 1:size(upRadSpectrumWavelengths, 1)
+      %    data = upRadSpectrumWavelengths(idL, :);
+      %    if ((length(unique(data)) == 1) && (unique(data) == derivedParam2.fillValue))
+      %       idDef = [idDef; idL];
+      %    end
+      % end
+      % idNoDef = setdiff(1:size(o_surfRamsesArc.data, 1), idDef);
+      % upRadSpectrumWavelengthsQc(idNoDef) = g_decArgo_qcNoQc;
+      % o_surfRamsesArc.dataQc(:, end+1) = upRadSpectrumWavelengthsQc;
+
+      % o_surfRamsesArc.paramList = [o_surfRamsesArc.paramList derivedParam2];
+      % if (~isempty(o_surfRamsesArc.paramDataMode))
+      %    o_surfRamsesArc.paramDataMode = [o_surfRamsesArc.paramDataMode ' '];
+      % end
+      % o_surfRamsesArc.paramNumberWithSubLevels = [o_surfRamsesArc.paramNumberWithSubLevels length(o_surfRamsesArc.paramList)];
+      % o_surfRamsesArc.paramNumberOfSubLevels = [o_surfRamsesArc.paramNumberOfSubLevels size(upRadSpectrumWavelengths, 2)];
    end
 end
 

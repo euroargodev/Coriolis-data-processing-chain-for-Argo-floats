@@ -120,7 +120,7 @@ end
 g_decArgo_floatConfig.USE.CYCLE(end+1) = a_cycleNum;
 g_decArgo_floatConfig.USE.CONFIG(end+1) = configNum;
    
-% a=1
 % create_csv_to_print_config_ir_sbd('setConfig_', 1, g_decArgo_floatConfig);
+% a=1
 
 return

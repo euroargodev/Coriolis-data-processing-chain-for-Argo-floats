@@ -37,8 +37,6 @@ function [o_NITRATE] = compute_prof_NITRATE_from_MOLAR_1xx_5_to_9_11_12_14_21_to
 % output parameters initialization
 o_NITRATE = ones(length(a_MOLAR_NITRATE), 1)*a_NITRATE_fill_value;
 
-global g_tempoJPR_nitrateFromFloat;
-
 
 % retrieve configuration information
 sunaVerticalOffset = get_static_config_value('CONFIG_PX_1_6_0_0_0', 1);
@@ -72,7 +70,5 @@ if (~isempty(ctdIntData))
    idNoNan = find(~isnan(nitrateValues));
    o_NITRATE(idNoDef(idNoNan)) = nitrateValues(idNoNan);
 end
-
-g_tempoJPR_nitrateFromFloat = o_NITRATE;
 
 return

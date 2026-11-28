@@ -58,7 +58,7 @@ NB_SESSION_MAX = 3;
 
 % specific
 if (ismember(g_decArgo_floatNum, ...
-      [6903247, 6904182, 7901001, 6903091, 6904114]))
+      [6903247, 6904182, 7901001, 6903091, 6904114, 7901007]))
    switch g_decArgo_floatNum
       case 6903247
 
@@ -141,6 +141,10 @@ if (ismember(g_decArgo_floatNum, ...
          tabPhaseNumRaw = [a_decodedData.phaseNumRaw];
          idStart = find((tabCyNumRaw == 1) & (tabPhaseNumRaw == g_decArgo_phaseSurfWait), 1, 'last');
          a_decodedData(idStart:end) = update_cycle_number(a_decodedData(idStart:end), 196);
+      % case 7901007
+      %    tabCyNumRaw = [a_decodedData.cyNumRaw];
+      %    idStart = find(tabCyNumRaw == 2128, 1, 'first');
+      %    a_decodedData(idStart:end) = update_cycle_number2(a_decodedData(idStart:end), -1620);
    end
 end
 
@@ -444,7 +448,8 @@ tabRank(idSurfVectorPres) = -1;
 if (ismember(g_decArgo_floatNum, ...
       [6903249, 6902906, 6903551, 3902122, 2902239, 3902121, 2902242, 3902124, ...
       6903130, 6903549, 6903129, 7901001, 4903643, 2902238, 2902241, 2902244, ...
-      6903247, 6903592, 5907088, 6903091, 6904235, 6990639, 6904114, 6903876]))
+      6903247, 6903592, 5907088, 6903091, 6904235, 6990639, 6904114, 6903876, ...
+      4903711, 5906990, 7901007]))
    switch g_decArgo_floatNum
 
       case 6903249
@@ -1046,7 +1051,37 @@ if (ismember(g_decArgo_floatNum, ...
          id2 = find((tabCyNumRaw == 190) & (tabPhaseNumRaw == 1), 1, 'first');
          id3 = find((tabPhaseNumRaw ~= 1) & (tabPhaseNumRaw ~= -1) & (tabSession == tabSession(id2)));
          tabRank(id3) = -1;
-   
+
+      case 4903711
+         % some data of cycle (105, 0) are transmitted in file with cycle number
+         % 106, moreover part of ECO drift data are transmitted twice in these
+         % files
+         idPrec = find((tabCyNumFile == 105) & (tabDone == 1) & (tabPackType == 253), 1, 'last');
+         id = find(((tabCyNumFile == 105) | (tabCyNumFile == 106)) & (tabDone == 0));
+         tabDone(id) = 1;
+         tabDelayed(id) = 0;
+         idRank = find((tabRank ~= -1) & (tabRank > tabRank(idPrec)));
+         tabRank(idRank) = tabRank(idRank) + 1;
+         tabRank(id) = tabRank(idPrec) + 1;
+
+         id = find((tabCyNumFile == 106) & (tabPhaseNumRaw == 1) & (tabPackType == 253), 1, 'last');
+         tabCyNum(id) = 10500;
+
+         % try to remove the duplicated ECO drift measurements
+         tabRank(32859:32876) = -1;
+
+      case 5906990
+         % during cycle (58, 0) and (59, 0) transmissions, already transmitted data are transmitted once again
+         id = find((tabCyNumFile == 60) & ((tabCyNumRaw == 58) | (tabCyNumRaw == 59)) & (tabPackType == 0));
+         tabRank(id) = -1;
+
+      % case 7901007
+      %    idFirst = find(tabCyNumRaw == 2510, 1, 'first');
+      %    idLast = find(tabCyNumRaw == 2511, 1, 'first');
+      %    idRank = find((tabRank ~= -1) & (tabRank >= tabRank(idLast)));
+      %    tabRank(idRank) = tabRank(idRank) + 1;
+      %    tabRank(idFirst:idLast) = tabRank(idFirst-1) + 1;
+
    end
 end
 
@@ -1174,62 +1209,60 @@ tabDeepCell = num2cell(tabDeep);
 [o_decodedData.deep] = deal(tabDeepCell{:});
 
 if (~isempty(g_decArgo_outputCsvFileId))
-   if (1)
-      % CSV output
-      csvFilepathName = [g_decArgo_dirOutputCsvFile '\' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
-      fId = fopen(csvFilepathName, 'wt');
-      if (fId ~= -1)
-         
-         header = '#;Rank;RnkByCycle;Session;SesDeep;Base;Date;DiffDate;CyNumOut;CyNum;CyNumFile;CyNumRaw;ProfNumRaw;PhaseNumRaw;Deep;Done;Delayed;Completed;Go;PackType;SensorType;SensorDataType;ExpNbDesc;tabExpNbDrift;tabExpNbAsc;PackTypeInfo';
-         fprintf(fId, '%s\n', header);
-         
-         for idL = 1:length(tabPackType)
-            
-            if (idL > 1)
-               if (tabSession(idL) ~= tabSession(idL-1))
-                  fprintf(fId, '%d\n', -1);
-               end
+   % CSV output
+   csvFilepathName = [g_decArgo_dirOutputCsvFile '\' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
+   fId = fopen(csvFilepathName, 'wt');
+   if (fId ~= -1)
+
+      header = '#;Rank;RnkByCycle;Session;SesDeep;Base;Date;DiffDate;CyNumOut;CyNum;CyNumFile;CyNumRaw;ProfNumRaw;PhaseNumRaw;Deep;Done;Delayed;Completed;Go;PackType;SensorType;SensorDataType;ExpNbDesc;tabExpNbDrift;tabExpNbAsc;PackTypeInfo';
+      fprintf(fId, '%s\n', header);
+
+      for idL = 1:length(tabPackType)
+
+         if (idL > 1)
+            if (tabSession(idL) ~= tabSession(idL-1))
+               fprintf(fId, '%d\n', -1);
             end
-            
-            if (tabDiffDate(idL) == -1)
-               diffDate = '';
-            else
-               diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
-            end
-            
-            fprintf(fId, '%d;%d;%d;%d;%d;%d;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s\n', ...
-               idL, ...
-               tabRank(idL), ...
-               tabRankByCycle(idL), ...
-               tabSession(idL), ...
-               tabSessionDeep(idL), ...
-               tabBase(idL), ...
-               julian_2_gregorian_dec_argo(tabDate(idL)), ...
-               diffDate, ...
-               tabCyNumOut(idL), ...
-               tabCyNum(idL), ...
-               tabCyNumFile(idL), ...
-               tabCyNumRaw(idL), ...
-               tabProfNumRaw(idL), ...
-               tabPhaseNumRaw(idL), ...
-               tabDeep(idL), ...
-               tabDone(idL), ...
-               tabDelayed(idL), ...
-               tabCompleted(idL), ...
-               tabGo(idL), ...
-               tabPackType(idL), ...
-               tabSensorType(idL), ...
-               tabSensorDataType(idL), ...
-               tabExpNbDesc(idL), ...
-               tabExpNbDrift(idL), ...
-               tabExpNbAsc(idL), ...
-               get_pack_type_desc(tabPackType(idL), tabSensorType(idL), tabSensorDataType(idL), tabPhaseNumRaw(idL), a_decoderId) ...
-               );
-            
          end
-         
-         fclose(fId);
+
+         if (tabDiffDate(idL) == -1)
+            diffDate = '';
+         else
+            diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
+         end
+
+         fprintf(fId, '%d;%d;%d;%d;%d;%d;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s\n', ...
+            idL, ...
+            tabRank(idL), ...
+            tabRankByCycle(idL), ...
+            tabSession(idL), ...
+            tabSessionDeep(idL), ...
+            tabBase(idL), ...
+            julian_2_gregorian_dec_argo(tabDate(idL)), ...
+            diffDate, ...
+            tabCyNumOut(idL), ...
+            tabCyNum(idL), ...
+            tabCyNumFile(idL), ...
+            tabCyNumRaw(idL), ...
+            tabProfNumRaw(idL), ...
+            tabPhaseNumRaw(idL), ...
+            tabDeep(idL), ...
+            tabDone(idL), ...
+            tabDelayed(idL), ...
+            tabCompleted(idL), ...
+            tabGo(idL), ...
+            tabPackType(idL), ...
+            tabSensorType(idL), ...
+            tabSensorDataType(idL), ...
+            tabExpNbDesc(idL), ...
+            tabExpNbDrift(idL), ...
+            tabExpNbAsc(idL), ...
+            get_pack_type_desc(tabPackType(idL), tabSensorType(idL), tabSensorDataType(idL), tabPhaseNumRaw(idL), a_decoderId) ...
+            );
+
       end
+
+      fclose(fId);
    end
 end
 
@@ -2046,3 +2079,94 @@ for id = 1:length(o_decodedData)
 end
 
 return
+
+% % ------------------------------------------------------------------------------
+% % Update cycle number in decoded data.
+% %
+% % SYNTAX :
+% %  [o_decodedData] = update_cycle_number(a_decodedData, a_CyNumOffset)
+% %
+% % INPUT PARAMETERS :
+% %   a_decodedData : input decoded data
+% %   a_CyNumOffset : offset in cycle numbers
+% %
+% % OUTPUT PARAMETERS :
+% %   o_decodedData : output decoded data
+% %
+% % EXAMPLES :
+% %
+% % SEE ALSO :
+% % AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% % ------------------------------------------------------------------------------
+% % RELEASES :
+% %   11/04/2022 - RNU - creation
+% % ------------------------------------------------------------------------------
+% function [o_decodedData] = update_cycle_number2(a_decodedData, a_CyNumOffset)
+% 
+% % output parameters initialization
+% o_decodedData = a_decodedData;
+% 
+% % current float WMO number
+% global g_decArgo_floatNum;
+% 
+% 
+% for id = 1:length(o_decodedData)
+% 
+%    decodedData = o_decodedData(id);
+% 
+%    % if (decodedData.cyProfPhaseList(3) < a_CyNumOffset)
+%       decodedData.cyProfPhaseList(3) = decodedData.cyProfPhaseList(3) + a_CyNumOffset;
+%    % end
+%    % if (decodedData.cyNumRaw < a_CyNumOffset)
+%       decodedData.cyNumRaw = decodedData.cyNumRaw + a_CyNumOffset;
+%    % end
+%    % if (decodedData.cyNumFile < a_CyNumOffset)
+%       decodedData.cyNumFile = decodedData.cyNumFile + a_CyNumOffset;
+%    % end
+% 
+%    switch (decodedData.packType)
+% 
+%       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%       case {0, 247, 250, 252}
+%          % sensor data
+%          % grounding data
+%          % sensor tech data
+%          % float pressure data
+% 
+%          for idDec = 1:length(decodedData.decData)
+%             decData = decodedData.decData{idDec};
+%             % if (decData(1) < a_CyNumOffset)
+%                decData(1) = decData(1) + a_CyNumOffset;
+%             % end
+%             decodedData.decData{idDec} = decData;
+%          end
+% 
+%          %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%       case {248, 254, 255}
+%          % RUDICS parameters
+%          % float prog technical data
+%          % float prog param data
+% 
+%          % if (decodedData.decData(2) < a_CyNumOffset)
+%             decodedData.decData(2) = decodedData.decData(2) + a_CyNumOffset;
+%          % end
+% 
+%          %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%       case {249, 253}
+%          % sensor parameters
+%          % float technical data
+% 
+%          % if (decodedData.decData(4) < a_CyNumOffset)
+%             decodedData.decData(4) = decodedData.decData(4) + a_CyNumOffset;
+%          % end
+% 
+%       otherwise
+%          fprintf('WARNING: Float #%d: Nothing done yet for packet type #%d\n', ...
+%             g_decArgo_floatNum, ...
+%             decodedData.packType);
+%    end
+% 
+%    o_decodedData(id) = decodedData;
+% end
+% 
+% return

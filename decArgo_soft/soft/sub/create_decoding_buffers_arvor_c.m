@@ -2,10 +2,11 @@
 % Create decoding buffers.
 %
 % SYNTAX :
-%  [o_decodedData] = create_decoding_buffers_arvor_c(a_decodedData)
+%  [o_decodedData] = create_decoding_buffers_arvor_c(a_decodedData, a_launchDate)
 %
 % INPUT PARAMETERS :
 %   a_decodedData : decoded data
+%   a_launchDate  : launch date
 %
 % OUTPUT PARAMETERS :
 %   o_decodedData : decoded data (decoding buffers are in 'cyNum' field)
@@ -18,7 +19,7 @@
 % RELEASES :
 %   09/17/2019 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_decodedData] = create_decoding_buffers_arvor_c(a_decodedData)
+function [o_decodedData] = create_decoding_buffers_arvor_c(a_decodedData, a_launchDate)
 
 % output parameters initialization
 o_decodedData = [];
@@ -195,7 +196,7 @@ for cyNum = cyNumList
    tabSbdFileName = [tabSbdFileName tabFileName(idForCy)];
    tabCycleNumber = [tabCycleNumber repmat(cyNum, 1, length(idForCy))];
 end
-update_mail_data_ir_sbd_delayed(tabSbdFileName, tabCycleNumber);
+update_mail_data_ir_sbd_delayed(tabSbdFileName, tabCycleNumber, a_launchDate);
 
 % output data
 o_decodedData = a_decodedData;
@@ -207,46 +208,44 @@ tabCompletedCell = num2cell(tabCompleted);
 [o_decodedData.completed] = deal(tabCompletedCell{:});
 
 if (~isempty(g_decArgo_outputCsvFileId))
-   if (1)
-      % CSV output
-      csvFilepathName = [g_decArgo_dirOutputCsvFile '/' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
-      fId = fopen(csvFilepathName, 'wt');
-      if (fId ~= -1)
-         
-         header = '#;Base;Date;DiffDate;CyNum;Deep;Completed;PackType;tabExpNbAsc;PackTypeInfo';
-         fprintf(fId, '%s\n', header);
-         
-         for idL = 1:length(tabPackType)
-            
-            if (idL > 1)
-               if (tabCyNum(idL) ~= tabCyNum(idL-1))
-                  fprintf(fId, '%d\n', -1);
-               end
+   % CSV output
+   csvFilepathName = [g_decArgo_dirOutputCsvFile '/' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
+   fId = fopen(csvFilepathName, 'wt');
+   if (fId ~= -1)
+
+      header = '#;Base;Date;DiffDate;CyNum;Deep;Completed;PackType;tabExpNbAsc;PackTypeInfo';
+      fprintf(fId, '%s\n', header);
+
+      for idL = 1:length(tabPackType)
+
+         if (idL > 1)
+            if (tabCyNum(idL) ~= tabCyNum(idL-1))
+               fprintf(fId, '%d\n', -1);
             end
-            
-            if (tabDiffDate(idL) == -1)
-               diffDate = '';
-            else
-               diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
-            end
-                                    
-            fprintf(fId, '%d;%d;%s;%s;%d;%d;%d;%d;%d;%s\n', ...
-               idL, ...
-               tabBase(idL), ...
-               julian_2_gregorian_dec_argo(tabDate(idL)), ...
-               diffDate, ...
-               tabCyNum(idL), ...
-               tabDeep(idL), ...
-               tabCompleted(idL), ...
-               tabPackType(idL), ...
-               tabExpNbAsc(idL), ...
-               get_pack_type_desc(tabPackType(idL)) ...
-               );
-            
          end
-         
-         fclose(fId);
+
+         if (tabDiffDate(idL) == -1)
+            diffDate = '';
+         else
+            diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
+         end
+
+         fprintf(fId, '%d;%d;%s;%s;%d;%d;%d;%d;%d;%s\n', ...
+            idL, ...
+            tabBase(idL), ...
+            julian_2_gregorian_dec_argo(tabDate(idL)), ...
+            diffDate, ...
+            tabCyNum(idL), ...
+            tabDeep(idL), ...
+            tabCompleted(idL), ...
+            tabPackType(idL), ...
+            tabExpNbAsc(idL), ...
+            get_pack_type_desc(tabPackType(idL)) ...
+            );
+
       end
+
+      fclose(fId);
    end
 end
 

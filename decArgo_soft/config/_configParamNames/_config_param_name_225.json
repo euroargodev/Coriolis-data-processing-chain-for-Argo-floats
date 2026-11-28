@@ -476,7 +476,7 @@
       "CONF_PARAM_DEC_ID" : "IC07",
       "CONF_PARAM_LABEL" : "Pressure acquisition period during ascent (slow speed), once P < IC6",
       "CONF_PARAM_DEFINITION" : "TBD",
-      "CONF_PARAM_NAME" : "CONFIG_IceDetectionPressureInterval_dbar",
+      "CONF_PARAM_NAME" : "CONFIG_IceDetectionPressureInterval_minutes",
       "CONF_PARAM_DESCRIPTION" : "Period of the ice detection algorithm."
    },
    "CONF_PARAM_61" :

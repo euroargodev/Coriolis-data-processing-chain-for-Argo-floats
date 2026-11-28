@@ -125,8 +125,8 @@ g_decArgo_iceData = [];
 global g_decArgo_irConnectForIce;
 g_decArgo_irConnectForIce = [];
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 
 % create the float directory
@@ -445,10 +445,10 @@ if (isempty(g_decArgo_outputCsvFileId))
    [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
       compute_rt_adjusted_param(o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle, a_floatLaunchDate, 1, a_decoderId);
 
-   if (g_decArgo_generateNcTraj32 ~= 0)
+   if (g_decArgo_generateNcTraj ~= 0)
       % report profile PARAMETER adjustments in TRAJ data
       [o_tabTrajNMeas, o_tabTrajNCycle] = report_rt_adjusted_profile_data_in_trajectory( ...
-         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles);
+         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles, a_decoderId);
    end
 
    % update N_CYCLE arrays so that N_CYCLE and N_MEASUREMENT arrays are

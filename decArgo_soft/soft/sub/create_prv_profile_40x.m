@@ -44,8 +44,15 @@ o_profDriftProf = [];
 o_ascProf = [];
 o_inAirProf = [];
 
+% current float WMO number
+global g_decArgo_floatNum;
+
 % current cycle number
 global g_decArgo_cycleNum;
+
+% parameter added "on the fly" to meta-data file
+global g_decArgo_addParamListImu;
+global g_decArgo_addParamListCtd;
 
 
 if (isempty(a_dataDesc2Park) && isempty(a_dataParkDrift) && ...
@@ -81,20 +88,46 @@ for file = 1:6
 
    for idL = 1:size(inputData, 1)
       sensorNum = inputData{idL, 1};
+      formatNum = inputData{idL, 2};
       data = inputData{idL, 3};
 
       profStruct = get_profile_init_struct(g_decArgo_cycleNum, -1, -1, -1);
 
       profStruct.direction = direction;
-      if (sensorNum == 2)
+      if (sensorNum == 0)
+         profStruct.sensorNumber = 101; % to go to PROF_AUX
+      elseif (sensorNum == 2)
          profStruct.sensorNumber = 1;
       else
          profStruct.sensorNumber = 0;
       end
       profStruct.payloadSensorNumber = sensorNum;
 
+      profStructAux = [];
       switch (sensorNum)
-         case 1
+
+         case {0} % IMU
+
+            paramJuld = get_netcdf_param_attributes('JULD');
+            paramPres = get_netcdf_param_attributes('PRES');
+            paramTilt = get_netcdf_param_attributes('TILT');
+
+            profStruct.dateList = paramJuld;
+            profStruct.paramList = [paramPres paramTilt];
+
+            profStruct.dates = data(:, 1);
+            profStruct.data = data(:, 2:3);
+
+            profStruct.dates(isnan(profStruct.dates)) = paramJuld.fillValue;
+            profStruct.data((isnan(profStruct.data(:, 1))), 1) = paramPres.fillValue;
+            profStruct.data((isnan(profStruct.data(:, 2))), 2) = paramTilt.fillValue;
+
+            % parameter added "on the fly" to meta-data file
+            g_decArgo_addParamListImu{end+1} = 'TILT';
+            g_decArgo_addParamListImu = unique(g_decArgo_addParamListImu, 'stable');
+
+         case {1, 4} % SBE41, SBE61
+
             paramJuld = get_netcdf_param_attributes('JULD');
             paramPres = get_netcdf_param_attributes('PRES');
             paramTemp = get_netcdf_param_attributes('TEMP');
@@ -110,7 +143,10 @@ for file = 1:6
             profStruct.data((isnan(profStruct.data(:, 1))), 1) = paramPres.fillValue;
             profStruct.data((isnan(profStruct.data(:, 2))), 2) = paramTemp.fillValue;
             profStruct.data((isnan(profStruct.data(:, 3))), 3) = paramSal.fillValue;
-         case 2
+
+         case 2 % Aanderaa 4330
+
+            paramJuld = get_netcdf_param_attributes('JULD');
             paramPres = get_netcdf_param_attributes('PRES');
             paramC1PhaseDoxy = get_netcdf_param_attributes('C1PHASE_DOXY');
             paramC2PhaseDoxy = get_netcdf_param_attributes('C2PHASE_DOXY');
@@ -127,41 +163,95 @@ for file = 1:6
             profStruct.data((isnan(profStruct.data(:, 2))), 2) = paramC1PhaseDoxy.fillValue;
             profStruct.data((isnan(profStruct.data(:, 3))), 3) = paramC2PhaseDoxy.fillValue;
             profStruct.data((isnan(profStruct.data(:, 4))), 4) = paramTempDoxy.fillValue;
-         case 3
-            paramJuld = get_netcdf_param_attributes('JULD');
-            paramPres = get_netcdf_param_attributes('PRES');
-            paramTemp = get_netcdf_param_attributes('TEMP');
-            paramSal = get_netcdf_param_attributes('PSAL');
-            paramTempCndc = get_netcdf_param_attributes('TEMP_CNDC');
 
-            profStruct.dateList = paramJuld;
-            profStruct.paramList = [paramPres paramTemp paramSal paramTempCndc];
+         case 3 % RBRargo3
 
-            profStruct.dates = data(:, 1);
-            profStruct.data = data(:, 2:5);
+            switch (formatNum)
+               case 0
 
-            profStruct.dates(isnan(profStruct.dates)) = paramJuld.fillValue;
-            profStruct.data((isnan(profStruct.data(:, 1))), 1) = paramPres.fillValue;
-            profStruct.data((isnan(profStruct.data(:, 2))), 2) = paramTemp.fillValue;
-            profStruct.data((isnan(profStruct.data(:, 3))), 3) = paramSal.fillValue;
-            profStruct.data((isnan(profStruct.data(:, 4))), 4) = paramTempCndc.fillValue;
+                  paramJuld = get_netcdf_param_attributes('JULD');
+                  paramPres = get_netcdf_param_attributes('PRES');
+                  paramTemp = get_netcdf_param_attributes('TEMP');
+                  paramSal = get_netcdf_param_attributes('PSAL');
+
+                  profStruct.dateList = paramJuld;
+                  profStruct.paramList = [paramPres paramTemp paramSal];
+
+                  profStruct.dates = data(:, 1);
+                  profStruct.data = data(:, 2:4);
+
+                  profStruct.dates(isnan(profStruct.dates)) = paramJuld.fillValue;
+                  profStruct.data((isnan(profStruct.data(:, 1))), 1) = paramPres.fillValue;
+                  profStruct.data((isnan(profStruct.data(:, 2))), 2) = paramTemp.fillValue;
+                  profStruct.data((isnan(profStruct.data(:, 3))), 3) = paramSal.fillValue;
+
+               case 2
+
+                  paramJuld = get_netcdf_param_attributes('JULD');
+                  paramPres = get_netcdf_param_attributes('PRES');
+                  paramTemp = get_netcdf_param_attributes('TEMP');
+                  paramSal = get_netcdf_param_attributes('PSAL');
+                  paramTempCndc = get_netcdf_param_attributes('TEMP_CNDC');
+                  paramSalNoCor = get_netcdf_param_attributes('PSAL_NoDynamicCorrection');
+
+                  profStruct.dateList = paramJuld;
+                  profStruct.paramList = [paramPres paramTemp paramSal paramTempCndc];
+
+                  profStruct.dates = data(:, 1);
+                  profStruct.data = data(:, [2 3 6 5]); % 'PSAL_DynamicCorrection' used as 'PSAL'
+
+                  profStruct.dates(isnan(profStruct.dates)) = paramJuld.fillValue;
+                  profStruct.data((isnan(profStruct.data(:, 1))), 1) = paramPres.fillValue;
+                  profStruct.data((isnan(profStruct.data(:, 2))), 2) = paramTemp.fillValue;
+                  profStruct.data((isnan(profStruct.data(:, 3))), 3) = paramSal.fillValue;
+                  profStruct.data((isnan(profStruct.data(:, 4))), 4) = paramTempCndc.fillValue;
+
+                  % store 'PSAL_NoDynamicCorrection' in PROF_AUX
+                  profStructAux = get_profile_init_struct(g_decArgo_cycleNum, -1, -1, -1);
+
+                  profStructAux.direction = direction;
+                  profStructAux.sensorNumber = 103; % to go to PROF_AUX
+                  profStruct.payloadSensorNumber = sensorNum;
+
+                  profStructAux.dateList = paramJuld;
+                  profStructAux.paramList = [paramPres paramSalNoCor];
+
+                  profStructAux.dates = data(:, 1);
+                  profStructAux.data = data(:, [2 4]);
+
+                  profStructAux.dates(isnan(profStructAux.dates)) = paramJuld.fillValue;
+                  profStructAux.data((isnan(profStructAux.data(:, 1))), 1) = paramPres.fillValue;
+                  profStructAux.data((isnan(profStructAux.data(:, 2))), 2) = paramSalNoCor.fillValue;
+
+                  % parameter added "on the fly" to meta-data file
+                  g_decArgo_addParamListCtd{end+1} = 'TEMP_CNDC';
+                  g_decArgo_addParamListCtd{end+1} = 'PSAL_NoDynamicCorrection';
+                  g_decArgo_addParamListCtd = unique(g_decArgo_addParamListCtd, 'stable');
+
+               case {1, 3, 4, 5, 6, 7, 8}
+
+                  fprintf('ERROR: Float #%d: Format #%d of sensor #%d not implemented yet\n', ...
+                     g_decArgo_floatNum, ...
+                     formatNum, sensorNum);
+                  return
+            end
       end
 
       if (file == 1)
-         o_desc2ParkProf = [o_desc2ParkProf profStruct];
+         o_desc2ParkProf = [o_desc2ParkProf profStruct profStructAux];
       elseif (file == 2)
-         profStruct = add_drift_dates(profStruct, 21);
-         o_parkDriftProf = [o_parkDriftProf profStruct];
+         [profStruct, profStructAux] = add_drift_dates(profStruct, profStructAux, 21);
+         o_parkDriftProf = [o_parkDriftProf profStruct profStructAux];
       elseif (file == 3)
-         o_desc2ProfProf = [o_desc2ProfProf profStruct];
+         o_desc2ProfProf = [o_desc2ProfProf profStruct profStructAux];
       elseif (file == 4)
-         profStruct = add_drift_dates(profStruct, 23);
-         o_profDriftProf = [o_profDriftProf profStruct];
+         [profStruct, profStructAux] = add_drift_dates(profStruct, profStructAux, 23);
+         o_profDriftProf = [o_profDriftProf profStruct profStructAux];
       elseif (file == 5)
-         o_ascProf = [o_ascProf profStruct];
+         o_ascProf = [o_ascProf profStruct profStructAux];
       elseif (file == 6)
-         profStruct = add_drift_dates(profStruct, 25);
-         o_inAirProf = [o_inAirProf profStruct];
+         [profStruct, profStructAux] = add_drift_dates(profStruct, profStructAux, 25);
+         o_inAirProf = [o_inAirProf profStruct profStructAux];
       end
    end
 end
@@ -173,14 +263,16 @@ return
 % parameter.
 %
 % SYNTAX :
-% [o_dataProf] = add_drift_dates(a_dataProf, a_dataType)
+% [o_dataProf, o_dataProfAux] = add_drift_dates(a_dataProf, a_dataProfAux, a_dataType)
 %
 % INPUT PARAMETERS :
-%   a_dataProf : input profile data
-%   a_dataType : type of data (21: parkDrift, 23: profDrift, 25: inAir)
+%   a_dataProf    : input profile data
+%   a_dataProfAux : input AUX profile data
+%   a_dataType    : type of data (21: parkDrift, 23: profDrift, 25: inAir)
 %
 % OUTPUT PARAMETERS :
 %   o_dataProf : output profile data
+%   o_dataProfAux : output AUX profile data
 %
 % EXAMPLES :
 %
@@ -190,10 +282,11 @@ return
 % RELEASES :
 %   09/24/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_dataProf] = add_drift_dates(a_dataProf, a_dataType)
+function [o_dataProf, o_dataProfAux] = add_drift_dates(a_dataProf, a_dataProfAux, a_dataType)
 
 % output parameters initialization
 o_dataProf = a_dataProf;
+o_dataProfAux = a_dataProfAux;
 
 % current float WMO number
 global g_decArgo_floatNum;
@@ -203,51 +296,75 @@ global g_decArgo_cycleNum;
 
 
 paramJuld = get_netcdf_param_attributes('JULD');
-if (any(a_dataProf.dates == paramJuld.fillValue))
-
-   configName = '';
-   switch (a_dataType)
-      case 21
-         configName = sprintf('SENSORS-SENSOR%02d-PARK_DRIFT.P0', a_dataProf.payloadSensorNumber);
-      case 23
-         configName = sprintf('SENSORS-SENSOR%02d-PROF_DRIFT.P0', a_dataProf.payloadSensorNumber);
-      case 25
-         configName = sprintf('SENSORS-SENSOR%02d-IN_AIR.P0', a_dataProf.payloadSensorNumber);
-   end
-
-   if (isempty(configName))
-      fprintf('ERROR: Float #%d Cycle #%d: Cannot determine CONFIG_NAME for sampling period\n', ...
-         g_decArgo_floatNum, g_decArgo_cycleNum);
-      return
-   end
-
-   samplingPeriodSec = get_config_value_pfv2_2(configName, a_dataProf.cycleNumber);
-   if (~isempty(samplingPeriodSec))
-
-      if (a_dataProf.dates(1) ~= paramJuld.fillValue)
-
-         o_dataProf.datesTransFlag = zeros(size(o_dataProf.dates));
-         o_dataProf.datesTransFlag(1) = 1;
-
-         refDate = o_dataProf.dates(1);
-         refDateId = 1;
-         for id = 2:length(o_dataProf.dates)
-            if (o_dataProf.dates(id) ~= paramJuld.fillValue)
-               refDate = o_dataProf.dates(id);
-               refDateId = id;
-               o_dataProf.datesTransFlag(id) = 1;
-            else
-               o_dataProf.dates(id) = refDate + ((id-refDateId)*samplingPeriodSec)/86400;
-            end
-         end
+for idLoop = 1:2
+   if (idLoop == 1)
+      if (~isempty(a_dataProf))
+         dataProfIn = a_dataProf;
+         dataProfOut = o_dataProf;
       else
-         fprintf('ERROR: Float #%d Cycle #%d: Base date is FillValue\n', ...
+         continue
+      end
+   elseif (idLoop == 2)
+      if (~isempty(a_dataProfAux))
+         dataProfIn = a_dataProfAux;
+         dataProfOut = o_dataProfAux;
+      else
+         continue
+      end
+   end
+
+   if (any(dataProfIn.dates == paramJuld.fillValue))
+
+      configName = '';
+      switch (a_dataType)
+         case 21
+            configName = sprintf('SENSORS-SENSOR%02d-PARK_DRIFT.P0', dataProfIn.payloadSensorNumber);
+         case 23
+            configName = sprintf('SENSORS-SENSOR%02d-PROF_DRIFT.P0', dataProfIn.payloadSensorNumber);
+         case 25
+            configName = sprintf('SENSORS-SENSOR%02d-IN_AIR.P0', dataProfIn.payloadSensorNumber);
+      end
+
+      if (isempty(configName))
+         fprintf('ERROR: Float #%d Cycle #%d: Cannot determine CONFIG_NAME for sampling period\n', ...
             g_decArgo_floatNum, g_decArgo_cycleNum);
          return
       end
+
+      samplingPeriodSec = get_config_value_pfv2_2(configName, dataProfIn.cycleNumber);
+      if (~isempty(samplingPeriodSec))
+
+         if (dataProfIn.dates(1) ~= paramJuld.fillValue)
+
+            dataProfOut.datesTransFlag = zeros(size(dataProfOut.dates));
+            dataProfOut.datesTransFlag(1) = 1;
+
+            refDate = dataProfOut.dates(1);
+            refDateId = 1;
+            for id = 2:length(dataProfOut.dates)
+               if (dataProfOut.dates(id) ~= paramJuld.fillValue)
+                  refDate = dataProfOut.dates(id);
+                  refDateId = id;
+                  dataProfOut.datesTransFlag(id) = 1;
+               else
+                  dataProfOut.dates(id) = refDate + ((id-refDateId)*samplingPeriodSec)/86400;
+               end
+            end
+         else
+            fprintf('ERROR: Float #%d Cycle #%d: Base date is FillValue\n', ...
+               g_decArgo_floatNum, g_decArgo_cycleNum);
+            return
+         end
+      end
+   else
+      dataProfOut.datesTransFlag = ones(size(dataProfOut.dates));
    end
-else
-   o_dataProf.datesTransFlag = ones(size(o_dataProf.dates));
+
+   if (idLoop == 1)
+      o_dataProf = dataProfOut;
+   elseif (idLoop == 2)
+      o_dataProfAux = dataProfOut;
+   end   
 end
 
 return

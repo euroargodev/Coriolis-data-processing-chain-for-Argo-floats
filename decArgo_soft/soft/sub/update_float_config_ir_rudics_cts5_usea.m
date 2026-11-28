@@ -157,6 +157,17 @@ for idC = 1:length(configNames)
                   newVal);
                return
             end
+         elseif (strcmp(confName, 'CONFIG_APMT_SENSOR_22_P54'))
+            % the FLOATRIDER configuration file is NKE_%d, we store
+            % only the number
+            [val, count, errmsg, ~] = sscanf(newVal, 'NKE_%d');
+            if (isempty(errmsg) && (count == 1))
+               confValue = val;
+            else
+               fprintf('WARNING: Float #%d: cannot convert ''%s'' data from incoming APMT configuration\n', ...
+                  g_decArgo_floatNum, ...
+                  confName);
+            end
          elseif (isstrprop(newVal, 'digit'))
             confValue = hex2dec(newVal);
          else

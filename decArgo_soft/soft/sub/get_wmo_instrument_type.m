@@ -44,7 +44,7 @@ switch (a_decoderId)
       % ARVOR RBR
       o_wmoInstType = '878';
 
-   case {401, 402}
+   case {401, 402, 404}
       if (~ismember('CTD_RBR', g_decArgo_sensorMountedOnFloat))
          % ARVOR SBE
          o_wmoInstType = '844';
@@ -61,11 +61,11 @@ switch (a_decoderId)
       % PROVOR_IV SBE
       o_wmoInstType = '835';
       
-   case {126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144}
       % PROVOR_V SBE
       o_wmoInstType = '834';
       
-   case {201, 202, 203, 215, 216, 218, 221, 228, 229, 230}
+   case {201, 202, 203, 215, 216, 218, 221, 228, 229, 230, 403}
       % ARVOR_D
       o_wmoInstType = '838';
       

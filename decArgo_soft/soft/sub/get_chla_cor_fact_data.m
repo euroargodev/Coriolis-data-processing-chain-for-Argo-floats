@@ -24,12 +24,14 @@ function [o_physioRatio] = get_chla_cor_fact_data(a_lon, a_lat)
 % output parameters initialization
 o_physioRatio = nan(size(a_lon));
 
-% WOA file path name
+% CHLA correction factor file path name
 global g_decArgo_chlaCorFactFile;
 
 % global default values
 global g_decArgo_argosLonDef;
 global g_decArgo_argosLatDef;
+global g_decArgo_ncArgosLonDef;
+global g_decArgo_ncArgosLatDef;
 
 
 % check that the CHLA correction factor file is available
@@ -60,7 +62,8 @@ physioRatioDataAtt = get_att_from_nc_file(CHLA_COR_FACT_FILE_NAME, wantedVarAtts
 physioRatioFillValue = get_att_from_name('fluorescence_chlorophyll_ratio', '_FillValue', physioRatioDataAtt);
 
 for id = 1:length(a_lon)
-   if ((a_lon(id) ~= g_decArgo_argosLonDef) && (a_lat(id) ~= g_decArgo_argosLatDef))
+   if ((a_lon(id) ~= g_decArgo_argosLonDef) && (a_lat(id) ~= g_decArgo_argosLatDef) && ...
+         (a_lon(id) ~= g_decArgo_ncArgosLonDef) && (a_lat(id) ~= g_decArgo_ncArgosLatDef))
       [~, lonId] = min(abs(a_lon(id) - physioRatioLon));
       [~, latId] = min(abs(a_lat(id) - physioRatioLat));
       physioRatio = physioRatioVal(lonId, latId);
@@ -68,7 +71,7 @@ for id = 1:length(a_lon)
          % update output parameters
          o_physioRatio(id) = physioRatio;
       else
-         fprintf('ERROR: PHYSIO_RATIO = FV at (lon, lat) = (%.3f, %.3f)\n', a_lon(id), a_lat(id));
+         % fprintf('ERROR: PHYSIO_RATIO = FV at (lon, lat) = (%.3f, %.3f)\n', a_lon(id), a_lat(id));
       end
    end
 end

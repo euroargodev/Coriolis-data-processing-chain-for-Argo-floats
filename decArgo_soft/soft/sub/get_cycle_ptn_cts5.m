@@ -82,7 +82,9 @@ for idType = 1:size(g_decArgo_fileTypeListCts5, 1)
    end
 end
 cyclePatternList = unique(cyclePatternList, 'rows');
-cycleList = [cycleList; cyclePatternList(:, 1)];
+if (~isempty(cyclePatternList))
+   cycleList = [cycleList; cyclePatternList(:, 1)];
+end
 cycleList = unique(cycleList);
 
 o_cycleList = cycleList;

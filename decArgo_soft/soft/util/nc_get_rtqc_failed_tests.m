@@ -27,6 +27,7 @@ FLOAT_LIST_FILE_NAME = '';
 DIR_INPUT_NC_FILES = 'E:\201902-ArgoData\coriolis';
 DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\Coriolis_deep_floats_20210205\';
 DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\tmp\';
+DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\UPDATE_CHLA_QC\coriolis\';
 
 % directory to store the log and the csv files
 DIR_LOG_CSV_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\';

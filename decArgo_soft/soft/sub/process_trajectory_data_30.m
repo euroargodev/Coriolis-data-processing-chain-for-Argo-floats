@@ -319,6 +319,7 @@ if (a_deepCycle == 1)
             measStruct = create_one_meas_float_time(measCode, profDates(idMeas), g_JULD_STATUS_2, floatClockDrift);
             measStruct.paramList = profile.paramList;
             measStruct.paramData = profile.data(idMeas, :);
+            measStruct.profNumForReport = profile.profNumForReport;
             trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
          end
       end
@@ -427,13 +428,14 @@ if (a_deepCycle == 1)
                measStruct = get_traj_one_meas_init_struct();
                measStruct.measCode = measCode;
             end
-            
+
             % add parameter variables to the structure
             measStruct.paramList = profile.paramList;
-            
+
             % add parameter data to the structure
             measStruct.paramData = profile.data(idDeepest, :);
-            
+            measStruct.profNumForReport = profile.profNumForReport;
+
             if (profile.direction == 'A')
                tabAscDeepestBin = [tabAscDeepestBin; measStruct];
                tabAscDeepestBinPres = [tabAscDeepestBinPres; profile.data(idDeepest, idPres)];

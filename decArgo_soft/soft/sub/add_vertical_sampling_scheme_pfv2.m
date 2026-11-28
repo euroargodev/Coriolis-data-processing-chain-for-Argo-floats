@@ -38,7 +38,7 @@ for idP = 1:length(o_tabProfiles)
    if (prof.direction == 'A')
 
       profType = 0;
-      if (prof.payloadSensorNumber == 1)
+      if (ismember(prof.payloadSensorNumber, [1 4]))
          if (prof.primarySamplingProfileFlag == 1)
             vssText = 'Primary sampling:';
             profType = 1;

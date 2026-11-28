@@ -911,6 +911,10 @@ function apply_rtqc(a_floatNum, a_filePathName, a_metaDataFilePathName)
 global g_decArgo_realtimeFlag;
 g_decArgo_realtimeFlag = 0; % needed for add_rtqc_to_profile_file
 
+% json meta-data
+global g_decArgo_jsonMetaData;
+g_decArgo_jsonMetaData = [];
+
 % create the list of tests to perform
 testToPerformList = [ ...
    {'TEST001_PLATFORM_IDENTIFICATION'} {1} ...
@@ -1105,6 +1109,8 @@ if (~isempty(idDim))
          a_inputSchema.Variables(idVar).Dimensions(idDims(idDim)).Length = a_dimVal;
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;

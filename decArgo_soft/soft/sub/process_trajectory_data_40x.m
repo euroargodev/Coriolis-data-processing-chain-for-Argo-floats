@@ -5,26 +5,25 @@
 % [o_tabTrajNMeas, o_tabTrajNCycle, o_tabTechNMeas, o_tabTechAuxNMeas] = ...
 %   process_trajectory_data_40x( ...
 %   a_cycleNum, a_deepCycle, ...
-%   a_gpsData, a_iridiumMailData, ...
+%   a_gpsData, ...
 %   a_cycleTimeData, ...
 %   a_selfTest, a_tech1, a_tech2, a_eol, ...
 %   a_tabProfiles, a_parkDriftProf, a_desc2ProfProf, a_profDriftProf, a_inAirProf)
 %
 % INPUT PARAMETERS :
-%   a_cycleNum        : current cycle number
-%   a_deepCycle       : deep cycle flag
-%   a_gpsData         : GPS data
-%   a_iridiumMailData : Iridium mail contents
-%   a_cycleTimeData   : cycle timings structure
-%   a_selfTest        : self test tech data
-%   a_tech1           : tech #1 data
-%   a_tech2           : tech #2 data
-%   a_eol             : EOL tech data
-%   a_tabProfiles     : desc2park and asc profiles data
-%   a_parkDriftProf   : parkDrift profile data
-%   a_desc2ProfProf   : desc2Prof profile data
-%   a_profDriftProf   : profDrift profile data
-%   a_inAirProf       : inAir profile data
+%   a_cycleNum      : current cycle number
+%   a_deepCycle     : deep cycle flag
+%   a_gpsData       : GPS data
+%   a_cycleTimeData : cycle timings structure
+%   a_selfTest      : self test tech data
+%   a_tech1         : tech #1 data
+%   a_tech2         : tech #2 data
+%   a_eol           : EOL tech data
+%   a_tabProfiles   : desc2park and asc profiles data
+%   a_parkDriftProf : parkDrift profile data
+%   a_desc2ProfProf : desc2Prof profile data
+%   a_profDriftProf : profDrift profile data
+%   a_inAirProf     : inAir profile data
 %
 % OUTPUT PARAMETERS :
 %   o_tabTrajNMeas    : N_MEASUREMENT trajectory data
@@ -43,7 +42,7 @@
 function [o_tabTrajNMeas, o_tabTrajNCycle, o_tabTechNMeas, o_tabTechAuxNMeas] = ...
    process_trajectory_data_40x( ...
    a_cycleNum, a_deepCycle, ...
-   a_gpsData, a_iridiumMailData, ...
+   a_gpsData, ...
    a_cycleTimeData, ...
    a_selfTest, a_tech1, a_tech2, a_eol, ...
    a_tabProfiles, a_parkDriftProf, a_desc2ProfProf, a_profDriftProf, a_inAirProf)
@@ -67,6 +66,7 @@ global g_MC_MinPresInDriftAtPark;
 global g_MC_MaxPresInDriftAtPark;
 global g_MC_PET;
 global g_MC_RPP;
+global g_MC_Desc2Prof;
 global g_MC_MaxPresInDescToProf;
 global g_MC_DPST;
 global g_MC_DriftAtProf;
@@ -124,6 +124,8 @@ param200003 = get_netcdf_param_attributes('VOLUME_OilVolumeTransferredToAscentWh
 % param200003 = get_netcdf_param_attributes('TECH_AUX_VOLUME_OilVolumeTransferredToAscentWhenGrounded_cm^3'); % TECH_AUX_TIME
 param800202 = get_netcdf_param_attributes('TECH_AUX_VOLUME_PumpOilVolumeTransferred_cm^3');
 param800302 = get_netcdf_param_attributes('TECH_AUX_VOLUME_ValveOilVolumeTransferred_cm^3');
+param800402 = get_netcdf_param_attributes('TECH_AUX_VOLUME_PumpOilVolumeTransferred_cm^3');
+param800403 = get_netcdf_param_attributes('TECH_AUX_VOLTAGE_PumpActionBattery_volts');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % POSITIONING SYSTEM AND TRANSMISSION SYSTEM TIMES AND LOCATIONS
@@ -201,6 +203,7 @@ for idProf = 1:length(a_inAirProf)
       if (~isempty(inAirProf.dataAdj))
          measStruct.paramDataAdj = inAirProf.dataAdj(idMeas, :);
       end
+      measStruct.sensorNumber = inAirProf.sensorNumber;
 
       trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
    end
@@ -386,6 +389,8 @@ if (a_deepCycle == 1)
                if (~isempty(profile.dataAdj))
                   measStruct.paramDataAdj = profile.dataAdj(idMeas, :);
                end
+               measStruct.sensorNumber = profile.sensorNumber;
+               measStruct.profNumForReport = profile.profNumForReport;
 
                trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
             end
@@ -430,6 +435,7 @@ if (a_deepCycle == 1)
          if (~isempty(parkDriftProf.dataAdj))
             measStruct.paramDataAdj = parkDriftProf.dataAdj(idMeas, :);
          end
+         measStruct.sensorNumber = parkDriftProf.sensorNumber;
 
          trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
       end
@@ -493,6 +499,7 @@ if (a_deepCycle == 1)
          if (~isempty(desc2ProfProf.dataAdj))
             measStruct.paramDataAdj = desc2ProfProf.dataAdj(idMeas, :);
          end
+         measStruct.sensorNumber = desc2ProfProf.sensorNumber;
 
          trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
       end
@@ -533,6 +540,7 @@ if (a_deepCycle == 1)
          if (~isempty(profDriftProf.dataAdj))
             measStruct.paramDataAdj = profDriftProf.dataAdj(idMeas, :);
          end
+         measStruct.sensorNumber = profDriftProf.sensorNumber;
 
          trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
       end
@@ -640,7 +648,6 @@ if (a_deepCycle == 1)
 
       % assign a MC to each set of buoy measurements
       for idPhase = 1:length(phaseDates)
-
          if (idPhase  == 1)
             idData = find(buoyJuld <= phaseDates(idPhase));
          else
@@ -670,11 +677,16 @@ if (a_deepCycle == 1)
 
             if (tabTechBuoy(idMeas).techId == 800200)
                paramBuoy = param800202;
+               paramData = tabTechBuoy(idMeas).oil;
             elseif (tabTechBuoy(idMeas).techId == 800300)
                paramBuoy = param800302;
+               paramData = tabTechBuoy(idMeas).oil;
+            elseif (tabTechBuoy(idMeas).techId == 800400)
+               paramBuoy = [param800402 param800403];
+               paramData = [tabTechBuoy(idMeas).oil tabTechBuoy(idMeas).volt];
             end
             measStruct.paramList = paramBuoy;
-            measStruct.paramData = tabTechBuoy(idMeas).oil;
+            measStruct.paramData = paramData;
 
             tabTechAuxNMeas.tabMeas = [tabTechAuxNMeas.tabMeas; measStruct];
          end
@@ -745,6 +757,8 @@ if (a_deepCycle == 1)
                if (~isempty(profPresMax.dataAdj))
                   measStruct.paramDataAdj = profPresMax.dataAdj(levPresMax, :);
                end
+               measStruct.sensorNumber = profPresMax.sensorNumber;
+               measStruct.profNumForReport = profPresMax.profNumForReport;
 
                trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
             end
@@ -828,7 +842,10 @@ if (a_deepCycle == 1)
       end
 
       % last pumped CTD measurement
-      idF = find([tabTechTraj.techId] == 500000);
+      idF = find([tabTechTraj.techId] == 500000); % SBE41
+      if (isempty(idF))
+         idF = find([tabTechTraj.techId] == 500700); % SBE61
+      end
       if (~isempty(idF))
          measStruct = get_traj_one_meas_init_struct();
          measStruct.measCode = g_MC_LastAscPumpedCtd;

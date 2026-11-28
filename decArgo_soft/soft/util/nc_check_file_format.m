@@ -140,7 +140,7 @@ for idFloat = 1:nbFloats
       % read meta-data file
       metaData = loadjson(jsonInputFileName);
 
-      inst = get_institution_from_data_centre(metaData.DATA_CENTRE);
+      inst = get_institution_from_data_centre(metaData.DATA_CENTRE, 1);
       if (~isempty(inst))
          floatDac = inst;
       end

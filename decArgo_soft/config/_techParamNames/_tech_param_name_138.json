@@ -157,7 +157,7 @@
       "TECH_PARAM_MSG_ID" : "TECH",
       "TECH_PARAM_MSG_LABEL" : "Oil volume transferred",
       "TECH_PARAM_NAME" : "VOLUME_OilVolumeTransferredToAscentWhenGrounded_cm^3",
-      "TECH_PARAM_DESCRIPTION" : "Oil volume, transferred to the external bladder, needed to leave the sea bottom when grounded. "
+      "TECH_PARAM_DESCRIPTION" : "Oil volume, transferred to the external bladder, needed to leave the sea bottom when grounded."
    },
    "TECH_PARAM_21" :
    {
@@ -508,7 +508,7 @@
       "TECH_PARAM_DEC_ID" : "134",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Average baud rate",
-      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateFileSentPreviousSession_kbyte/minute",
+      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateFileSentPreviousSession_kbyteminute^-1",
       "TECH_PARAM_DESCRIPTION" : "Mean output flow rate to send files of the previous Iridium RUDICS session."
    },
    "TECH_PARAM_65" :
@@ -731,7 +731,7 @@
    {
       "TECH_PARAM_DEC_ID" : "222",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
-      "TECH_PARAM_MSG_LABEL" : "Cumulated sensor activations:  - Sensor name [SBE41, DO, OCR, ECO, ECOv2, CROVER, SBEPH, SUNA, UVP6, EXT-TRIG, RAMSES, RAMSES2, OPUS, MPE, HYDROC, IMU]  - Duration",
+      "TECH_PARAM_MSG_LABEL" : "Cumulated sensor activations:  - Sensor name [SBE41, DO, OCR, ECO, ECOv2, CROVER, SBEPH, SUNA, UVP6, EXT-TRIG, RAMSES, RAMSES2, OPUS, MPE, HYDROC, IMU, FLTRIDER]  - Duration",
       "TECH_PARAM_NAME" : "TECH_AUX_TIME_Total<short_sensor_name>Activity_minutes",
       "TECH_PARAM_DESCRIPTION" : "Total duration of <short_sensor_name> sensor activity during the cycle."
    },
@@ -945,21 +945,29 @@
    },
    "TECH_PARAM_119" :
    {
+      "TECH_PARAM_DEC_ID" : "260",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "Vector to payload communication fault",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_UseaFailureAlarm_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when some communications between vector and payload cards fail."
+   },
+   "TECH_PARAM_120" :
+   {
       "TECH_PARAM_DEC_ID" : "223",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Ice avoidance (ISA detection)",
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceIsaDetectionAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with ISA algorithm."
    },
-   "TECH_PARAM_120" :
+   "TECH_PARAM_121" :
    {
       "TECH_PARAM_DEC_ID" : "224",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Ice avoidance (collision detection)",
-      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceCollisionDetectionAlarm_LOGICAL",
-      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with a collision."
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceHangingDetectionAlarm_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with a collision (float hanging)."
    },
-   "TECH_PARAM_121" :
+   "TECH_PARAM_122" :
    {
       "TECH_PARAM_DEC_ID" : "225",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -967,7 +975,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceProfileAbortAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the profile has been aborted by Ice detection."
    },
-   "TECH_PARAM_122" :
+   "TECH_PARAM_123" :
    {
       "TECH_PARAM_DEC_ID" : "226",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -975,7 +983,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceSatMaskDetectionAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with the satellite mask."
    },
-   "TECH_PARAM_123" :
+   "TECH_PARAM_124" :
    {
       "TECH_PARAM_DEC_ID" : "227",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -983,7 +991,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceNoSurfacePeriod_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float is still not surfacing (even without Ice detection) due to Ice advoidance algorithm."
    },
-   "TECH_PARAM_124" :
+   "TECH_PARAM_125" :
    {
       "TECH_PARAM_DEC_ID" : "171",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -991,7 +999,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_EndOfLifeAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float switches to the End Of Life mode. When reported as a NUMBER, it provides the reason of the End Of Life (see float manual for details)."
    },
-   "TECH_PARAM_125" :
+   "TECH_PARAM_126" :
    {
       "TECH_PARAM_DEC_ID" : "202",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -999,7 +1007,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_STRING_EndOfLifeCause",
       "TECH_PARAM_DESCRIPTION" : "Name of the alarm responsible for the End Of Life."
    },
-   "TECH_PARAM_126" :
+   "TECH_PARAM_127" :
    {
       "TECH_PARAM_DEC_ID" : "172",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1007,7 +1015,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_EmergencyAscentAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised the float ascends in an emergency mode."
    },
-   "TECH_PARAM_127" :
+   "TECH_PARAM_128" :
    {
       "TECH_PARAM_DEC_ID" : "173",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1015,7 +1023,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_FeedbackAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when a feedback occurs."
    },
-   "TECH_PARAM_128" :
+   "TECH_PARAM_129" :
    {
       "TECH_PARAM_DEC_ID" : "203",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1023,7 +1031,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_STRING_FeedbackType",
       "TECH_PARAM_DESCRIPTION" : "Type of the feedback."
    },
-   "TECH_PARAM_129" :
+   "TECH_PARAM_130" :
    {
       "TECH_PARAM_DEC_ID" : "204",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1031,7 +1039,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_FeedbackAccepted_COUNT",
       "TECH_PARAM_DESCRIPTION" : "Number of accepted feedbacks."
    },
-   "TECH_PARAM_130" :
+   "TECH_PARAM_131" :
    {
       "TECH_PARAM_DEC_ID" : "205",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1039,7 +1047,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_FeedbackRefused_COUNT",
       "TECH_PARAM_DESCRIPTION" : "Number of refused feedbacks."
    },
-   "TECH_PARAM_131" :
+   "TECH_PARAM_132" :
    {
       "TECH_PARAM_DEC_ID" : "228",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1047,7 +1055,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_<short_sensor_name>ErrorCountAlarm_COUNT",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised to report error counter of <short_sensor_name> sensor."
    },
-   "TECH_PARAM_132" :
+   "TECH_PARAM_133" :
    {
       "TECH_PARAM_DEC_ID" : "229",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1055,31 +1063,31 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_<short_sensor_name>NoReplyCountAlarm_COUNT",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised to report no reply counter of <short_sensor_name> sensor."
    },
-   "TECH_PARAM_133" :
+   "TECH_PARAM_134" :
    {
       "TECH_PARAM_DEC_ID" : "230",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
-      "TECH_PARAM_MSG_LABEL" : "Repetitive default: - Sensor name [SBE41, DO, OCR, ECO, ECOv2, CROVER, SBEPH, SUNA, UVP6, EXT-TRIG, RAMSES, RAMSES2, OPUS, MPE, HYDROC, IMU]",
+      "TECH_PARAM_MSG_LABEL" : "Repetitive default: - Sensor name [SBE41, DO, OCR, ECO, ECOv2, CROVER, SBEPH, SUNA, UVP6, EXT-TRIG, RAMSES, RAMSES2, OPUS, MPE, HYDROC, IMU, FLTRIDER]",
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_<short_sensor_name>BrokenAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when <short_sensor_name> sensor is broken."
    },
-   "TECH_PARAM_134" :
+   "TECH_PARAM_135" :
    {
       "TECH_PARAM_DEC_ID" : "253",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
-      "TECH_PARAM_MSG_LABEL" : "Sequence error: - Sensor name [HYDROC] - Error code",
+      "TECH_PARAM_MSG_LABEL" : "Sequence error: - Sensor name [HYDROC, FLTRIDER] - Error code",
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_<short_sensor_name>SequenceError_hex",
       "TECH_PARAM_DESCRIPTION" : "Error code transmitted by <short_sensor_name> sensor (identification of failure when sending a command to the sensor)."
    },
-   "TECH_PARAM_135" :
+   "TECH_PARAM_136" :
    {
       "TECH_PARAM_DEC_ID" : "231",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
-      "TECH_PARAM_MSG_LABEL" : "Data size: - Sensor name [SBE41, DO, OCR, ECO, ECOv2, CROVER, SBEPH, SUNA, UVP6-LPM, UVP6-TXO, UVP6-BLK, EXT-TRIG, RAMSES, RAMSES2, OPUS-LGT, OPUS-BLK, MPE, HYDROC-M, HYDROC-C, IMU] - Data size",
+      "TECH_PARAM_MSG_LABEL" : "Data size: - Sensor name [SBE41, DO, OCR, ECO, ECOv2, CROVER, SBEPH, SUNA, UVP6-LPM, UVP6-TXO, UVP6-BLK, EXT-TRIG, RAMSES, RAMSES2, OPUS-LGT, OPUS-BLK, MPE, HYDROC-M, HYDROC-C, IMU, FLTRIDER] - Data size",
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_<short_sensor_name>DataSizeAlarm_kbyte",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised to report <short_sensor_name> sensor data size (in KB)."
    },
-   "TECH_PARAM_136" :
+   "TECH_PARAM_137" :
    {
       "TECH_PARAM_DEC_ID" : "233",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1087,7 +1095,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_SunaSamples_COUNT",
       "TECH_PARAM_DESCRIPTION" : "Number of samples acquired by the Suna."
    },
-   "TECH_PARAM_137" :
+   "TECH_PARAM_138" :
    {
       "TECH_PARAM_DEC_ID" : "234",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1095,7 +1103,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_SunaPowerCycles_COUNT",
       "TECH_PARAM_DESCRIPTION" : "Number of power cycles performed by the Suna."
    },
-   "TECH_PARAM_138" :
+   "TECH_PARAM_139" :
    {
       "TECH_PARAM_DEC_ID" : "235",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1103,7 +1111,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_SunaErrors_COUNT",
       "TECH_PARAM_DESCRIPTION" : "Number of errors reported by the Suna."
    },
-   "TECH_PARAM_139" :
+   "TECH_PARAM_140" :
    {
       "TECH_PARAM_DEC_ID" : "236",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1111,7 +1119,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_VOLTAGE_Suna_volts",
       "TECH_PARAM_DESCRIPTION" : "Suna power supply voltage."
    },
-   "TECH_PARAM_140" :
+   "TECH_PARAM_141" :
    {
       "TECH_PARAM_DEC_ID" : "237",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1119,7 +1127,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CURRENT_Suna_amps",
       "TECH_PARAM_DESCRIPTION" : "Suna power supply current."
    },
-   "TECH_PARAM_141" :
+   "TECH_PARAM_142" :
    {
       "TECH_PARAM_DEC_ID" : "239",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1127,7 +1135,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_PRES_SbePhFirstAscentFrame_dbar ",
       "TECH_PARAM_DESCRIPTION" : "Pressure of SbePh first ascent frame."
    },
-   "TECH_PARAM_142" :
+   "TECH_PARAM_143" :
    {
       "TECH_PARAM_DEC_ID" : "240",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1135,7 +1143,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_VREF_SbePhFirstAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Vref of SbePh first ascent frame."
    },
-   "TECH_PARAM_143" :
+   "TECH_PARAM_144" :
    {
       "TECH_PARAM_DEC_ID" : "241",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1143,7 +1151,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_VK_SbePhFirstAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Vk of SbePh first ascent frame."
    },
-   "TECH_PARAM_144" :
+   "TECH_PARAM_145" :
    {
       "TECH_PARAM_DEC_ID" : "242",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1151,7 +1159,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_LK_SbePhFirstAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Lk of SbePh first ascent frame."
    },
-   "TECH_PARAM_145" :
+   "TECH_PARAM_146" :
    {
       "TECH_PARAM_DEC_ID" : "243",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1159,7 +1167,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_LB_SbePhFirstAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Lb of SbePh first ascent frame."
    },
-   "TECH_PARAM_146" :
+   "TECH_PARAM_147" :
    {
       "TECH_PARAM_DEC_ID" : "244",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1167,7 +1175,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_PRES_SbePhLastAscentFrame_dbar ",
       "TECH_PARAM_DESCRIPTION" : "Pressure of SbePh last ascent frame."
    },
-   "TECH_PARAM_147" :
+   "TECH_PARAM_148" :
    {
       "TECH_PARAM_DEC_ID" : "245",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1175,7 +1183,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_VREF_SbePhLastAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Vref of SbePh last ascent frame."
    },
-   "TECH_PARAM_148" :
+   "TECH_PARAM_149" :
    {
       "TECH_PARAM_DEC_ID" : "246",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1183,7 +1191,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_VK_SbePhLastAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Vk of SbePh last ascent frame."
    },
-   "TECH_PARAM_149" :
+   "TECH_PARAM_150" :
    {
       "TECH_PARAM_DEC_ID" : "247",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1191,7 +1199,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_LK_SbePhLastAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Lk of SbePh last ascent frame."
    },
-   "TECH_PARAM_150" :
+   "TECH_PARAM_151" :
    {
       "TECH_PARAM_DEC_ID" : "248",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1199,7 +1207,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_LB_SbePhLastAscentFrame_volts ",
       "TECH_PARAM_DESCRIPTION" : "Lb of SbePh last ascent frame."
    },
-   "TECH_PARAM_151" :
+   "TECH_PARAM_152" :
    {
       "TECH_PARAM_DEC_ID" : "232",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1207,7 +1215,39 @@
       "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_UvpMemoryFreeSpace_gbyte",
       "TECH_PARAM_DESCRIPTION" : "Remaining space in the SD card of the UVP sensor (in GB)."
    },
-   "TECH_PARAM_152" :
+   "TECH_PARAM_153" :
+   {
+      "TECH_PARAM_DEC_ID" : "285",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "Start date/time",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_FloatriderStart_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Floatrider sensor start time."
+   },
+   "TECH_PARAM_154" :
+   {
+      "TECH_PARAM_DEC_ID" : "286",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "Start pressure",
+      "TECH_PARAM_NAME" : "TECH_AUX_PRES_FloatriderStart_dbar",
+      "TECH_PARAM_DESCRIPTION" : "Floatrider sensor start pressure."
+   },
+   "TECH_PARAM_155" :
+   {
+      "TECH_PARAM_DEC_ID" : "287",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "Stop date/time",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_FloatriderStop_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Floatrider sensor stop pressure."
+   },
+   "TECH_PARAM_156" :
+   {
+      "TECH_PARAM_DEC_ID" : "288",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "SD memory free space",
+      "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_FloatriderMemoryFreeSpace_gbyte",
+      "TECH_PARAM_DESCRIPTION" : "Remaining space in the SD card of the Floatrider sensor (in GB)."
+   },
+   "TECH_PARAM_157" :
    {
       "TECH_PARAM_DEC_ID" : "174",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1215,7 +1255,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_HangingAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float is hanged during ascent."
    },
-   "TECH_PARAM_153" :
+   "TECH_PARAM_158" :
    {
       "TECH_PARAM_DEC_ID" : "175",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1223,7 +1263,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_HangingEscapeAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float escaped from hanging during ascent."
    },
-   "TECH_PARAM_154" :
+   "TECH_PARAM_159" :
    {
       "TECH_PARAM_DEC_ID" : "176",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1231,7 +1271,7 @@
       "TECH_PARAM_NAME" : "CLOCK_DateOfEmergencyAscent_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "date of emergency ascent"
    },
-   "TECH_PARAM_155" :
+   "TECH_PARAM_160" :
    {
       "TECH_PARAM_DEC_ID" : "177",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1239,7 +1279,7 @@
       "TECH_PARAM_NAME" : "PRES_Now_dbar",
       "TECH_PARAM_DESCRIPTION" : "test message data reporting pressure at the surface during drift - cycle 0"
    },
-   "TECH_PARAM_156" :
+   "TECH_PARAM_161" :
    {
       "TECH_PARAM_DEC_ID" : "178",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1247,7 +1287,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_BrakingDuringDescentAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the descent speed is too high and the float brakes."
    },
-   "TECH_PARAM_157" :
+   "TECH_PARAM_162" :
    {
       "TECH_PARAM_DEC_ID" : "179",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1255,7 +1295,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_PRES_BrakingDuringDescentAlarm_dbar",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the descent speed is too high and the float brakes."
    },
-   "TECH_PARAM_158" :
+   "TECH_PARAM_163" :
    {
       "TECH_PARAM_DEC_ID" : "183",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1263,7 +1303,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_EndOfLifeAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float switches to the End Of Life mode. When reported as a NUMBER, it provides the reason of the End Of Life (see float manual for details)."
    },
-   "TECH_PARAM_159" :
+   "TECH_PARAM_164" :
    {
       "TECH_PARAM_DEC_ID" : "250",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1271,7 +1311,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_TIME_GpsTimeOffsetForBgcTimeAdj_seconds",
       "TECH_PARAM_DESCRIPTION" : "GPS time offset used to adjust all BGC times of the cycle (it is the GPS time offset set before transmission of the previous cycle)."
    },
-   "TECH_PARAM_160" :
+   "TECH_PARAM_165" :
    {
       "TECH_PARAM_DEC_ID" : "251",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1279,7 +1319,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_TIME_DescProfTimeOffsetForBgcTimeAdj_seconds",
       "TECH_PARAM_DESCRIPTION" : "Estimated time offset used to adjust descending profile BGC times."
    },
-   "TECH_PARAM_161" :
+   "TECH_PARAM_166" :
    {
       "TECH_PARAM_DEC_ID" : "252",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1287,7 +1327,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_TIME_AscProfTimeOffsetForBgcTimeAdj_seconds",
       "TECH_PARAM_DESCRIPTION" : "Estimated time offset used to adjust ascending profile BGC times."
    },
-   "TECH_PARAM_162" :
+   "TECH_PARAM_167" :
    {
       "TECH_PARAM_DEC_ID" : "261",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1295,7 +1335,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceAlgorithmActivated_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Was the Ice Algorithm  activated or not for this particular cycle? 0 = no, 1 = yes"
    },
-   "TECH_PARAM_163" :
+   "TECH_PARAM_168" :
    {
       "TECH_PARAM_DEC_ID" : "262",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1303,7 +1343,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceHangingDetectionAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with a collision (float hanging)."
    },
-   "TECH_PARAM_164" :
+   "TECH_PARAM_169" :
    {
       "TECH_PARAM_DEC_ID" : "263",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1311,7 +1351,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceIsaDetectionAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with ISA algorithm."
    },
-   "TECH_PARAM_165" :
+   "TECH_PARAM_170" :
    {
       "TECH_PARAM_DEC_ID" : "264",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1319,7 +1359,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceNoSurfacePeriod_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float is still not surfacing (even without Ice detection) due to Ice advoidance algorithm."
    },
-   "TECH_PARAM_166" :
+   "TECH_PARAM_171" :
    {
       "TECH_PARAM_DEC_ID" : "265",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1327,7 +1367,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceSatMaskDetectionAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with the satellite mask."
    },
-   "TECH_PARAM_167" :
+   "TECH_PARAM_172" :
    {
       "TECH_PARAM_DEC_ID" : "266",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1335,7 +1375,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceForcedAscentAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when irrespective of other tests (e.g. ISA), the ice algorithm forced ascent to the surface."
    },
-   "TECH_PARAM_168" :
+   "TECH_PARAM_173" :
    {
       "TECH_PARAM_DEC_ID" : "267",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1343,15 +1383,15 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceForcedAscentAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when irrespective of other tests (e.g. ISA), the ice algorithm forced ascent to the surface."
    },
-   "TECH_PARAM_169" :
+   "TECH_PARAM_174" :
    {
       "TECH_PARAM_DEC_ID" : "270",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "",
-      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceProfileAbortAlarm_YYYYMMDDHHMMSS",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceProfileAbortAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the profile has been aborted by Ice detection."
    },
-   "TECH_PARAM_170" :
+   "TECH_PARAM_175" :
    {
       "TECH_PARAM_DEC_ID" : "268",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1359,7 +1399,7 @@
       "TECH_PARAM_NAME" : "PRES_IceAvoidance_dbar",
       "TECH_PARAM_DESCRIPTION" : "Pressure when float avoids ice"
    },
-   "TECH_PARAM_171" :
+   "TECH_PARAM_176" :
    {
       "TECH_PARAM_DEC_ID" : "249",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1367,7 +1407,7 @@
       "TECH_PARAM_NAME" : "FLAG_IceDetected_bit",
       "TECH_PARAM_DESCRIPTION" : "aborted profile count - increments by one for each profile interrupted by ice detection. If units are 'bit' then represents the ice evasion record for the last 8 profiles with the latest profile in the least significant bit."
    },
-   "TECH_PARAM_172" :
+   "TECH_PARAM_177" :
    {
       "TECH_PARAM_DEC_ID" : "269",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",

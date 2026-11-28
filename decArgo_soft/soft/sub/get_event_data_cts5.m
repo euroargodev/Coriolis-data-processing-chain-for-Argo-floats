@@ -52,6 +52,12 @@ g_decArgo_clockOffsetForTrajNCy = get_clock_offset_for_traj_n_cycle_cts5_init_st
 % array to store USEA technical data
 global g_decArgo_useaTechData;
 
+% delay to recover config messages before launch date
+global g_decArgo_maxIntervalToRecoverConfigMessageBeforeLaunchDate;
+
+% default values
+global g_decArgo_janFirst1950InMatlab;
+
 
 % get system file names
 eventFiles = manage_split_files({g_decArgo_archiveDirectory}, ...
@@ -60,6 +66,19 @@ eventFiles = manage_split_files({g_decArgo_archiveDirectory}, ...
 % sort the files
 [~, idSort] = sort(eventFiles(:, 1));
 eventFiles = eventFiles(idSort, :);
+
+% retrieve file dates
+eventFileDates = nan(size(eventFiles, 1), 1);
+for idF = 1:size(eventFiles, 1)
+   eventFileName = eventFiles{idF, 1};
+   idUs = strfind(eventFileName, '_');
+   fileDateStr = eventFileName(idUs(3)+1:end-4);
+   fileDate = datenum(fileDateStr, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+   eventFileDates(idF) = fileDate;
+end
+
+idStart = find(eventFileDates >= a_launchDate - g_decArgo_maxIntervalToRecoverConfigMessageBeforeLaunchDate, 1, 'first');
+eventFiles = eventFiles(idStart:end, :);
 
 % check file consistency
 fileNum = [];
@@ -321,15 +340,15 @@ if (~isempty(techClockOffset))
          end
       else
          types = allJuldUtc(idF, 2);
+         idF1 = find(types == 1);
+         idF2 = find(types == 2);
          if (any(types == 1) && any(types == 2))
-            idF1 = find(types == 1);
             cycleNumEvt = evtClockOffset.cycleNum(allJuldUtc(idF(idF1), 3));
             patternNumEvt = evtClockOffset.patternNum(allJuldUtc(idF(idF1), 3));
             juldUtcEvt = evtClockOffset.juldUtc(allJuldUtc(idF(idF1), 3));
             juldFloatEvt = evtClockOffset.juldFloat(allJuldUtc(idF(idF1), 3));
             clockOffsetEvt = evtClockOffset.clockOffset(allJuldUtc(idF(idF1), 3));
 
-            idF2 = find(types == 2);
             cycleNumTech = techClockOffset.cycleNum(allJuldUtc(idF(idF2), 3));
             patternNumTech = techClockOffset.patternNum(allJuldUtc(idF(idF2), 3));
             juldUtcTech = techClockOffset.juldUtc(allJuldUtc(idF(idF2), 3));
@@ -374,20 +393,29 @@ if (~isempty(techClockOffset))
                end
             end
          else
-            fprintf('DEC_ERROR: Duplicates in Evt or Tech dates while merging clock offsets\n');
             if (all(types == 1))
+               fprintf('DEC_WARNING: %d duplicates in Evt dates while merging clock offsets - only the first one is used\n', ...
+                  length(idF1));
                cycleNum = evtClockOffset.cycleNum(allJuldUtc(idF1, 3));
                patternNum = evtClockOffset.patternNum(allJuldUtc(idF1, 3));
                juldUtc = evtClockOffset.juldUtc(allJuldUtc(idF1, 3));
                juldFloat = evtClockOffset.juldFloat(allJuldUtc(idF1, 3));
                clockOffset = evtClockOffset.clockOffset(allJuldUtc(idF1, 3));
             else
+               fprintf('DEC_WARNING: %d duplicates in Tech dates while merging clock offsets - only the first one is used\n', ...
+                  length(idF1));
                cycleNum = techClockOffset.cycleNum(allJuldUtc(idF2, 3));
                patternNum = techClockOffset.patternNum(allJuldUtc(idF2, 3));
                juldUtc = techClockOffset.juldUtc(allJuldUtc(idF2, 3));
                juldFloat = techClockOffset.juldFloat(allJuldUtc(idF2, 3));
                clockOffset = techClockOffset.clockOffset(allJuldUtc(idF2, 3));
             end
+            [~, idMin] = min(juldFloat);
+            cycleNum = cycleNum(idMin);
+            patternNum = patternNum(idMin);
+            juldUtc = juldUtc(idMin);
+            juldFloat = juldFloat(idMin);
+            clockOffset = clockOffset(idMin);
          end
       end
 
@@ -614,10 +642,10 @@ switch (a_decoderId)
       [o_ok] = decode_event_data_124_125(a_inputFilePathName, a_launchDate);
    case {126, 127, 128, 129, 130, 131, 132, 133, 134, 136, 137, 141}
       [o_ok] = decode_event_data_126_to_134_136_137_141(a_inputFilePathName, a_launchDate);
-   case {135, 138}
-      [o_ok] = decode_event_data_135_138(a_inputFilePathName, a_launchDate);
-   case {139, 140}
-      [o_ok] = decode_event_data_139_140(a_inputFilePathName, a_launchDate);
+   case {135, 138, 142}
+      [o_ok] = decode_event_data_135_138_142(a_inputFilePathName, a_launchDate);
+   case {139, 140, 143, 144}
+      [o_ok] = decode_event_data_139_140_143_144(a_inputFilePathName, a_launchDate);
    otherwise
       fprintf('ERROR: decode_event_data not defined yet for deciId #%d\n', ...
          a_decoderId);
@@ -1070,7 +1098,7 @@ return
 % Decode and store CTS5 events of a given system file.
 %
 % SYNTAX :
-%  [o_ok] = decode_event_data_135_138(a_inputFilePathName, a_launchDate)
+%  [o_ok] = decode_event_data_135_138_142(a_inputFilePathName, a_launchDate)
 %
 % INPUT PARAMETERS :
 %   a_inputFilePathName : system file path name
@@ -1087,7 +1115,7 @@ return
 % RELEASES :
 %   07/15/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_ok] = decode_event_data_135_138(a_inputFilePathName, a_launchDate)
+function [o_ok] = decode_event_data_135_138_142(a_inputFilePathName, a_launchDate)
 
 % output parameters initialization
 o_ok = 0;
@@ -1109,11 +1137,11 @@ global g_decArgo_eventUsedList;
 
 
 % initialize event list
-init_event_lists_135_138;
+init_event_lists_135_138_142;
 evtList = g_decArgo_eventNumTypeList;
 
 if ~(exist(a_inputFilePathName, 'file') == 2)
-   fprintf('ERROR: decode_event_data_135_138: File not found: %s\n', a_inputFilePathName);
+   fprintf('ERROR: decode_event_data_135_138_142: File not found: %s\n', a_inputFilePathName);
    return
 end
 
@@ -1258,7 +1286,7 @@ return
 % Decode and store CTS5 events of a given system file.
 %
 % SYNTAX :
-%  [o_ok] = decode_event_data_139_140(a_inputFilePathName, a_launchDate)
+%  [o_ok] = decode_event_data_139_140_143_144(a_inputFilePathName, a_launchDate)
 %
 % INPUT PARAMETERS :
 %   a_inputFilePathName : system file path name
@@ -1275,7 +1303,7 @@ return
 % RELEASES :
 %   07/15/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_ok] = decode_event_data_139_140(a_inputFilePathName, a_launchDate)
+function [o_ok] = decode_event_data_139_140_143_144(a_inputFilePathName, a_launchDate)
 
 % output parameters initialization
 o_ok = 0;
@@ -1297,11 +1325,11 @@ global g_decArgo_eventUsedList;
 
 
 % initialize event list
-init_event_lists_139_140;
+init_event_lists_139_140_143_144;
 evtList = g_decArgo_eventNumTypeList;
 
 if ~(exist(a_inputFilePathName, 'file') == 2)
-   fprintf('ERROR: decode_event_data_139_140: File not found: %s\n', a_inputFilePathName);
+   fprintf('ERROR: decode_event_data_139_140_143_144: File not found: %s\n', a_inputFilePathName);
    return
 end
 
@@ -3664,7 +3692,7 @@ return
 % Init event type list and event used list.
 %
 % SYNTAX :
-%  init_event_lists_135_138
+%  init_event_lists_135_138_142
 %
 % INPUT PARAMETERS :
 %
@@ -3678,7 +3706,7 @@ return
 % RELEASES :
 %   07/16/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function init_event_lists_135_138
+function init_event_lists_135_138_142
 
 % variable to store event numbers and types
 global g_decArgo_eventNumTypeList;
@@ -4001,7 +4029,7 @@ return
 % Init event type list and event used list.
 %
 % SYNTAX :
-%  init_event_lists_139_140
+%  init_event_lists_139_140_143_144
 %
 % INPUT PARAMETERS :
 %
@@ -4015,7 +4043,7 @@ return
 % RELEASES :
 %   07/16/2024 - RNU - creation
 % ------------------------------------------------------------------------------
-function init_event_lists_139_140
+function init_event_lists_139_140_143_144
 
 % variable to store event numbers and types
 global g_decArgo_eventNumTypeList;

@@ -4,11 +4,12 @@
 %
 % SYNTAX :
 %  generate_json_float_meta_apx_argos_( ...
-%    a_floatMetaFileName, a_floatListFileName, a_outputDirName, a_rtVersionFlag)
+%    a_floatMetaFileName, a_floatListFileName, a_ctdConfigDirName, a_outputDirName, a_rtVersionFlag)
 %
 % INPUT PARAMETERS :
 %   a_floatMetaFileName : meta-data file exported from Coriolis data base
 %   a_floatListFileName : list of concerned floats
+%   a_ctdConfigDirName  : directory of CTD configuration files
 %   a_outputDirName     : directory of individual json float meta-data files
 %   a_rtVersionFlag     : 1 if it is the RT version of the tool, 0 otherwise
 %
@@ -24,7 +25,7 @@
 %   09/01/2017 - RNU - RT version added
 % ------------------------------------------------------------------------------
 function generate_json_float_meta_apx_argos_( ...
-   a_floatMetaFileName, a_floatListFileName, a_outputDirName, a_rtVersionFlag)
+   a_floatMetaFileName, a_floatListFileName, a_ctdConfigDirName, a_outputDirName, a_rtVersionFlag)
 
 % report information structure
 global g_cogj_reportData;
@@ -32,16 +33,20 @@ global g_cogj_reportData;
 
 % check inputs
 fprintf('Generating json meta-data files from input file: \n FLOAT_META_FILE_NAME = %s\n', a_floatMetaFileName);
-
 if ~(exist(a_floatMetaFileName, 'file') == 2)
    fprintf('ERROR: Meta-data file not found: %s\n', a_floatMetaFileName);
    return
 end
 
 fprintf('Generating json meta-data files for floats of the list: \n FLOAT_LIST_FILE_NAME = %s\n', a_floatListFileName);
-
 if ~(exist(a_floatListFileName, 'file') == 2)
    fprintf('ERROR: Float file list not found: %s\n', a_floatListFileName);
+   return
+end
+
+fprintf('Directory of CTD configuration files used: \n CTD_CONFIG_DIR_NAME = %s\n', a_ctdConfigDirName);
+if ~(exist(a_ctdConfigDirName, 'dir') == 7)
+   fprintf('ERROR: Directory not found: %s\n', a_ctdConfigDirName);
    return
 end
 
@@ -92,6 +97,12 @@ metaData(:,4)=(cellfun(@strtrim, metaData(:, 4), 'UniformOutput', 0))';
 metaBddStruct = get_meta_bdd_struct();
 metaBddStructNames = fieldnames(metaBddStruct);
 
+% items with multiple entries to be concatenated
+multiInputs = [ ...
+   {'PROJECT_NAME'}, ...
+   {'PI_NAME'}, ...
+   ];
+
 % process the meta-data to fill the structure
 % wmoList = str2num(cell2mat(metaData(:, 1))); % works only if all raws have the same number of digits
 % dimLevlist = str2num(cell2mat(metaData(:, 3))); % works only if all raws have the same number of digits
@@ -122,26 +133,34 @@ end
 
 % process floats
 for idFloat = 1:length(floatList)
-   
+
    skipFloat = 0;
    floatNum = floatList(idFloat);
    fprintf('%3d/%3d %d\n', idFloat, length(floatList), floatNum);
-   
+
    % initialize the structure to be filled
    metaStruct = get_meta_init_struct();
-   
+
    metaStruct.PLATFORM_NUMBER = num2str(floatNum);
    metaStruct.ARGO_USER_MANUAL_VERSION = '3.1';
-   
+
    % direct conversion data
    idForWmo = find(wmoList == floatNum);
    for idBSN = 1:length(metaBddStructNames)
       metaBddStructField = metaBddStructNames{idBSN};
       metaBddStructValue = metaBddStruct.(metaBddStructField);
       if (~isempty(metaBddStructValue))
-         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue) == 1, 1);
+         idF = find(strcmp(metaData(idForWmo, 5), metaBddStructValue));
          if (~isempty(idF))
-            metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            if (length(idF) > 1)
+               if (any(strcmp(metaBddStructField, multiInputs)))
+                  [~, idSort] = sort(metaData(idF, 3));
+                  multiValStr = sprintf('%s,', metaData{idF(idSort), 4});
+                  metaStruct.(metaBddStructField) = multiValStr(1:end-1);
+               end
+            else
+               metaStruct.(metaBddStructField) = metaData{idForWmo(idF), 4};
+            end
          else
             if (~isempty(find(strcmp(mandatoryList1, metaBddStructField) == 1, 1)))
                metaStruct.(metaBddStructField) = 'n/a';
@@ -157,7 +176,7 @@ for idFloat = 1:length(floatList)
          end
       end
    end
-   
+
    % retrieve DAC_FORMAT_ID
    dacFormatId = metaStruct.DAC_FORMAT_ID;
    if (isempty(dacFormatId))
@@ -165,7 +184,7 @@ for idFloat = 1:length(floatList)
          floatNum);
       continue
    end
-   
+
    % check if the float version is concerned by this tool
    if (~ismember(dacFormatId, [ ...
          {'071412'} {'061810'} {'082213'} {'032213'} {'110613'} {'090413'} {'090810'} {'102015'} ...
@@ -178,7 +197,7 @@ for idFloat = 1:length(floatList)
          floatNum, dacFormatId);
       continue
    end
-      
+
    % multi dim data
    itemList = [ ...
       {'TRANS_SYSTEM'} ...
@@ -189,12 +208,12 @@ for idFloat = 1:length(floatList)
       itemList, ...
       metaData, idForWmo, dimLevlist, ...
       metaStruct, mandatoryList1, mandatoryList2);
-   
+
    [metaStruct] = add_multi_dim_data( ...
       {'POSITIONING_SYSTEM'}, ...
       metaData, idForWmo, dimLevlist, ...
       metaStruct, mandatoryList1, mandatoryList2);
-   
+
    itemList = [ ...
       {'SENSOR'} ...
       {'SENSOR_MAKER'} ...
@@ -206,7 +225,7 @@ for idFloat = 1:length(floatList)
       itemList, ...
       metaData, idForWmo, dimLevlist, ...
       metaStruct, mandatoryList1, mandatoryList2);
-   
+
    % check that SENSOR_SERIAL_NO is set
    if (~isempty(metaStruct.SENSOR_SERIAL_NO))
       for idS = 1:length(metaStruct.SENSOR_SERIAL_NO)
@@ -224,7 +243,7 @@ for idFloat = 1:length(floatList)
          floatNum);
       skipFloat = 1;
    end
-   
+
    itemList = [ ...
       {'PARAMETER'} ...
       {'PARAMETER_SENSOR'} ...
@@ -239,7 +258,7 @@ for idFloat = 1:length(floatList)
       itemList, ...
       metaData, idForWmo, dimLevlist, ...
       metaStruct, mandatoryList1, mandatoryList2);
-   
+
    itemList = [ ...
       {'CALIB_RT_PARAMETER'} ...
       {'CALIB_RT_EQUATION'} ...
@@ -254,14 +273,14 @@ for idFloat = 1:length(floatList)
       itemList, ...
       metaData, idForWmo, dimLevlist, ...
       metaStruct, mandatoryList1, mandatoryList2);
-   
+
    %    % PTT / IMEI specific processing
    %    if (~isempty(metaStruct.IMEI))
    %       metaStruct.PTT = metaStruct.IMEI;
    %    end
-   
+
    % calibration information
-   
+
    switch (dacFormatId)
       case {'093008', '021208', '090810'}
          idF = find(strncmp(metaData(idForWmo, 5), 'AANDERAA_OPTODE_COEF_', length('AANDERAA_OPTODE_COEF_')) == 1);
@@ -349,7 +368,7 @@ for idFloat = 1:length(floatList)
          if (~isempty(calibData))
             calibrationCoefficient = [];
             calibrationCoefficient.OPTODE = calibData;
-            
+
             metaStruct.CALIBRATION_COEFFICIENT = calibrationCoefficient;
          end
       case {'071807'}
@@ -420,9 +439,9 @@ for idFloat = 1:length(floatList)
             metaStruct.CALIBRATION_COEFFICIENT.FLBB = calibDataDb;
          end
    end
-   
+
    % configuration parameters
-   
+
    % CONFIG_PARAMETER_NAME
    configStruct = get_config_init_struct(dacFormatId);
    if (isempty(configStruct))
@@ -430,15 +449,15 @@ for idFloat = 1:length(floatList)
    end
    configStructNames = fieldnames(configStruct);
    metaStruct.CONFIG_PARAMETER_NAME = configStructNames;
-   
+
    % CONFIG_PARAMETER_VALUE
-   
+
    configBddStruct = get_config_bdd_struct(dacFormatId);
    if (isempty(configBddStruct))
       continue
    end
    configBddStructNames = fieldnames(configBddStruct);
-   
+
    nbConfig = 1;
    configParamVal = cell(length(configStructNames), nbConfig);
    configRepRate = cell(1, nbConfig);
@@ -457,7 +476,7 @@ for idFloat = 1:length(floatList)
                elseif ((isempty(idDim)) && (idConf == 1))
                   fprintf('ERROR\n');
                end
-               
+
                if (strcmp(configBddStructValue, 'DIRECTION') == 1)
                   bddValue = metaData{idForWmo(idF(idDim)), 4};
                   if (~isempty(bddValue))
@@ -495,48 +514,54 @@ for idFloat = 1:length(floatList)
          end
       end
    end
-   
-%       % we create all configuration from data base information
-%       nbConfig = 1;
-%       idFRepRate = find(strcmp(metaData(idForWmo, 5), 'REPETITION_RATE') == 1);
-%       if (~isempty(idFRepRate))
-%          repRate = str2num(metaData(idForWmo(idFRepRate), 4));
-%          if (repRate > 1)
-%             nbConfig = nbConfig + 1;
-%             fprintf('Multi conf: %d\n', floatNum);
-%          end
-%       end
-%       dpfFloat = 0;
-%       idFDpf = find(strcmp(metaData(idForWmo, 5), 'DPF_FLOAT') == 1);
-%       if (~isempty(idFDpf))
-%          dpfFloat = str2num(metaData(idForWmo(idFDpf), 4));
-%          if (dpfFloat == 1)
-%             nbConfig = nbConfig + 1;
-%             fprintf('DPF float: %d\n', floatNum);
-%          end
-%       end
+
+   %       % we create all configuration from data base information
+   %       nbConfig = 1;
+   %       idFRepRate = find(strcmp(metaData(idForWmo, 5), 'REPETITION_RATE') == 1);
+   %       if (~isempty(idFRepRate))
+   %          repRate = str2num(metaData(idForWmo(idFRepRate), 4));
+   %          if (repRate > 1)
+   %             nbConfig = nbConfig + 1;
+   %             fprintf('Multi conf: %d\n', floatNum);
+   %          end
+   %       end
+   %       dpfFloat = 0;
+   %       idFDpf = find(strcmp(metaData(idForWmo, 5), 'DPF_FLOAT') == 1);
+   %       if (~isempty(idFDpf))
+   %          dpfFloat = str2num(metaData(idForWmo(idFDpf), 4));
+   %          if (dpfFloat == 1)
+   %             nbConfig = nbConfig + 1;
+   %             fprintf('DPF float: %d\n', floatNum);
+   %          end
+   %       end
 
    metaStruct.CONFIG_REPETITION_RATE = configRepRate;
    metaStruct.CONFIG_PARAMETER_VALUE = configParamVal;
-      
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % add the calibration information for CTD sensor (coming from dedicated
+   % files stored in a_ctdConfigDirName directory)
+
+   metaStruct = add_ctd_meta_data(metaStruct, a_ctdConfigDirName, floatNum);
+
    % RT_OFFSET
    if (any(strcmp(metaData(idForWmo, 5), 'CALIB_RT_PARAMETER')))
       metaStruct.RT_OFFSET = get_rt_offset(metaData, idForWmo);
    end
-   
+
    if (~check_json_meta_data(metaStruct, floatNum))
       skipFloat = 1;
    end
-   
+
    if (skipFloat)
       continue
    end
-   
+
    % create the directory of json output files
    if ~(exist(a_outputDirName, 'dir') == 7)
       mkdir(a_outputDirName);
    end
-   
+
    % create json output file
    outputFileName = [a_outputDirName '/' sprintf('%d_meta.json', floatNum)];
    ok = generate_json_file(outputFileName, metaStruct);
@@ -945,7 +970,7 @@ switch (a_dacFormatId)
          'CONFIG_IBN_InitialBuoyancyNudge', 'InitialBuoyancyNudge', ...
          'CONFIG_OK_OkInternalVacuum', 'MissionCfgOKVacuumCount', ...
          'CONFIG_TBP_MaxAirBladderPressure', 'MissionCfgMaxAirBladderPressure', ...
-         'CONFIG_DEBUG_LogVerbosity', 'PRCFG_Verbosity');      
+         'CONFIG_DEBUG_LogVerbosity', 'PRCFG_Verbosity');
    otherwise
       fprintf('WARNING: Nothing done yet in generate_json_float_meta_apx_argo_s for dacFormatId %s\n', a_dacFormatId);
 end

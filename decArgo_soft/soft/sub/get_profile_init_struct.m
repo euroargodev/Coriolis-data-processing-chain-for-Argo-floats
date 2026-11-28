@@ -35,6 +35,9 @@ global g_decArgo_argosLatDef;
 % arrays to store RT offset information
 global g_decArgo_rtOffsetInfo;
 
+% assign a unique profile number to speed up report_rt_adjusted_profile_data_in_trajectory
+global g_decArgo_uniqueProfNumForReport;
+
 
 % output parameters initialization
 o_profStruct = struct( ...
@@ -65,6 +68,8 @@ o_profStruct = struct( ...
    'paramDataMode', [], ...
    'paramNumberWithSubLevels', [], ... % position, in the paramList of the parameters with a sublevel
    'paramNumberOfSubLevels', [], ... % number of sublevels for the concerned parameter
+   'paramQcNumberWithSubLevels', [], ... % position, in the paramList of the QC parameters with a sublevel
+   'paramQcNumberOfSubLevels', [], ... % number of sublevels for the concerned QC parameter
    'data', [], ...
    'dataQc', [], ...
    'dataAdj', [], ...
@@ -94,7 +99,10 @@ o_profStruct = struct( ...
    'rtParamAdjIdList', [], ... % list of information on RT param adjustment for the profile (first column of g_decArgo_paramProfAdjInfo)
    'fakeProfFlag', 0, ... % 1 if it is a 'default' profile created by the decoder to pass the java checker
    'bounceFlag', '', ... 
-   'rbrFlag', '' ... % used for Arvor Deep 3T prototype (decId 228) to identify RBR data profile (for VSS generation)
+   'rbrFlag', '', ... % used for Arvor Deep 3T prototype (decId 228) to identify RBR data profile (for VSS generation)
+   'profNumForReport', g_decArgo_uniqueProfNumForReport ... % for report_rt_adjusted_profile_data_in_trajectory
    );
+
+g_decArgo_uniqueProfNumForReport = g_decArgo_uniqueProfNumForReport + 1;
 
 return

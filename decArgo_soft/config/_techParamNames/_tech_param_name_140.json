@@ -157,7 +157,7 @@
       "TECH_PARAM_MSG_ID" : "TECH",
       "TECH_PARAM_MSG_LABEL" : "Oil volume transferred",
       "TECH_PARAM_NAME" : "VOLUME_OilVolumeTransferredToAscentWhenGrounded_cm^3",
-      "TECH_PARAM_DESCRIPTION" : "Oil volume, transferred to the external bladder, needed to leave the sea bottom when grounded. "
+      "TECH_PARAM_DESCRIPTION" : "Oil volume, transferred to the external bladder, needed to leave the sea bottom when grounded."
    },
    "TECH_PARAM_21" :
    {
@@ -508,7 +508,7 @@
       "TECH_PARAM_DEC_ID" : "134",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Average baud rate",
-      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateFileSentPreviousSession_kbyte/minute",
+      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateFileSentPreviousSession_kbyteminute^-1",
       "TECH_PARAM_DESCRIPTION" : "Mean output flow rate to send files of the previous Iridium RUDICS session."
    },
    "TECH_PARAM_65" :
@@ -724,7 +724,7 @@
       "TECH_PARAM_DEC_ID" : "277",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Quality Control #1",
-      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateEstimation1PreviousSession_kbyte/minute",
+      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateEstimation1PreviousSession_kbyteminute^-1",
       "TECH_PARAM_DESCRIPTION" : "First estimation of the flow rate of the previous Iridium RUDICS session (ask NKE for details)."
    },
    "TECH_PARAM_92" :
@@ -732,7 +732,7 @@
       "TECH_PARAM_DEC_ID" : "278",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Quality Control #2",
-      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateEstimation2PreviousSession_kbyte/minute",
+      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateEstimation2PreviousSession_kbyteminute^-1",
       "TECH_PARAM_DESCRIPTION" : "Second estimation of the flow rate of the previous Iridium RUDICS session (ask NKE for details)."
    },
    "TECH_PARAM_93" :
@@ -740,7 +740,7 @@
       "TECH_PARAM_DEC_ID" : "279",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Quality Control #3",
-      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateEstimation3PreviousSession_kbyte/minute",
+      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateEstimation3PreviousSession_kbyteminute^-1",
       "TECH_PARAM_DESCRIPTION" : "Third estimation of the flow rate of the previous Iridium RUDICS session (ask NKE for details)."
    },
    "TECH_PARAM_94" :
@@ -1329,13 +1329,45 @@
    },
    "TECH_PARAM_167" :
    {
+      "TECH_PARAM_DEC_ID" : "285",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "Start date/time",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_FloatriderStart_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Floatrider sensor start time."
+   },
+   "TECH_PARAM_168" :
+   {
+      "TECH_PARAM_DEC_ID" : "286",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "Start pressure",
+      "TECH_PARAM_NAME" : "TECH_AUX_PRES_FloatriderStart_dbar",
+      "TECH_PARAM_DESCRIPTION" : "Floatrider sensor start pressure."
+   },
+   "TECH_PARAM_169" :
+   {
+      "TECH_PARAM_DEC_ID" : "287",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "Stop date/time",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_FloatriderStop_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Floatrider sensor stop pressure."
+   },
+   "TECH_PARAM_170" :
+   {
+      "TECH_PARAM_DEC_ID" : "288",
+      "TECH_PARAM_MSG_ID" : "TECH_AUX",
+      "TECH_PARAM_MSG_LABEL" : "SD memory free space",
+      "TECH_PARAM_NAME" : "TECH_AUX_NUMBER_FloatriderMemoryFreeSpace_gbyte",
+      "TECH_PARAM_DESCRIPTION" : "Remaining space in the SD card of the Floatrider sensor (in GB)."
+   },
+   "TECH_PARAM_171" :
+   {
       "TECH_PARAM_DEC_ID" : "174",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Accrochage à la remontée",
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_HangingAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float is hanged during ascent."
    },
-   "TECH_PARAM_168" :
+   "TECH_PARAM_172" :
    {
       "TECH_PARAM_DEC_ID" : "175",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1343,7 +1375,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_HangingEscapeAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float escaped from hanging during ascent."
    },
-   "TECH_PARAM_169" :
+   "TECH_PARAM_173" :
    {
       "TECH_PARAM_DEC_ID" : "176",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1351,7 +1383,7 @@
       "TECH_PARAM_NAME" : "CLOCK_DateOfEmergencyAscent_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "date of emergency ascent"
    },
-   "TECH_PARAM_170" :
+   "TECH_PARAM_174" :
    {
       "TECH_PARAM_DEC_ID" : "177",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1359,7 +1391,7 @@
       "TECH_PARAM_NAME" : "PRES_Now_dbar",
       "TECH_PARAM_DESCRIPTION" : "test message data reporting pressure at the surface during drift - cycle 0"
    },
-   "TECH_PARAM_171" :
+   "TECH_PARAM_175" :
    {
       "TECH_PARAM_DEC_ID" : "178",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1367,7 +1399,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_BrakingDuringDescentAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the descent speed is too high and the float brakes."
    },
-   "TECH_PARAM_172" :
+   "TECH_PARAM_176" :
    {
       "TECH_PARAM_DEC_ID" : "179",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1375,7 +1407,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_PRES_BrakingDuringDescentAlarm_dbar",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the descent speed is too high and the float brakes."
    },
-   "TECH_PARAM_173" :
+   "TECH_PARAM_177" :
    {
       "TECH_PARAM_DEC_ID" : "183",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1383,7 +1415,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_EndOfLifeAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float switches to the End Of Life mode. When reported as a NUMBER, it provides the reason of the End Of Life (see float manual for details)."
    },
-   "TECH_PARAM_174" :
+   "TECH_PARAM_178" :
    {
       "TECH_PARAM_DEC_ID" : "250",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1391,7 +1423,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_TIME_GpsTimeOffsetForBgcTimeAdj_seconds",
       "TECH_PARAM_DESCRIPTION" : "GPS time offset used to adjust all BGC times of the cycle (it is the GPS time offset set before transmission of the previous cycle)."
    },
-   "TECH_PARAM_175" :
+   "TECH_PARAM_179" :
    {
       "TECH_PARAM_DEC_ID" : "251",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1399,7 +1431,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_TIME_DescProfTimeOffsetForBgcTimeAdj_seconds",
       "TECH_PARAM_DESCRIPTION" : "Estimated time offset used to adjust descending profile BGC times."
    },
-   "TECH_PARAM_176" :
+   "TECH_PARAM_180" :
    {
       "TECH_PARAM_DEC_ID" : "252",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1407,7 +1439,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_TIME_AscProfTimeOffsetForBgcTimeAdj_seconds",
       "TECH_PARAM_DESCRIPTION" : "Estimated time offset used to adjust ascending profile BGC times."
    },
-   "TECH_PARAM_177" :
+   "TECH_PARAM_181" :
    {
       "TECH_PARAM_DEC_ID" : "261",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1415,7 +1447,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceAlgorithmActivated_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Was the Ice Algorithm  activated or not for this particular cycle? 0 = no, 1 = yes"
    },
-   "TECH_PARAM_178" :
+   "TECH_PARAM_182" :
    {
       "TECH_PARAM_DEC_ID" : "262",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1423,7 +1455,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceHangingDetectionAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with a collision (float hanging)."
    },
-   "TECH_PARAM_179" :
+   "TECH_PARAM_183" :
    {
       "TECH_PARAM_DEC_ID" : "263",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1431,7 +1463,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceIsaDetectionAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with ISA algorithm."
    },
-   "TECH_PARAM_180" :
+   "TECH_PARAM_184" :
    {
       "TECH_PARAM_DEC_ID" : "264",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1439,7 +1471,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceNoSurfacePeriod_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float is still not surfacing (even without Ice detection) due to Ice advoidance algorithm."
    },
-   "TECH_PARAM_181" :
+   "TECH_PARAM_185" :
    {
       "TECH_PARAM_DEC_ID" : "265",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1447,7 +1479,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceSatMaskDetectionAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with the satellite mask."
    },
-   "TECH_PARAM_182" :
+   "TECH_PARAM_186" :
    {
       "TECH_PARAM_DEC_ID" : "266",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1455,7 +1487,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceForcedAscentAlarm_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when irrespective of other tests (e.g. ISA), the ice algorithm forced ascent to the surface."
    },
-   "TECH_PARAM_183" :
+   "TECH_PARAM_187" :
    {
       "TECH_PARAM_DEC_ID" : "267",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1463,7 +1495,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceForcedAscentAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when irrespective of other tests (e.g. ISA), the ice algorithm forced ascent to the surface."
    },
-   "TECH_PARAM_184" :
+   "TECH_PARAM_188" :
    {
       "TECH_PARAM_DEC_ID" : "270",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
@@ -1471,7 +1503,7 @@
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceProfileAbortAlarm_YYYYMMDDHHMMSS",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the profile has been aborted by Ice detection."
    },
-   "TECH_PARAM_185" :
+   "TECH_PARAM_189" :
    {
       "TECH_PARAM_DEC_ID" : "268",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1479,7 +1511,7 @@
       "TECH_PARAM_NAME" : "PRES_IceAvoidance_dbar",
       "TECH_PARAM_DESCRIPTION" : "Pressure when float avoids ice"
    },
-   "TECH_PARAM_186" :
+   "TECH_PARAM_190" :
    {
       "TECH_PARAM_DEC_ID" : "249",
       "TECH_PARAM_MSG_ID" : "TECH",
@@ -1487,7 +1519,7 @@
       "TECH_PARAM_NAME" : "FLAG_IceDetected_bit",
       "TECH_PARAM_DESCRIPTION" : "aborted profile count - increments by one for each profile interrupted by ice detection. If units are 'bit' then represents the ice evasion record for the last 8 profiles with the latest profile in the least significant bit."
    },
-   "TECH_PARAM_187" :
+   "TECH_PARAM_191" :
    {
       "TECH_PARAM_DEC_ID" : "269",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",

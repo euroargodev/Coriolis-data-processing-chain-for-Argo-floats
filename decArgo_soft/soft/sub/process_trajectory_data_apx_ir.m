@@ -819,7 +819,8 @@ if ((~isempty(a_profLrData)) && (~isempty(a_profLrData.dates)))
          if (~isempty(a_profLrData.dataAdj))
             measStruct.paramDataAdj = a_profLrData.dataAdj(idLev, :);
          end
-         
+         measStruct.profNumForReport = a_profLrData.profNumForReport;
+
          trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
       end
    end
@@ -897,6 +898,7 @@ if (~isempty(finalProf))
       if (~isempty(finalProf.dataAdj))
          measStruct.paramDataAdj = finalProf.dataAdj(finalId, :);
       end
+      measStruct.profNumForReport = finalProf.profNumForReport;
    else
       measStruct = get_traj_one_meas_init_struct();
       measStruct.measCode = g_MC_AscProfDeepestBin;
@@ -906,6 +908,7 @@ if (~isempty(finalProf))
       if (~isempty(finalProf.dataAdj))
          measStruct.paramDataAdj = finalProf.dataAdj(finalId, :);
       end
+      measStruct.profNumForReport = finalProf.profNumForReport;
    end
    
    trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];

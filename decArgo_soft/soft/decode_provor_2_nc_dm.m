@@ -173,7 +173,10 @@ else
 end
 
 % save the XML report
-xmlwrite(xmlFileName, g_decArgo_xmlReportDOMNode);
+writer = matlab.io.xml.dom.DOMWriter;
+writer.Configuration.FormatPrettyPrint = true;
+writeToFile(writer, g_decArgo_xmlReportDOMNode, xmlFileName);
+
 % if (strcmp(status, 'nok') == 1)
 %    edit(xmlFileName);
 % end

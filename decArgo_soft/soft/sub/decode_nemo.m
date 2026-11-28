@@ -57,10 +57,7 @@ global g_decArgo_reportStruct;
 
 % configuration values
 global g_decArgo_floatInformationFileName;
-global g_decArgo_dirInputJsonTechLabelFile;
-global g_decArgo_dirInputJsonConfLabelFile;
-global g_decArgo_generateNcTraj31;
-global g_decArgo_generateNcTraj32;
+global g_decArgo_generateNcTraj;
 global g_decArgo_generateNcMultiProf;
 global g_decArgo_generateNcMonoProf;
 global g_decArgo_generateNcTech;
@@ -114,6 +111,9 @@ global g_decArgo_addParamListCdom;
 global g_decArgo_addParamListRadiometry;
 global g_decArgo_addParamListCp;
 global g_decArgo_addParamListTurbidity;
+global g_decArgo_addParamListPal;
+global g_decArgo_addParamListRamsesAcc;
+global g_decArgo_addParamListImu;
 
 % directory of json meta-data files
 global g_decArgo_dirInputJsonFloatMetaDataFile;
@@ -165,6 +165,9 @@ for idFloat = 1:nbFloats
    g_decArgo_addParamListRadiometry = [];
    g_decArgo_addParamListCp = [];
    g_decArgo_addParamListTurbidity = [];
+   g_decArgo_addParamListPal = [];
+   g_decArgo_addParamListRamsesAcc = [];
+   g_decArgo_addParamListImu = [];
    
    g_decArgo_sensorMountedOnFloat = [];
    
@@ -259,14 +262,14 @@ for idFloat = 1:nbFloats
       
       % get NetCDF technical parameter list
       [g_decArgo_outputNcParamId, g_decArgo_outputNcParamLabel, g_decArgo_outputNcParamDescription] = ...
-         get_nc_tech_parameters_json(g_decArgo_dirInputJsonTechLabelFile, floatDecId);
+         get_nc_tech_parameters_json(floatDecId);
       
       g_decArgo_outputNcParamLabelInfo = [];
       g_decArgo_outputNcParamLabelInfoCounter = 2;
       
       % get NetCDF configuration parameter list
       [g_decArgo_outputNcConfParamId, g_decArgo_outputNcConfParamLabel, g_decArgo_outputNcConfParamDescription] = ...
-         get_nc_config_parameters_json(g_decArgo_dirInputJsonConfLabelFile, floatDecId);
+         get_nc_config_parameters_json(floatDecId);
    end
    
    % decode float cycles
@@ -351,7 +354,7 @@ for idFloat = 1:nbFloats
       end
       
       % NetCDF TRAJ file
-      if ((g_decArgo_generateNcTraj31 ~= 0) || (g_decArgo_generateNcTraj32 ~= 0))
+      if (g_decArgo_generateNcTraj ~= 0)
          create_nc_traj_file(floatDecId, ...
             tabTrajNMeas, tabTrajNCycle, additionalMetaData);
       end

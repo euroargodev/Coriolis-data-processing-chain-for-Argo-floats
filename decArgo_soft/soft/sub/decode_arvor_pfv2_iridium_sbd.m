@@ -128,8 +128,8 @@ g_decArgo_transTimes = get_pfv2_trans_times_init_struct;
 % delay to recover config messages before launch date
 global g_decArgo_maxIntervalToRecoverConfigMessageBeforeLaunchDate;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % mission, loop and cycle management
 global g_decArgo_missionLoopCycle;
@@ -146,6 +146,18 @@ g_decArgo_metaFromTech = get_pfv2_meta_from_tech_init_struct;
 % debug mode (to avoid creating float files from SBD)
 global g_decArgo_pfv2DebugMode
 g_decArgo_pfv2DebugMode = 0;
+
+% list of ICE aborted profiles
+global g_decArgo_tabIceAbortedProf
+g_decArgo_tabIceAbortedProf = [];
+
+% last surface time
+global g_decArgo_lastSurfTime;
+g_decArgo_lastSurfTime = nan;
+
+% breakup period start time
+global g_decArgo_breakupStartTime;
+g_decArgo_breakupStartTime = nan;
 
 
 if (g_decArgo_pfv2DebugMode)
@@ -215,7 +227,7 @@ end
 
 % inits for output CSV file
 if (~isempty(g_decArgo_outputCsvFileId))
-   header = 'WMO #; Mission #; Cycle #; Info type';
+   header = 'Ice info; WMO #; Mission #; Cycle #; Info type;;;;Breakup start;From Breakup - 24h;Last surfacing;From last surf.';
    fprintf(g_decArgo_outputCsvFileId, '%s\n', header);
 end
 
@@ -390,7 +402,7 @@ fprintf('\nDEC_INFO: generating float files\n');
 % 4: final file size
 % 5: SBD file information (1: SBD file name, 2: SBD file date, 3: SBD file size, 4: data file size)
 
-fileInfo = create_data_files_pfv2(tabMailFileName(mailWithSbd), tabMailFileDate(mailWithSbd), ...
+fileInfo = create_data_files_pfv2_sbd(tabMailFileName(mailWithSbd), tabMailFileDate(mailWithSbd), ...
    g_decArgo_archiveSbdDirectory, ...
    g_decArgo_archiveDataDirectory, g_decArgo_archiveDataGzDirectory);
 
@@ -421,11 +433,11 @@ end
 % 8: tabTechBuoy
 % 9: tabTechSpy
 % 10: selfTestDate or settingDate or cycleLastDate
-% 11: float HEX base file Name
-% 12: float final file name
-% 13: zip file size
-% 14: final file size
-% 15: SBD file information (1: SBD file name, 2: SBD file date, 3: SBD file size, 4: data file size
+% 11: fileInfo #1: float HEX base file Name
+% 12: fileInfo #2: float final file name
+% 13: fileInfo #3: zip file size
+% 14: fileInfo #4: final file size
+% 15: fileInfo #5: SBD file information (1: SBD file name, 2: SBD file date, 3: SBD file size, 4: data file size)
 
 floatData = decode_pfv2_data_files(fileInfo, a_decoderId);
 
@@ -444,6 +456,8 @@ floatData = decode_pfv2_data_files(fileInfo, a_decoderId);
 % 14 to 19: nb meas from sensor #2 for phases #0 to #5
 % 20: sensor #3 data flag
 % 21 to 26: nb meas from sensor #3 for phases #0 to #5
+% 28: sensor #4 data flag
+% 29 to 34: nb meas from sensor #4 for phases #0 to #5
 
 floatBuffers = create_decoding_buffers_pfv2(floatData, a_decoderId);
 
@@ -481,34 +495,36 @@ if (~isempty(g_decArgo_outputCsvFileId))
 else
    
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-   % process ONLY COMPLETED received data for NetCDF output
    bufferList = floatBuffers(:, 2);
    bufferNumList = setdiff(unique(bufferList), -1);
    for bufNum = bufferNumList'
       idFile = find(bufferList == bufNum);
       cycleNum = unique(floatBuffers(idFile, 3));
       deepCycleFlag = unique(floatBuffers(idFile, 5));
-      if (unique(floatBuffers(idFile, 4)) == 1)
-         [o_tabProfiles, ...
-            o_tabTrajNMeas, o_tabTrajNCycle, ...
-            o_tabNcTechIndex, o_tabNcTechVal, ...
-            o_tabTechNMeas, o_tabTechAuxNMeas] = process_decoded_data_pfv2( ...
-            floatData(floatBuffers(idFile, 1), :), cycleNum, deepCycleFlag, a_decoderId, ...
-            o_tabProfiles, ...
-            o_tabTrajNMeas, o_tabTrajNCycle, ...
-            o_tabNcTechIndex, o_tabNcTechVal, ...
-            o_tabTechNMeas, o_tabTechAuxNMeas);
+      if (all(floatBuffers(idFile, 4) == 1))
+         fprintf('DEC_INFO: Float #%d Cycle #%d\n', ...
+            g_decArgo_floatNum, cycleNum);
       else
-         fprintf('DEC_INFO: Float #%d Cycle #%d: UNCOMPLETED BUFFER - data ignored (%d files)\n', ...
-            g_decArgo_floatNum, cycleNum, length(idFile));
+         fprintf('DEC_INFO: Float #%d Cycle #%d - UNCOMPLETED BUFFER\n', ...
+            g_decArgo_floatNum, cycleNum);
       end
+
+      [o_tabProfiles, ...
+         o_tabTrajNMeas, o_tabTrajNCycle, ...
+         o_tabNcTechIndex, o_tabNcTechVal, ...
+         o_tabTechNMeas, o_tabTechAuxNMeas] = process_decoded_data_pfv2( ...
+         floatData(floatBuffers(idFile, 1), :), cycleNum, deepCycleFlag, a_decoderId, ...
+         o_tabProfiles, ...
+         o_tabTrajNMeas, o_tabTrajNCycle, ...
+         o_tabNcTechIndex, o_tabNcTechVal, ...
+         o_tabTechNMeas, o_tabTechAuxNMeas);
    end
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % process delayed information (TET, FMT, LMT, Iridium fixes, profiles
    % location) and update TRAJ and PROF data
    [o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles] = ...
-      process_delayed_data_pfv2(o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles);
+      process_delayed_data_pfv2(o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles, a_decoderId, a_launchDate);
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % sort trajectory data structures according to the predefined measurement
@@ -519,7 +535,7 @@ else
    % finalize NetCDF output
 
    % add interpolated/extrapolated profile locations
-   o_tabProfiles = fill_empty_profile_locations_ir_sbd(g_decArgo_gpsData, o_tabProfiles);
+   o_tabProfiles = fill_empty_profile_locations_arvor_pfv2(g_decArgo_gpsData, o_tabProfiles);
    
    % update the output cycle number in the structures
    [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle, o_tabTechNMeas, o_tabTechAuxNMeas] = ...
@@ -543,10 +559,10 @@ else
    [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
       compute_rt_adjusted_param(o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle, a_launchDate, 0, a_decoderId);
 
-   if (g_decArgo_generateNcTraj32 ~= 0)
+   if (g_decArgo_generateNcTraj ~= 0)
       % report profile PARAMETER adjustments in TRAJ data
       [o_tabTrajNMeas, o_tabTrajNCycle] = report_rt_adjusted_profile_data_in_trajectory( ...
-         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles);
+         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles, a_decoderId);
    end
    
    if (g_decArgo_realtimeFlag)

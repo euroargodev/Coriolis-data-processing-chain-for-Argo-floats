@@ -35,6 +35,9 @@ global g_decArgo_sensorMountedOnFloat;
 global g_decArgo_decoderIdListNkeCts4;
 global g_decArgo_decoderIdListNkeCts5Usea;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 % collect information on drift measurement profiles
 driftInfo = [];
@@ -319,6 +322,9 @@ if (~isempty(driftInfo))
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % compute UVP derived parameters
    idSensor107 = find((driftInfo(:, 2) == 107) & (driftInfo(:, 3) == 0));
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    idSensor107 = find((driftInfo(:, 2) == 7) & (driftInfo(:, 3) == 0));
+   % end
    for idP = 1:length(idSensor107)
       a_tabDrift(driftInfo(idSensor107(idP), 1)) = compute_drift_derived_parameters_for_UVP(a_tabDrift(driftInfo(idSensor107(idP), 1)));
    end
@@ -333,13 +339,20 @@ if (~isempty(driftInfo))
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % compute RAMSES_ACC derived parameters
    idSensor109 = find((driftInfo(:, 2) == 109) & (driftInfo(:, 3) == 0));
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    idSensor109 = find((driftInfo(:, 2) == 9) & (driftInfo(:, 3) == 0));
+   % end
    for idP = 1:length(idSensor109)
       a_tabDrift(driftInfo(idSensor109(idP), 1)) = compute_drift_derived_parameters_for_RAMSES_ACC(a_tabDrift(driftInfo(idSensor109(idP), 1)));
    end
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % compute RAMSES_ARC derived parameters
+   % SPECTRAL QC
    idSensor112 = find((driftInfo(:, 2) == 112) & (driftInfo(:, 3) == 0));
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    idSensor112 = find((driftInfo(:, 2) == 12) & (driftInfo(:, 3) == 0));
+   % end
    for idP = 1:length(idSensor112)
       a_tabDrift(driftInfo(idSensor112(idP), 1)) = compute_drift_derived_parameters_for_RAMSES_ARC(a_tabDrift(driftInfo(idSensor112(idP), 1)));
    end
@@ -406,10 +419,6 @@ function [o_driftOcr] = compute_drift_derived_parameters_for_OCR(a_driftOcr)
 % output parameters initialization
 o_driftOcr = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the drift profile
 paramNameList = {a_driftOcr.paramList.name};
@@ -427,24 +436,24 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-      downIrr380 = compute_DOWN_IRRADIANCE380_105_to_112_121_to_133_135_to_141( ...
+      downIrr380 = compute_DOWN_IRR380_105_to_112_121_to_133_135_to_142( ...
          a_driftOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftOcr.data(:, end+1) = downIrr380;
-      if (isempty(a_driftOcr.dataQc))
-         a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr380Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr380Qc(find(downIrr380 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftOcr.dataQc(:, end+1) = downIrr380Qc;
+      % if (isempty(a_driftOcr.dataQc))
+      %    a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr380Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr380Qc(find(downIrr380 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftOcr.dataQc(:, end+1) = downIrr380Qc;
 
       if (~isempty(a_driftOcr.dataAdj))
          a_driftOcr.dataAdj(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftOcr.dataAdjQc))
-            a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-         end
-         a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftOcr.dataAdjQc))
+         %    a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftOcr.paramList = [a_driftOcr.paramList derivedParam];
@@ -467,24 +476,24 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-      downIrr412 = compute_DOWN_IRRADIANCE412_105_to_112_121_to_132_135_to_137_141( ...
+      downIrr412 = compute_DOWN_IRR412_105_to_112_121_to_132_135_to_137_141_142( ...
          a_driftOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftOcr.data(:, end+1) = downIrr412;
-      if (isempty(a_driftOcr.dataQc))
-         a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr412Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr412Qc(find(downIrr412 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftOcr.dataQc(:, end+1) = downIrr412Qc;
+      % if (isempty(a_driftOcr.dataQc))
+      %    a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr412Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr412Qc(find(downIrr412 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftOcr.dataQc(:, end+1) = downIrr412Qc;
 
       if (~isempty(a_driftOcr.dataAdj))
          a_driftOcr.dataAdj(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftOcr.dataAdjQc))
-            a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-         end
-         a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftOcr.dataAdjQc))
+         %    a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftOcr.paramList = [a_driftOcr.paramList derivedParam];
@@ -507,24 +516,24 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-      downIrr443 = compute_DOWN_IRRADIANCE443_130_133_138_to_140( ...
+      downIrr443 = compute_DOWN_IRR443_130_133_138_to_140( ...
          a_driftOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftOcr.data(:, end+1) = downIrr443;
-      if (isempty(a_driftOcr.dataQc))
-         a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr443Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr443Qc(find(downIrr443 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftOcr.dataQc(:, end+1) = downIrr443Qc;
+      % if (isempty(a_driftOcr.dataQc))
+      %    a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr443Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr443Qc(find(downIrr443 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftOcr.dataQc(:, end+1) = downIrr443Qc;
 
       if (~isempty(a_driftOcr.dataAdj))
          a_driftOcr.dataAdj(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftOcr.dataAdjQc))
-            a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-         end
-         a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftOcr.dataAdjQc))
+         %    a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftOcr.paramList = [a_driftOcr.paramList derivedParam];
@@ -547,24 +556,24 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-      downIrr490 = compute_DOWN_IRRADIANCE490_105_to_112_121_to_133_135_to_141( ...
+      downIrr490 = compute_DOWN_IRR490_105_to_112_121_to_133_135_to_142( ...
          a_driftOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftOcr.data(:, end+1) = downIrr490;
-      if (isempty(a_driftOcr.dataQc))
-         a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr490Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr490Qc(find(downIrr490 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftOcr.dataQc(:, end+1) = downIrr490Qc;
+      % if (isempty(a_driftOcr.dataQc))
+      %    a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr490Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr490Qc(find(downIrr490 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftOcr.dataQc(:, end+1) = downIrr490Qc;
 
       if (~isempty(a_driftOcr.dataAdj))
          a_driftOcr.dataAdj(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftOcr.dataAdjQc))
-            a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-         end
-         a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftOcr.dataAdjQc))
+         %    a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftOcr.paramList = [a_driftOcr.paramList derivedParam];
@@ -587,24 +596,24 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-      downIrr555 = compute_DOWN_IRRADIANCE555_133_138_to_140( ...
+      downIrr555 = compute_DOWN_IRR555_133_138_to_140( ...
          a_driftOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftOcr.data(:, end+1) = downIrr555;
-      if (isempty(a_driftOcr.dataQc))
-         a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr555Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr555Qc(find(downIrr555 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftOcr.dataQc(:, end+1) = downIrr555Qc;
+      % if (isempty(a_driftOcr.dataQc))
+      %    a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr555Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr555Qc(find(downIrr555 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftOcr.dataQc(:, end+1) = downIrr555Qc;
 
       if (~isempty(a_driftOcr.dataAdj))
          a_driftOcr.dataAdj(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftOcr.dataAdjQc))
-            a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-         end
-         a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftOcr.dataAdjQc))
+         %    a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftOcr.paramList = [a_driftOcr.paramList derivedParam];
@@ -627,24 +636,24 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-      downIrr665 = compute_DOWN_IRRADIANCE665_130( ...
+      downIrr665 = compute_DOWN_IRR665_130( ...
          a_driftOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftOcr.data(:, end+1) = downIrr665;
-      if (isempty(a_driftOcr.dataQc))
-         a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-      end
-      downIrr665Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
-      downIrr665Qc(find(downIrr665 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftOcr.dataQc(:, end+1) = downIrr665Qc;
+      % if (isempty(a_driftOcr.dataQc))
+      %    a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrr665Qc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downIrr665Qc(find(downIrr665 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftOcr.dataQc(:, end+1) = downIrr665Qc;
 
       if (~isempty(a_driftOcr.dataAdj))
          a_driftOcr.dataAdj(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftOcr.dataAdjQc))
-            a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-         end
-         a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftOcr.dataAdjQc))
+         %    a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftOcr.paramList = [a_driftOcr.paramList derivedParam];
@@ -667,24 +676,24 @@ for idP = 1:length(paramToDeriveList)
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-      downPar = compute_DOWNWELLING_PAR_1xx_5_to_12_21_to_29_32_35_to_37_41( ...
+      downPar = compute_DOWNWELLING_PAR_1xx_5_to_12_21_to_29_32_35_to_37_41_42( ...
          a_driftOcr.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftOcr.data(:, end+1) = downPar;
-      if (isempty(a_driftOcr.dataQc))
-         a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-      end
-      downParQc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
-      downParQc(find(downPar ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftOcr.dataQc(:, end+1) = downParQc;
+      % if (isempty(a_driftOcr.dataQc))
+      %    a_driftOcr.dataQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+      % end
+      % downParQc = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+      % downParQc(find(downPar ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftOcr.dataQc(:, end+1) = downParQc;
 
       if (~isempty(a_driftOcr.dataAdj))
          a_driftOcr.dataAdj(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftOcr.dataAdjQc))
-            a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
-         end
-         a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftOcr.dataAdjQc))
+         %    a_driftOcr.dataAdjQc = ones(size(a_driftOcr.data, 1), length(a_driftOcr.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftOcr.dataAdjQc(:, end+1) = ones(size(a_driftOcr.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftOcr.paramList = [a_driftOcr.paramList derivedParam];
@@ -725,10 +734,6 @@ function [o_driftCrover] = compute_drift_derived_parameters_for_CROVER(a_driftCr
 % output parameters initialization
 o_driftCrover = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the profile
 paramNameList = {a_driftCrover.paramList.name};
@@ -756,11 +761,11 @@ for idP = 1:length(paramToDeriveList)
       idFDerivedParam = find(strcmp({a_driftCrover.paramList.name}, derivedParamList{idP}), 1);
       if (isempty(idFDerivedParam))
          a_driftCrover.data(:, end+1) = ones(size(a_driftCrover.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftCrover.dataQc))
-            a_driftCrover.dataQc = ones(size(a_driftCrover.data, 1), length(a_driftCrover.paramList))*g_decArgo_qcDef;
-         else
-            a_driftCrover.dataQc(:, end+1) = ones(size(a_driftCrover.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (isempty(a_driftCrover.dataQc))
+         %    a_driftCrover.dataQc = ones(size(a_driftCrover.data, 1), length(a_driftCrover.paramList))*g_decArgo_qcDef;
+         % else
+         %    a_driftCrover.dataQc(:, end+1) = ones(size(a_driftCrover.data, 1), 1)*g_decArgo_qcDef;
+         % end
          a_driftCrover.paramList = [a_driftCrover.paramList derivedParam];
          if (~isempty(a_driftCrover.paramDataMode))
             a_driftCrover.paramDataMode = [a_driftCrover.paramDataMode ' '];
@@ -771,9 +776,9 @@ for idP = 1:length(paramToDeriveList)
       end
 
       a_driftCrover.data(:, derivedParamId) = cp660;
-      cp660Qc = ones(size(a_driftCrover.data, 1), 1)*g_decArgo_qcDef;
-      cp660Qc(find(cp660 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftCrover.dataQc(:, derivedParamId) = cp660Qc;
+      % cp660Qc = ones(size(a_driftCrover.data, 1), 1)*g_decArgo_qcDef;
+      % cp660Qc(find(cp660 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftCrover.dataQc(:, derivedParamId) = cp660Qc;
    end
 end
 
@@ -811,10 +816,6 @@ function [o_driftEco2] = compute_drift_derived_parameters_for_ECO2( ...
 % output parameters initialization
 o_driftEco2 = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the profile
 paramNameList = {a_driftEco2.paramList.name};
@@ -837,19 +838,19 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftEco2.data(:, end+1) = chla;
-      if (isempty(a_driftEco2.dataQc))
-         a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-      end
-      chlaQc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-      chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEco2.dataQc(:, end+1) = chlaQc;
+      % if (isempty(a_driftEco2.dataQc))
+      %    a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaQc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+      % chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEco2.dataQc(:, end+1) = chlaQc;
 
       if (~isempty(a_driftEco2.dataAdj))
          a_driftEco2.dataAdj(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftEco2.dataAdjQc))
-            a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-         end
-         a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftEco2.dataAdjQc))
+         %    a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftEco2.paramList = [a_driftEco2.paramList derivedParam];
@@ -859,21 +860,21 @@ for idP = 1:length(paramToDeriveList)
 
       % duplicate CHLA profile as CHLA_FLUORESCENCE one
       a_driftEco2.data(:, end+1) = chla;
-      if (isempty(a_driftEco2.dataQc))
-         a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-      end
-      chlaFluoQc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-      chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEco2.dataQc(:, end+1) = chlaFluoQc;
+      % if (isempty(a_driftEco2.dataQc))
+      %    a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaFluoQc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+      % chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEco2.dataQc(:, end+1) = chlaFluoQc;
 
       chlaFluoParam = get_netcdf_param_attributes('CHLA_FLUORESCENCE');
 
       if (~isempty(a_driftEco2.dataAdj))
          a_driftEco2.dataAdj(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*chlaFluoParam.fillValue;
-         if (isempty(a_driftEco2.dataAdjQc))
-            a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-         end
-         a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftEco2.dataAdjQc))
+         %    a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftEco2.paramList = [a_driftEco2.paramList chlaFluoParam];
@@ -899,15 +900,15 @@ if (isempty(a_driftCtd))
       if (~isempty(idF))
          derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
          a_driftEco2.data(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-         if (~isempty(a_driftEco2.dataQc))
-            a_driftEco2.dataQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftEco2.dataQc))
+         %    a_driftEco2.dataQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+         % end
 
          if (~isempty(a_driftEco2.dataAdj))
             a_driftEco2.dataAdj(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftEco2.dataAdjQc))
-               a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftEco2.dataAdjQc))
+            %    a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+            % end
          end
 
          a_driftEco2.paramList = [a_driftEco2.paramList derivedParam];
@@ -958,31 +959,31 @@ else
 
          if (~isempty(bbp700))
             a_driftEco2.data(:, end+1) = bbp700;
-            if (isempty(a_driftEco2.dataQc))
-               a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-            end
-            bbp700Qc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-            bbp700Qc(find(bbp700 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-            a_driftEco2.dataQc(:, end+1) = bbp700Qc;
+            % if (isempty(a_driftEco2.dataQc))
+            %    a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+            % end
+            % bbp700Qc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+            % bbp700Qc(find(bbp700 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+            % a_driftEco2.dataQc(:, end+1) = bbp700Qc;
 
             if (~isempty(a_driftEco2.dataAdj))
                a_driftEco2.dataAdj(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-               if (isempty(a_driftEco2.dataAdjQc))
-                  a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-               end
-               a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+               % if (isempty(a_driftEco2.dataAdjQc))
+               %    a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+               % end
+               % a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
             end
          else
             a_driftEco2.data(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftEco2.dataQc))
-               a_driftEco2.dataQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftEco2.dataQc))
+            %    a_driftEco2.dataQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+            % end
 
             if (~isempty(a_driftEco2.dataAdj))
                a_driftEco2.dataAdj(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-               if (~isempty(a_driftEco2.dataAdjQc))
-                  a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-               end
+               % if (~isempty(a_driftEco2.dataAdjQc))
+               %    a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+               % end
             end
          end
          a_driftEco2.paramList = [a_driftEco2.paramList derivedParam];
@@ -1020,31 +1021,31 @@ else
 
          if (~isempty(bbp532))
             a_driftEco2.data(:, end+1) = bbp532;
-            if (isempty(a_driftEco2.dataQc))
-               a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-            end
-            bbp532Qc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-            bbp532Qc(find(bbp532 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-            a_driftEco2.dataQc(:, end+1) = bbp532Qc;
+            % if (isempty(a_driftEco2.dataQc))
+            %    a_driftEco2.dataQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+            % end
+            % bbp532Qc = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+            % bbp532Qc(find(bbp532 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+            % a_driftEco2.dataQc(:, end+1) = bbp532Qc;
 
             if (~isempty(a_driftEco2.dataAdj))
                a_driftEco2.dataAdj(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-               if (isempty(a_driftEco2.dataAdjQc))
-                  a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
-               end
-               a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+               % if (isempty(a_driftEco2.dataAdjQc))
+               %    a_driftEco2.dataAdjQc = ones(size(a_driftEco2.data, 1), length(a_driftEco2.paramList))*g_decArgo_qcDef;
+               % end
+               % a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
             end
          else
             a_driftEco2.data(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftEco2.dataQc))
-               a_driftEco2.dataQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftEco2.dataQc))
+            %    a_driftEco2.dataQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+            % end
 
             if (~isempty(a_driftEco2.dataAdj))
                a_driftEco2.dataAdj(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*derivedParam.fillValue;
-               if (~isempty(a_driftEco2.dataAdjQc))
-                  a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
-               end
+               % if (~isempty(a_driftEco2.dataAdjQc))
+               %    a_driftEco2.dataAdjQc(:, end+1) = ones(size(a_driftEco2.data, 1), 1)*g_decArgo_qcDef;
+               % end
             end
          end
          a_driftEco2.paramList = [a_driftEco2.paramList derivedParam];
@@ -1089,10 +1090,6 @@ function [o_driftEco3] = compute_drift_derived_parameters_for_ECO3( ...
 % output parameters initialization
 o_driftEco3 = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the profile
 paramNameList = {a_driftEco3.paramList.name};
@@ -1115,18 +1112,18 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftEco3.data(:, end+1) = chla;
-      if (isempty(a_driftEco3.dataQc))
-         a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-      end
-      chlaQc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-      chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEco3.dataQc(:, end+1) = chlaQc;
+      % if (isempty(a_driftEco3.dataQc))
+      %    a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaQc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+      % chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEco3.dataQc(:, end+1) = chlaQc;
 
       if (~isempty(a_driftEco3.dataAdj))
          a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-         if (~isempty(a_driftEco3.dataAdjQc))
-            a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftEco3.dataAdjQc))
+         %    a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+         % end
       end
 
       a_driftEco3.paramList = [a_driftEco3.paramList derivedParam];
@@ -1136,20 +1133,20 @@ for idP = 1:length(paramToDeriveList)
 
       % duplicate CHLA profile as CHLA_FLUORESCENCE one
       a_driftEco3.data(:, end+1) = chla;
-      if (isempty(a_driftEco3.dataQc))
-         a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-      end
-      chlaFluoQc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-      chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEco3.dataQc(:, end+1) = chlaFluoQc;
+      % if (isempty(a_driftEco3.dataQc))
+      %    a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaFluoQc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+      % chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEco3.dataQc(:, end+1) = chlaFluoQc;
 
       chlaFluoParam = get_netcdf_param_attributes('CHLA_FLUORESCENCE');
 
       if (~isempty(a_driftEco3.dataAdj))
          a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*chlaFluoParam.fillValue;
-         if (~isempty(a_driftEco3.dataAdjQc))
-            a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftEco3.dataAdjQc))
+         %    a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+         % end
       end
 
       a_driftEco3.paramList = [a_driftEco3.paramList chlaFluoParam];
@@ -1177,18 +1174,18 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftEco3.data(:, end+1) = chla435;
-      if (isempty(a_driftEco3.dataQc))
-         a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-      end
-      chla435Qc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-      chla435Qc(find(chla435 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEco3.dataQc(:, end+1) = chla435Qc;
+      % if (isempty(a_driftEco3.dataQc))
+      %    a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+      % end
+      % chla435Qc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+      % chla435Qc(find(chla435 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEco3.dataQc(:, end+1) = chla435Qc;
 
       if (~isempty(a_driftEco3.dataAdj))
          a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-         if (~isempty(a_driftEco3.dataAdjQc))
-            a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftEco3.dataAdjQc))
+         %    a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+         % end
       end
 
       a_driftEco3.paramList = [a_driftEco3.paramList derivedParam];
@@ -1214,15 +1211,15 @@ if (isempty(a_driftCtd))
       if (~isempty(idF))
          derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
          a_driftEco3.data(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-         if (~isempty(a_driftEco3.dataQc))
-            a_driftEco3.dataQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftEco3.dataQc))
+         %    a_driftEco3.dataQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+         % end
 
          if (~isempty(a_driftEco3.dataAdj))
             a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftEco3.dataAdjQc))
-               a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftEco3.dataAdjQc))
+            %    a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+            % end
          end
 
          a_driftEco3.paramList = [a_driftEco3.paramList derivedParam];
@@ -1273,31 +1270,31 @@ else
 
          if (~isempty(bbp700))
             a_driftEco3.data(:, end+1) = bbp700;
-            if (isempty(a_driftEco3.dataQc))
-               a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-            end
-            bbp700Qc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-            bbp700Qc(find(bbp700 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-            a_driftEco3.dataQc(:, end+1) = bbp700Qc;
+            % if (isempty(a_driftEco3.dataQc))
+            %    a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+            % end
+            % bbp700Qc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+            % bbp700Qc(find(bbp700 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+            % a_driftEco3.dataQc(:, end+1) = bbp700Qc;
 
             if (~isempty(a_driftEco3.dataAdj))
                a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-               if (isempty(a_driftEco3.dataAdjQc))
-                  a_driftEco3.dataAdjQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-               end
-               a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+               % if (isempty(a_driftEco3.dataAdjQc))
+               %    a_driftEco3.dataAdjQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+               % end
+               % a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
             end
          else
             a_driftEco3.data(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftEco3.dataQc))
-               a_driftEco3.dataQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftEco3.dataQc))
+            %    a_driftEco3.dataQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+            % end
 
             if (~isempty(a_driftEco3.dataAdj))
                a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-               if (~isempty(a_driftEco3.dataAdjQc))
-                  a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-               end
+               % if (~isempty(a_driftEco3.dataAdjQc))
+               %    a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+               % end
             end
          end
          a_driftEco3.paramList = [a_driftEco3.paramList derivedParam];
@@ -1335,31 +1332,31 @@ else
 
          if (~isempty(bbp532))
             a_driftEco3.data(:, end+1) = bbp532;
-            if (isempty(a_driftEco3.dataQc))
-               a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-            end
-            bbp532Qc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-            bbp532Qc(find(bbp532 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-            a_driftEco3.dataQc(:, end+1) = bbp532Qc;
+            % if (isempty(a_driftEco3.dataQc))
+            %    a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+            % end
+            % bbp532Qc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+            % bbp532Qc(find(bbp532 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+            % a_driftEco3.dataQc(:, end+1) = bbp532Qc;
 
             if (~isempty(a_driftEco3.dataAdj))
                a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-               if (isempty(a_driftEco3.dataAdjQc))
-                  a_driftEco3.dataAdjQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-               end
-               a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+               % if (isempty(a_driftEco3.dataAdjQc))
+               %    a_driftEco3.dataAdjQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+               % end
+               % a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
             end
          else
             a_driftEco3.data(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftEco3.dataQc))
-               a_driftEco3.dataQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftEco3.dataQc))
+            %    a_driftEco3.dataQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+            % end
 
             if (~isempty(a_driftEco3.dataAdj))
                a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-               if (~isempty(a_driftEco3.dataAdjQc))
-                  a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-               end
+               % if (~isempty(a_driftEco3.dataAdjQc))
+               %    a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+               % end
             end
          end
          a_driftEco3.paramList = [a_driftEco3.paramList derivedParam];
@@ -1388,19 +1385,19 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftEco3.data(:, end+1) = cdom;
-      if (isempty(a_driftEco3.dataQc))
-         a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-      end
-      cdomQc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
-      cdomQc(find(cdom ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEco3.dataQc(:, end+1) = cdomQc;
+      % if (isempty(a_driftEco3.dataQc))
+      %    a_driftEco3.dataQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+      % end
+      % cdomQc = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+      % cdomQc(find(cdom ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEco3.dataQc(:, end+1) = cdomQc;
 
       if (~isempty(a_driftEco3.dataAdj))
          a_driftEco3.dataAdj(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftEco3.dataAdjQc))
-            a_driftEco3.dataAdjQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
-         end
-         a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftEco3.dataAdjQc))
+         %    a_driftEco3.dataAdjQc = ones(size(a_driftEco3.data, 1), length(a_driftEco3.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftEco3.dataAdjQc(:, end+1) = ones(size(a_driftEco3.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftEco3.paramList = [a_driftEco3.paramList derivedParam];
@@ -1442,10 +1439,6 @@ function [o_driftEcoFlntu] = compute_drift_derived_parameters_for_ECO_FLNTU( ...
 % output parameters initialization
 o_driftEcoFlntu = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the profile
 paramNameList = {a_driftEcoFlntu.paramList.name};
@@ -1468,19 +1461,19 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftEcoFlntu.data(:, end+1) = chla;
-      if (isempty(a_driftEcoFlntu.dataQc))
-         a_driftEcoFlntu.dataQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
-      end
-      chlaQc = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-      chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEcoFlntu.dataQc(:, end+1) = chlaQc;
+      % if (isempty(a_driftEcoFlntu.dataQc))
+      %    a_driftEcoFlntu.dataQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaQc = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+      % chlaQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEcoFlntu.dataQc(:, end+1) = chlaQc;
 
       if (~isempty(a_driftEcoFlntu.dataAdj))
          a_driftEcoFlntu.dataAdj(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftEcoFlntu.dataAdjQc))
-            a_driftEcoFlntu.dataAdjQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
-         end
-         a_driftEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftEcoFlntu.dataAdjQc))
+         %    a_driftEcoFlntu.dataAdjQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftEcoFlntu.paramList = [a_driftEcoFlntu.paramList derivedParam];
@@ -1490,21 +1483,21 @@ for idP = 1:length(paramToDeriveList)
 
       % duplicate CHLA profile as CHLA_FLUORESCENCE one
       a_driftEcoFlntu.data(:, end+1) = chla;
-      if (isempty(a_driftEcoFlntu.dataQc))
-         a_driftEcoFlntu.dataQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
-      end
-      chlaFluoQc = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-      chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEcoFlntu.dataQc(:, end+1) = chlaFluoQc;
+      % if (isempty(a_driftEcoFlntu.dataQc))
+      %    a_driftEcoFlntu.dataQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
+      % end
+      % chlaFluoQc = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+      % chlaFluoQc(find(chla ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEcoFlntu.dataQc(:, end+1) = chlaFluoQc;
 
       chlaFluoParam = get_netcdf_param_attributes('CHLA_FLUORESCENCE');
 
       if (~isempty(a_driftEcoFlntu.dataAdj))
          a_driftEcoFlntu.dataAdj(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*chlaFluoParam.fillValue;
-         if (isempty(a_driftEcoFlntu.dataAdjQc))
-            a_driftEcoFlntu.dataAdjQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
-         end
-         a_driftEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftEcoFlntu.dataAdjQc))
+         %    a_driftEcoFlntu.dataAdjQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftEcoFlntu.dataAdjQc(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftEcoFlntu.paramList = [a_driftEcoFlntu.paramList chlaFluoParam];
@@ -1526,22 +1519,22 @@ for idP = 1:length(paramToDeriveList)
    if (~isempty(idF))
       paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
       derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
-      
+
       turbi = compute_TURBIDITY_cts5_usea_and_302_303_1014( ...
          a_driftEcoFlntu.data(:, idF), ...
          paramToDerive.fillValue, derivedParam.fillValue);
-      
+
       % for CTS5 floats the derived parameter could be already in the list of
       % parameters => we should first look for it
-      
+
       idFDerivedParam = find(strcmp({a_driftEcoFlntu.paramList.name}, derivedParamList{idP}), 1);
       if (isempty(idFDerivedParam))
          a_driftEcoFlntu.data(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftEcoFlntu.dataQc))
-            a_driftEcoFlntu.dataQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
-         else
-            a_driftEcoFlntu.dataQc(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (isempty(a_driftEcoFlntu.dataQc))
+         %    a_driftEcoFlntu.dataQc = ones(size(a_driftEcoFlntu.data, 1), length(a_driftEcoFlntu.paramList))*g_decArgo_qcDef;
+         % else
+         %    a_driftEcoFlntu.dataQc(:, end+1) = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+         % end
          a_driftEcoFlntu.paramList = [a_driftEcoFlntu.paramList derivedParam];
          if (~isempty(a_driftEcoFlntu.paramDataMode))
             a_driftEcoFlntu.paramDataMode = [a_driftEcoFlntu.paramDataMode ' '];
@@ -1550,11 +1543,11 @@ for idP = 1:length(paramToDeriveList)
       else
          derivedParamId = idFDerivedParam;
       end
-      
+
       a_driftEcoFlntu.data(:, derivedParamId) = turbi;
-      turbiQc = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
-      turbiQc(find(turbi ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftEcoFlntu.dataQc(:, derivedParamId) = turbiQc;
+      % turbiQc = ones(size(a_driftEcoFlntu.data, 1), 1)*g_decArgo_qcDef;
+      % turbiQc(find(turbi ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftEcoFlntu.dataQc(:, derivedParamId) = turbiQc;
    end
 end
 
@@ -1679,15 +1672,6 @@ function [o_driftSuna] = compute_drift_derived_parameters_for_SUNA(a_driftSuna, 
 % output parameters initialization
 o_driftSuna = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
-% lists of managed decoders
-global g_decArgo_decoderIdListNkeCts5Usea;
-
-FITLM_MATLAB_FUNCTION_NOT_AVAILABLE = 0;
-
 
 % list of parameters of the drift profile
 paramNameList = {a_driftSuna.paramList.name};
@@ -1708,194 +1692,139 @@ else
    ctdMeasData = a_driftCtd.data(:, [presId tempId psalId]);
 end
 
-% if the fitlm Matlab function is available, compute NITRATE data from
-% transmitted spectrum and add them in the profile structure
-if (~FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-   if (~ismember(a_decoderId, [110, 113, 127, 134, 136, 137, 141]))
+% compute NITRATE data from transmitted spectrum and add them in the profile
+% structure
+if (~ismember(a_decoderId, [110, 113, 127, 134, 136, 137, 141]))
 
-      % compute NITRATE
-      paramToDeriveList = [ ...
-         {'UV_INTENSITY_NITRATE'} {'UV_INTENSITY_DARK_NITRATE'} ...
-         ];
-      derivedParamList = [ ...
-         {'NITRATE'} ...
-         ];
-      paramPres = get_netcdf_param_attributes('PRES');
-      paramTemp = get_netcdf_param_attributes('TEMP');
-      paramPsal = get_netcdf_param_attributes('PSAL');
-      for idP = 1:size(paramToDeriveList, 1)
-         idF1 = find(strcmp(paramToDeriveList{idP, 1}, paramNameList) == 1, 1);
-         idF2 = find(strcmp(paramToDeriveList{idP, 2}, paramNameList) == 1, 1);
-         if (~isempty(idF1) && ~isempty(idF2))
-            paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
-            paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
-            derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
+   % compute NITRATE
+   paramToDeriveList = [ ...
+      {'UV_INTENSITY_NITRATE'} {'UV_INTENSITY_DARK_NITRATE'} ...
+      ];
+   derivedParamList = [ ...
+      {'NITRATE'} ...
+      ];
+   paramPres = get_netcdf_param_attributes('PRES');
+   paramTemp = get_netcdf_param_attributes('TEMP');
+   paramPsal = get_netcdf_param_attributes('PSAL');
+   for idP = 1:size(paramToDeriveList, 1)
+      idF1 = find(strcmp(paramToDeriveList{idP, 1}, paramNameList) == 1, 1);
+      idF2 = find(strcmp(paramToDeriveList{idP, 2}, paramNameList) == 1, 1);
+      if (~isempty(idF1) && ~isempty(idF2))
+         paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
+         paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
+         derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
 
-            nitrate = compute_drift_NITRATE( ...
-               a_driftSuna.data(:, idF1:idF1+a_driftSuna.paramNumberOfSubLevels-1), ...
-               a_driftSuna.data(:, idF2), ...
-               paramToDerive1.fillValue, ...
-               paramToDerive2.fillValue, ...
-               derivedParam.fillValue, ...
-               a_driftSuna.dates, ctdMeasDates, ctdMeasData, ...
-               paramPres.fillValue, ...
-               paramTemp.fillValue, ...
-               paramPsal.fillValue, ...
-               a_driftSuna, a_decoderId);
+         nitrate = compute_drift_NITRATE( ...
+            a_driftSuna.data(:, idF1:idF1+a_driftSuna.paramNumberOfSubLevels-1), ...
+            a_driftSuna.data(:, idF2), ...
+            paramToDerive1.fillValue, ...
+            paramToDerive2.fillValue, ...
+            derivedParam.fillValue, ...
+            a_driftSuna.dates, ctdMeasDates, ctdMeasData, ...
+            paramPres.fillValue, ...
+            paramTemp.fillValue, ...
+            paramPsal.fillValue, ...
+            a_driftSuna, a_decoderId);
 
-            % store NITRATE
-            a_driftSuna.data(:, end+1) = nitrate;
-            if (isempty(a_driftSuna.dataQc))
-               a_driftSuna.dataQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-            end
-            nitrateQc = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            nitrateQc(find(nitrate ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-            a_driftSuna.dataQc(:, end+1) = nitrateQc;
+         % store NITRATE
+         a_driftSuna.data(:, end+1) = nitrate;
+         % if (isempty(a_driftSuna.dataQc))
+         %    a_driftSuna.dataQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
+         % end
+         % nitrateQc = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
+         % nitrateQc(find(nitrate ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+         % a_driftSuna.dataQc(:, end+1) = nitrateQc;
 
-            if (~isempty(a_driftSuna.dataAdj))
-               a_driftSuna.dataAdj(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*derivedParam.fillValue;
-               if (isempty(a_driftSuna.dataAdjQc))
-                  a_driftSuna.dataAdjQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-               end
-               a_driftSuna.dataAdjQc(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            end
-
-            a_driftSuna.paramList = [a_driftSuna.paramList derivedParam];
-            if (~isempty(a_driftSuna.paramDataMode))
-               a_driftSuna.paramDataMode = [a_driftSuna.paramDataMode ' '];
-            end
+         if (~isempty(a_driftSuna.dataAdj))
+            a_driftSuna.dataAdj(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*derivedParam.fillValue;
+            % if (isempty(a_driftSuna.dataAdjQc))
+            %    a_driftSuna.dataAdjQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
+            % end
+            % a_driftSuna.dataAdjQc(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
          end
-      end
-   else
 
-      % compute NITRATE and BISULFIDE
-      paramToDeriveList = [ ...
-         {'UV_INTENSITY_NITRATE'} {'UV_INTENSITY_DARK_NITRATE'} ...
-         ];
-      derivedParamList = [ ...
-         {'NITRATE'} {'BISULFIDE'} ...
-         ];
-      paramPres = get_netcdf_param_attributes('PRES');
-      paramTemp = get_netcdf_param_attributes('TEMP');
-      paramPsal = get_netcdf_param_attributes('PSAL');
-      for idP = 1:size(paramToDeriveList, 1)
-         idF1 = find(strcmp(paramToDeriveList{idP, 1}, paramNameList) == 1, 1);
-         idF2 = find(strcmp(paramToDeriveList{idP, 2}, paramNameList) == 1, 1);
-         if (~isempty(idF1) && ~isempty(idF2))
-            paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
-            paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
-            derivedParam1 = get_netcdf_param_attributes(derivedParamList{idP, 1});
-            derivedParam2 = get_netcdf_param_attributes(derivedParamList{idP, 2});
-
-            [nitrate, bisulfide] = compute_drift_NITRATE_BISULFIDE_110_113_127_134_136_137_141( ...
-               a_driftSuna.data(:, idF1:idF1+a_driftSuna.paramNumberOfSubLevels-1), ...
-               a_driftSuna.data(:, idF2), ...
-               paramToDerive1.fillValue, ...
-               paramToDerive2.fillValue, ...
-               derivedParam1.fillValue, ...
-               derivedParam2.fillValue, ...
-               a_driftSuna.dates, ctdMeasDates, ctdMeasData, ...
-               paramPres.fillValue, ...
-               paramTemp.fillValue, ...
-               paramPsal.fillValue, ...
-               a_driftSuna);
-
-            % store NITRATE
-            a_driftSuna.data(:, end+1) = nitrate;
-            if (isempty(a_driftSuna.dataQc))
-               a_driftSuna.dataQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-            end
-            nitrateQc = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            nitrateQc(find(nitrate ~= derivedParam1.fillValue)) = g_decArgo_qcNoQc;
-            a_driftSuna.dataQc(:, end+1) = nitrateQc;
-
-            if (~isempty(a_driftSuna.dataAdj))
-               a_driftSuna.dataAdj(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*derivedParam1.fillValue;
-               if (isempty(a_driftSuna.dataAdjQc))
-                  a_driftSuna.dataAdjQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-               end
-               a_driftSuna.dataAdjQc(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            end
-
-            a_driftSuna.paramList = [a_driftSuna.paramList derivedParam1];
-            if (~isempty(a_driftSuna.paramDataMode))
-               a_driftSuna.paramDataMode = [a_driftSuna.paramDataMode ' '];
-            end
-
-            % store BISULFIDE
-            a_driftSuna.data(:, end+1) = bisulfide;
-            if (isempty(a_driftSuna.dataQc))
-               a_driftSuna.dataQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-            end
-            bisulfideQc = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            bisulfideQc(find(bisulfide ~= derivedParam2.fillValue)) = g_decArgo_qcNoQc;
-            a_driftSuna.dataQc(:, end+1) = bisulfideQc;
-
-            if (~isempty(a_driftSuna.dataAdj))
-               a_driftSuna.dataAdj(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*derivedParam2.fillValue;
-               if (isempty(a_driftSuna.dataAdjQc))
-                  a_driftSuna.dataAdjQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-               end
-               a_driftSuna.dataAdjQc(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            end
-
-            a_driftSuna.paramList = [a_driftSuna.paramList derivedParam2];
-            if (~isempty(a_driftSuna.paramDataMode))
-               a_driftSuna.paramDataMode = [a_driftSuna.paramDataMode ' '];
-            end
+         a_driftSuna.paramList = [a_driftSuna.paramList derivedParam];
+         if (~isempty(a_driftSuna.paramDataMode))
+            a_driftSuna.paramDataMode = [a_driftSuna.paramDataMode ' '];
          end
       end
    end
 else
 
-   if (~ismember(a_decoderId, g_decArgo_decoderIdListNkeCts5Usea))
+   % compute NITRATE and BISULFIDE
+   paramToDeriveList = [ ...
+      {'UV_INTENSITY_NITRATE'} {'UV_INTENSITY_DARK_NITRATE'} ...
+      ];
+   derivedParamList = [ ...
+      {'NITRATE'} {'BISULFIDE'} ...
+      ];
+   paramPres = get_netcdf_param_attributes('PRES');
+   paramTemp = get_netcdf_param_attributes('TEMP');
+   paramPsal = get_netcdf_param_attributes('PSAL');
+   for idP = 1:size(paramToDeriveList, 1)
+      idF1 = find(strcmp(paramToDeriveList{idP, 1}, paramNameList) == 1, 1);
+      idF2 = find(strcmp(paramToDeriveList{idP, 2}, paramNameList) == 1, 1);
+      if (~isempty(idF1) && ~isempty(idF2))
+         paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
+         paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
+         derivedParam = get_netcdf_param_attributes(derivedParamList{idP, 1});
+         derivedParam2 = get_netcdf_param_attributes(derivedParamList{idP, 2});
 
-      % if the fitlm Matlab function is not available, compute NITRATE data from
-      % transmitted MOLAR_NITRATE and add them in the profile structure
-      paramToDeriveList = [ ...
-         {'MOLAR_NITRATE'} ...
-         ];
-      derivedParamList = [ ...
-         {'NITRATE'} ...
-         ];
-      paramPres = get_netcdf_param_attributes('PRES');
-      paramTemp = get_netcdf_param_attributes('TEMP');
-      paramPsal = get_netcdf_param_attributes('PSAL');
-      for idD = 1:length(paramToDeriveList)
-         idF = find(strcmp(paramToDeriveList{idD}, paramNameList) == 1, 1);
-         if (~isempty(idF))
-            paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idD});
-            derivedParam = get_netcdf_param_attributes(derivedParamList{idD});
+         [nitrate, bisulfide] = compute_drift_NITRATE_BISULFIDE_110_113_127_134_136_137_141( ...
+            a_driftSuna.data(:, idF1:idF1+a_driftSuna.paramNumberOfSubLevels-1), ...
+            a_driftSuna.data(:, idF2), ...
+            paramToDerive1.fillValue, ...
+            paramToDerive2.fillValue, ...
+            derivedParam.fillValue, ...
+            derivedParam2.fillValue, ...
+            a_driftSuna.dates, ctdMeasDates, ctdMeasData, ...
+            paramPres.fillValue, ...
+            paramTemp.fillValue, ...
+            paramPsal.fillValue, ...
+            a_driftSuna);
 
-            nitrate = compute_drift_NITRATE_from_MOLAR( ...
-               a_driftSuna.data(:, idF), ...
-               paramToDerive.fillValue, derivedParam.fillValue, ...
-               a_driftSuna.dates, ctdMeasDates, ctdMeasData, ...
-               paramPres.fillValue, ...
-               paramTemp.fillValue, ...
-               paramPsal.fillValue, ...
-               a_driftSuna);
+         % store NITRATE
+         a_driftSuna.data(:, end+1) = nitrate;
+         % if (isempty(a_driftSuna.dataQc))
+         %    a_driftSuna.dataQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
+         % end
+         % nitrateQc = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
+         % nitrateQc(find(nitrate ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+         % a_driftSuna.dataQc(:, end+1) = nitrateQc;
 
-            a_driftSuna.data(:, end+1) = nitrate;
-            if (isempty(a_driftSuna.dataQc))
-               a_driftSuna.dataQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-            end
-            nitrateQc = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            nitrateQc(find(nitrate ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-            a_driftSuna.dataQc(:, end+1) = nitrateQc;
+         if (~isempty(a_driftSuna.dataAdj))
+            a_driftSuna.dataAdj(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*derivedParam.fillValue;
+            % if (isempty(a_driftSuna.dataAdjQc))
+            %    a_driftSuna.dataAdjQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
+            % end
+            % a_driftSuna.dataAdjQc(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
+         end
 
-            if (~isempty(a_driftSuna.dataAdj))
-               a_driftSuna.dataAdj(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*derivedParam.fillValue;
-               if (isempty(a_driftSuna.dataAdjQc))
-                  a_driftSuna.dataAdjQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
-               end
-               a_driftSuna.dataAdjQc(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
-            end
+         a_driftSuna.paramList = [a_driftSuna.paramList derivedParam];
+         if (~isempty(a_driftSuna.paramDataMode))
+            a_driftSuna.paramDataMode = [a_driftSuna.paramDataMode ' '];
+         end
 
-            a_driftSuna.paramList = [a_driftSuna.paramList derivedParam];
-            if (~isempty(a_driftSuna.paramDataMode))
-               a_driftSuna.paramDataMode = [a_driftSuna.paramDataMode ' '];
-            end
+         % store BISULFIDE
+         a_driftSuna.data(:, end+1) = bisulfide;
+         % if (isempty(a_driftSuna.dataQc))
+         %    a_driftSuna.dataQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
+         % end
+         % bisulfideQc = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
+         % bisulfideQc(find(bisulfide ~= derivedParam2.fillValue)) = g_decArgo_qcNoQc;
+         % a_driftSuna.dataQc(:, end+1) = bisulfideQc;
+
+         if (~isempty(a_driftSuna.dataAdj))
+            a_driftSuna.dataAdj(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*derivedParam2.fillValue;
+            % if (isempty(a_driftSuna.dataAdjQc))
+            %    a_driftSuna.dataAdjQc = ones(size(a_driftSuna.data, 1), length(a_driftSuna.paramList))*g_decArgo_qcDef;
+            % end
+            % a_driftSuna.dataAdjQc(:, end+1) = ones(size(a_driftSuna.data, 1), 1)*g_decArgo_qcDef;
+         end
+
+         a_driftSuna.paramList = [a_driftSuna.paramList derivedParam2];
+         if (~isempty(a_driftSuna.paramDataMode))
+            a_driftSuna.paramDataMode = [a_driftSuna.paramDataMode ' '];
          end
       end
    end
@@ -1936,10 +1865,6 @@ function [o_driftOptode] = compute_drift_derived_parameters_for_OPTODE( ...
 % output parameters initialization
 o_driftOptode = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the drift profile
 paramNameList = {a_driftOptode.paramList.name};
@@ -1956,14 +1881,14 @@ if (isempty(a_driftCtd))
       for idP = 1:length(derivedParamList)
          derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
          a_driftOptode.data(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*derivedParam.fillValue;
-         if (~isempty(a_driftOptode.dataQc))
-            a_driftOptode.dataQc(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftOptode.dataQc))
+         %    a_driftOptode.dataQc(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
+         % end
          if (~isempty(a_driftOptode.dataAdj))
             a_driftOptode.dataAdj(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftOptode.dataAdjQc))
-               a_driftOptode.dataAdjQc(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftOptode.dataAdjQc))
+            %    a_driftOptode.dataAdjQc(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
+            % end
          end
          a_driftOptode.paramList = [a_driftOptode.paramList derivedParam];
          if (~isempty(a_driftOptode.paramDataMode))
@@ -2018,19 +1943,19 @@ else
             a_driftOptode, a_decoderId);
 
          a_driftOptode.data(:, end+1) = doxy;
-         if (isempty(a_driftOptode.dataQc))
-            a_driftOptode.dataQc = ones(size(a_driftOptode.data, 1), length(a_driftOptode.paramList))*g_decArgo_qcDef;
-         end
-         doxyQc = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
-         doxyQc(find(doxy ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-         a_driftOptode.dataQc(:, end+1) = doxyQc;
+         % if (isempty(a_driftOptode.dataQc))
+         %    a_driftOptode.dataQc = ones(size(a_driftOptode.data, 1), length(a_driftOptode.paramList))*g_decArgo_qcDef;
+         % end
+         % doxyQc = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
+         % doxyQc(find(doxy ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+         % a_driftOptode.dataQc(:, end+1) = doxyQc;
 
          if (~isempty(a_driftOptode.dataAdj))
             a_driftOptode.dataAdj(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*derivedParam.fillValue;
-            if (isempty(a_driftOptode.dataAdjQc))
-               a_driftOptode.dataAdjQc = ones(size(a_driftOptode.data, 1), length(a_driftOptode.paramList))*g_decArgo_qcDef;
-            end
-            a_driftOptode.dataAdjQc(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
+            % if (isempty(a_driftOptode.dataAdjQc))
+            %    a_driftOptode.dataAdjQc = ones(size(a_driftOptode.data, 1), length(a_driftOptode.paramList))*g_decArgo_qcDef;
+            % end
+            % a_driftOptode.dataAdjQc(:, end+1) = ones(size(a_driftOptode.data, 1), 1)*g_decArgo_qcDef;
          end
 
          a_driftOptode.ptsForDoxy = ptsForDoxy;
@@ -2135,10 +2060,11 @@ if (~isempty(ctdLinkData))
          o_ptsForDoxy = ctdLinkData;
 
       case {107, 109, 110, 111, 113, 114, 115, 116, ...
-            121, 122, 124, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+            121, 122, 124, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, ...
+            136, 137, 138, 139, 140, 141, 142, 143, 144}
 
          % compute DOXY values using the Stern-Volmer equation
-         o_DOXY = compute_DOXY_1xx_7_9_to_11_13_to_16_21_22_24_26_to_41( ...
+         o_DOXY = compute_DOXY_1xx_7_9_to_11_13_to_16_21_22_24_26_to_44( ...
             a_C1PHASE_DOXY, ...
             a_C2PHASE_DOXY, ...
             a_TEMP_DOXY, ...
@@ -2216,10 +2142,6 @@ function [o_driftTransPh] = compute_drift_derived_parameters_for_TRANSISTOR_PH( 
 % output parameters initialization
 o_driftTransPh = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the profile
 paramNameList = {a_driftTRansPh.paramList.name};
@@ -2235,15 +2157,15 @@ if (isempty(a_driftCtd))
       for idP = 1:length(derivedParamList)
          derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
          a_driftTRansPh.data(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam.fillValue;
-         if (~isempty(a_driftTRansPh.dataQc))
-            a_driftTRansPh.dataQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftTRansPh.dataQc))
+         %    a_driftTRansPh.dataQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+         % end
 
          if (~isempty(a_driftTRansPh.dataAdj))
             a_driftTRansPh.dataAdj(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftTRansPh.dataAdjQc))
-               a_driftTRansPh.dataAdjQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftTRansPh.dataAdjQc))
+            %    a_driftTRansPh.dataAdjQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+            % end
          end
 
          a_driftTRansPh.paramList = [a_driftTRansPh.paramList derivedParam];
@@ -2279,14 +2201,14 @@ else
       idF = find(strcmp(paramToDeriveList{idP}, paramNameList) == 1, 1);
       if (~isempty(idF))
          paramToDerive = get_netcdf_param_attributes(paramToDeriveList{idP});
-         derivedParam1 = get_netcdf_param_attributes(derivedParamList{idP, 1});
+         derivedParam = get_netcdf_param_attributes(derivedParamList{idP, 1});
          derivedParam2 = get_netcdf_param_attributes(derivedParamList{idP, 2});
 
          % compute PH_IN_SITU_FREE and PH_IN_SITU_TOTAL values
          [phInSituFree, phInSituTotal] = compute_drift_PH( ...
             a_driftTRansPh.data(:, idF), ...
             paramToDerive.fillValue, ...
-            derivedParam1.fillValue, ...
+            derivedParam.fillValue, ...
             derivedParam2.fillValue, ...
             a_driftTRansPh.dates, ...
             ctdMeasDates, ctdMeasData, ...
@@ -2298,56 +2220,47 @@ else
          % for CTS5 floats the derived parameter could be already in the list of
          % parameters => we should first look for it
 
-         idFDerivedParam1 = find(strcmp({a_driftTRansPh.paramList.name}, derivedParamList{idP, 1}), 1);
-         if (isempty(idFDerivedParam1))
-            a_driftTRansPh.data(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam1.fillValue;
-            if (isempty(a_driftTRansPh.dataQc))
-               a_driftTRansPh.dataQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
-            else
-               a_driftTRansPh.dataQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
-            end
+         idFderivedParam = find(strcmp({a_driftTRansPh.paramList.name}, derivedParamList{idP, 1}), 1);
+         if (isempty(idFderivedParam))
+            a_driftTRansPh.data(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam.fillValue;
+            % if (isempty(a_driftTRansPh.dataQc))
+            %    a_driftTRansPh.dataQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
+            % else
+            %    a_driftTRansPh.dataQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+            % end
 
             if (~isempty(a_driftTRansPh.dataAdj))
-               a_driftTRansPh.dataAdj(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam1.fillValue;
-               if (isempty(a_driftTRansPh.dataAdjQc))
-                  a_driftTRansPh.dataAdjQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
-               end
-               a_driftTRansPh.dataAdjQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+               a_driftTRansPh.dataAdj(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam.fillValue;
+               % if (isempty(a_driftTRansPh.dataAdjQc))
+               %    a_driftTRansPh.dataAdjQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
+               % end
+               % a_driftTRansPh.dataAdjQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
             end
 
-            a_driftTRansPh.paramList = [a_driftTRansPh.paramList derivedParam1];
+            a_driftTRansPh.paramList = [a_driftTRansPh.paramList derivedParam];
             if (~isempty(a_driftTRansPh.paramDataMode))
                a_driftTRansPh.paramDataMode = [a_driftTRansPh.paramDataMode ' '];
             end
-            derivedParam1Id = size(a_driftTRansPh.data, 2);
+            derivedParamId = size(a_driftTRansPh.data, 2);
          else
-            if (isempty(a_driftTRansPh.paramNumberWithSubLevels))
-               derivedParam1Id = idFDerivedParam1;
-            else
-               idF = find(a_driftTRansPh.paramNumberWithSubLevels < idFDerivedParam1);
-               if (isempty(idF))
-                  derivedParam1Id = idFDerivedParam1;
-               else
-                  derivedParam1Id = idFDerivedParam1 + sum(a_driftTRansPh.paramNumberOfSubLevels(idF)) - length(idF);
-               end
-            end
+            [~, derivedParamId, ~] = get_param_data_index(a_driftTRansPh, derivedParamList{idP, 1});
          end
 
          idFDerivedParam2 = find(strcmp({a_driftTRansPh.paramList.name}, derivedParamList{idP, 2}), 1);
          if (isempty(idFDerivedParam2))
             a_driftTRansPh.data(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam2.fillValue;
-            if (isempty(a_driftTRansPh.dataQc))
-               a_driftTRansPh.dataQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
-            else
-               a_driftTRansPh.dataQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (isempty(a_driftTRansPh.dataQc))
+            %    a_driftTRansPh.dataQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
+            % else
+            %    a_driftTRansPh.dataQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+            % end
 
             if (~isempty(a_driftTRansPh.dataAdj))
                a_driftTRansPh.dataAdj(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*derivedParam2.fillValue;
-               if (isempty(a_driftTRansPh.dataAdjQc))
-                  a_driftTRansPh.dataAdjQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
-               end
-               a_driftTRansPh.dataAdjQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+               % if (isempty(a_driftTRansPh.dataAdjQc))
+               %    a_driftTRansPh.dataAdjQc = ones(size(a_driftTRansPh.data, 1), length(a_driftTRansPh.paramList))*g_decArgo_qcDef;
+               % end
+               % a_driftTRansPh.dataAdjQc(:, end+1) = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
             end
 
             a_driftTRansPh.paramList = [a_driftTRansPh.paramList derivedParam2];
@@ -2356,30 +2269,21 @@ else
             end
             derivedParam2Id = size(a_driftTRansPh.data, 2);
          else
-            if (isempty(a_driftTRansPh.paramNumberWithSubLevels))
-               derivedParam2Id = idFDerivedParam2;
-            else
-               idF = find(a_driftTRansPh.paramNumberWithSubLevels < idFDerivedParam2);
-               if (isempty(idF))
-                  derivedParam2Id = idFDerivedParam2;
-               else
-                  derivedParam2Id = idFDerivedParam2 + sum(a_driftTRansPh.paramNumberOfSubLevels(idF)) - length(idF);
-               end
-            end
+            [~, derivedParam2Id, ~] = get_param_data_index(a_driftTRansPh, derivedParamList{idP, 2});
          end
 
          if (~isempty(phInSituFree))
-            a_driftTRansPh.data(:, derivedParam1Id) = phInSituFree;
-            phInSituFreeQc = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
-            phInSituFreeQc(find(phInSituFree ~= derivedParam1.fillValue)) = g_decArgo_qcNoQc;
-            a_driftTRansPh.dataQc(:, derivedParam1Id) = phInSituFreeQc;
+            a_driftTRansPh.data(:, derivedParamId) = phInSituFree;
+            % phInSituFreeQc = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+            % phInSituFreeQc(find(phInSituFree ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+            % a_driftTRansPh.dataQc(:, derivedParamId) = phInSituFreeQc;
          end
 
          if (~isempty(phInSituTotal))
             a_driftTRansPh.data(:, derivedParam2Id) = phInSituTotal;
-            phInSituFreeQc = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
-            phInSituFreeQc(find(phInSituTotal ~= derivedParam2.fillValue)) = g_decArgo_qcNoQc;
-            a_driftTRansPh.dataQc(:, derivedParam2Id) = phInSituFreeQc;
+            % phInSituFreeQc = ones(size(a_driftTRansPh.data, 1), 1)*g_decArgo_qcDef;
+            % phInSituFreeQc(find(phInSituTotal ~= derivedParam2.fillValue)) = g_decArgo_qcNoQc;
+            % a_driftTRansPh.dataQc(:, derivedParam2Id) = phInSituFreeQc;
          end
       end
    end
@@ -2498,6 +2402,9 @@ global g_decArgo_cycleNum;
 % arrays to store decoded calibration coefficient
 global g_decArgo_calibInfo;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 % list of parameters of the profile
 paramNameList = {a_driftUvp.paramList.name};
@@ -2521,7 +2428,7 @@ if (any(strcmp('NB_IMAGE_PARTICLES', paramNameList)) && ...
    elseif (isfield(g_decArgo_calibInfo.UVP, 'ImageVolume'))
       imageVolume = str2double(g_decArgo_calibInfo.UVP.ImageVolume);
    else
-      fprintf('ERROR: Float #%d Cycle #%d: inconsistent ECO3 sensor calibration information\n', ...
+      fprintf('ERROR: Float #%d Cycle #%d: inconsistent UVP sensor calibration information\n', ...
          g_decArgo_floatNum, ...
          g_decArgo_cycleNum);
       return
@@ -2552,6 +2459,10 @@ if (any(strcmp('NB_IMAGE_PARTICLES', paramNameList)) && ...
 
    a_driftUvp.data(:, end+1:end+size(dataConcLpm, 2)) = dataConcLpm;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_driftUvp.paramQcNumberWithSubLevels = [a_driftUvp.paramQcNumberWithSubLevels length(a_driftUvp.paramList)];
+      a_driftUvp.paramQcNumberOfSubLevels = [a_driftUvp.paramQcNumberOfSubLevels size(dataConcLpm, 2)];
+   end
 end
 
 % compute CONCENTRATION_LPM data and add them in the profile structure
@@ -2572,7 +2483,7 @@ if (any(strcmp('NB_SIZE_SPECTRA_PARTICLES_PER_IMAGE', paramNameList)))
    elseif (isfield(g_decArgo_calibInfo.UVP, 'ImageVolume'))
       imageVolume = str2double(g_decArgo_calibInfo.UVP.ImageVolume);
    else
-      fprintf('ERROR: Float #%d Cycle #%d: inconsistent ECO3 sensor calibration information\n', ...
+      fprintf('ERROR: Float #%d Cycle #%d: inconsistent UVP sensor calibration information\n', ...
          g_decArgo_floatNum, ...
          g_decArgo_cycleNum);
       return
@@ -2599,6 +2510,10 @@ if (any(strcmp('NB_SIZE_SPECTRA_PARTICLES_PER_IMAGE', paramNameList)))
 
    a_driftUvp.data(:, end+1:end+size(dataConcLpm, 2)) = dataConcLpm;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_driftUvp.paramQcNumberWithSubLevels = [a_driftUvp.paramQcNumberWithSubLevels length(a_driftUvp.paramList)];
+      a_driftUvp.paramQcNumberOfSubLevels = [a_driftUvp.paramQcNumberOfSubLevels size(dataConcLpm, 2)];
+   end
 end
 
 % compute CONCENTRATION_CATEGORY and BIOVOLUME_CATEGORY data and add them in the profile structure
@@ -2622,7 +2537,7 @@ if (any(strcmp('NB_IMAGE_CATEGORY', paramNameList)) && ...
       imageVolume = str2double(g_decArgo_calibInfo.UVP.ImageVolume);
       pixelSize = str2double(g_decArgo_calibInfo.UVP.PixelSize);
    else
-      fprintf('ERROR: Float #%d Cycle #%d: inconsistent ECO3 sensor calibration information\n', ...
+      fprintf('ERROR: Float #%d Cycle #%d: inconsistent UVP sensor calibration information\n', ...
          g_decArgo_floatNum, ...
          g_decArgo_cycleNum);
       return
@@ -2658,6 +2573,11 @@ if (any(strcmp('NB_IMAGE_CATEGORY', paramNameList)) && ...
 
    a_driftUvp.data(:, end+1:end+size(dataConcCat, 2)) = dataConcCat;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_driftUvp.paramQcNumberWithSubLevels = [a_driftUvp.paramQcNumberWithSubLevels length(a_driftUvp.paramList)];
+      a_driftUvp.paramQcNumberOfSubLevels = [a_driftUvp.paramQcNumberOfSubLevels size(dataConcCat, 2)];
+   end
+
    dataBioVolCat = dataConcCat.*(dataObjMeanVolCat*pixelSize*pixelSize*pixelSize)/1000;
    dataBioVolCat(isnan(dataBioVolCat)) = paramBioVolCat.fillValue;
 
@@ -2670,6 +2590,10 @@ if (any(strcmp('NB_IMAGE_CATEGORY', paramNameList)) && ...
 
    a_driftUvp.data(:, end+1:end+size(dataBioVolCat, 2)) = dataBioVolCat;
 
+   if (g_decArgo_tempSpectralQc == 1)
+      a_driftUvp.paramQcNumberWithSubLevels = [a_driftUvp.paramQcNumberWithSubLevels length(a_driftUvp.paramList)];
+      a_driftUvp.paramQcNumberOfSubLevels = [a_driftUvp.paramQcNumberOfSubLevels size(dataBioVolCat, 2)];
+   end
 end
 
 % retrieve ECOTAXA_CATEGORY_ID from INDEX_CATEGORY (and configuration information) and add them in the profile structure
@@ -2849,10 +2773,6 @@ function [o_driftMpe] = compute_drift_derived_parameters_for_MPE(a_driftMpe)
 % output parameters initialization
 o_driftMpe = [];
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
-
 
 % list of parameters of the drift profile
 paramNameList = {a_driftMpe.paramList.name};
@@ -2875,19 +2795,19 @@ for idP = 1:length(paramToDeriveList)
          paramToDerive.fillValue, derivedParam.fillValue);
 
       a_driftMpe.data(:, end+1) = downPar;
-      if (isempty(a_driftMpe.dataQc))
-         a_driftMpe.dataQc = ones(size(a_driftMpe.data, 1), length(a_driftMpe.paramList))*g_decArgo_qcDef;
-      end
-      downParQc = ones(size(a_driftMpe.data, 1), 1)*g_decArgo_qcDef;
-      downParQc(find(downPar ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-      a_driftMpe.dataQc(:, end+1) = downParQc;
+      % if (isempty(a_driftMpe.dataQc))
+      %    a_driftMpe.dataQc = ones(size(a_driftMpe.data, 1), length(a_driftMpe.paramList))*g_decArgo_qcDef;
+      % end
+      % downParQc = ones(size(a_driftMpe.data, 1), 1)*g_decArgo_qcDef;
+      % downParQc(find(downPar ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+      % a_driftMpe.dataQc(:, end+1) = downParQc;
 
       if (~isempty(a_driftMpe.dataAdj))
          a_driftMpe.dataAdj(:, end+1) = ones(size(a_driftMpe.data, 1), 1)*derivedParam.fillValue;
-         if (isempty(a_driftMpe.dataAdjQc))
-            a_driftMpe.dataAdjQc = ones(size(a_driftMpe.data, 1), length(a_driftMpe.paramList))*g_decArgo_qcDef;
-         end
-         a_driftMpe.dataAdjQc(:, end+1) = ones(size(a_driftMpe.data, 1), 1)*g_decArgo_qcDef;
+         % if (isempty(a_driftMpe.dataAdjQc))
+         %    a_driftMpe.dataAdjQc = ones(size(a_driftMpe.data, 1), length(a_driftMpe.paramList))*g_decArgo_qcDef;
+         % end
+         % a_driftMpe.dataAdjQc(:, end+1) = ones(size(a_driftMpe.data, 1), 1)*g_decArgo_qcDef;
       end
 
       a_driftMpe.paramList = [a_driftMpe.paramList derivedParam];
@@ -2928,24 +2848,21 @@ function [o_driftRamsesAcc] = compute_drift_derived_parameters_for_RAMSES_ACC(a_
 % output parameters initialization
 o_driftRamsesAcc = a_driftRamsesAcc;
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
 
 
 % list of parameters of the drift profile
 paramNameList = {o_driftRamsesAcc.paramList.name};
 
-% compute DOWN_IRRADIANCE_SPECTRUM and DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS
-% data and add them in the profile structure
+% compute DOWN_IRRADIANCE_SPECTRUM data and add them in the profile structure
 paramToDeriveList = [ ...
    {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'} ...
    {'RADIOMETER_DOWN_IRR_DARK_AVERAGE'} ...
-   {'RAW_DOWNWELLING_IRRADIANCE'} ...
+   {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'} ...
    ];
 derivedParamList = [ ...
    {'DOWN_IRRADIANCE_SPECTRUM'} ...
-   {'DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS'} ...
    ];
 
 for idP = 1:size(paramToDeriveList, 1)
@@ -2956,67 +2873,47 @@ for idP = 1:size(paramToDeriveList, 1)
       paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
       paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
       paramToDerive3 = get_netcdf_param_attributes(paramToDeriveList{idP, 3});
-      derivedParam1 = get_netcdf_param_attributes(derivedParamList{idP, 1});
-      derivedParam2 = get_netcdf_param_attributes(derivedParamList{idP, 2});
+      derivedParam = get_netcdf_param_attributes(derivedParamList{idP, 1});
 
-      [downIrrSpectrum, downIrrSpectrumWavelengths] = compute_DOWN_IRRADIANCE_SPECTRUM( ...
+      [downIrrSpectrum] = compute_DOWN_IRRADIANCE_SPECTRUM( ...
          o_driftRamsesAcc.data(:, idF1), ...
          o_driftRamsesAcc.data(:, idF2), ...
          o_driftRamsesAcc.data(:, idF3:idF3+o_driftRamsesAcc.paramNumberOfSubLevels-1), ...
          paramToDerive1.fillValue, ...
          paramToDerive2.fillValue, ...
          paramToDerive3.fillValue, ...
-         derivedParam1.fillValue, ...
-         derivedParam2.fillValue, ...
+         derivedParam.fillValue, ...
          o_driftRamsesAcc);
 
       % store DOWN_IRRADIANCE_SPECTRUM
-      o_driftRamsesAcc.data(:, end+1:end+size(downIrrSpectrum, 2)) = downIrrSpectrum;
-      if (isempty(o_driftRamsesAcc.dataQc))
-         o_driftRamsesAcc.dataQc = ones(size(o_driftRamsesAcc.data, 1), length(o_driftRamsesAcc.paramList))*g_decArgo_qcDef;
-      end
-      downIrrSpectrumQc = ones(size(o_driftRamsesAcc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(downIrrSpectrum, 1)
-         data = downIrrSpectrum(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam1.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_driftRamsesAcc.data, 1), idDef);
-      downIrrSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
-      o_driftRamsesAcc.dataQc(:, end+1) = downIrrSpectrumQc;
 
-      o_driftRamsesAcc.paramList = [o_driftRamsesAcc.paramList derivedParam1];
+      o_driftRamsesAcc.data(:, end+1:end+size(downIrrSpectrum, 2)) = downIrrSpectrum;
+      % if (isempty(o_driftRamsesAcc.dataQc))
+      %    o_driftRamsesAcc.dataQc = ones(size(o_driftRamsesAcc.data, 1), length(o_driftRamsesAcc.paramList))*g_decArgo_qcDef;
+      % end
+      % downIrrSpectrumQc = ones(size(o_driftRamsesAcc.data, 1), 1)*g_decArgo_qcDef;
+      % idDef = [];
+      % for idL = 1:size(downIrrSpectrum, 1)
+      %    data = downIrrSpectrum(idL, :);
+      %    if ((length(unique(data)) == 1) && (unique(data) == derivedParam.fillValue))
+      %       idDef = [idDef; idL];
+      %    end
+      % end
+      % idNoDef = setdiff(1:size(o_driftRamsesAcc.data, 1), idDef);
+      % downIrrSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
+      % o_driftRamsesAcc.dataQc(:, end+1) = downIrrSpectrumQc;
+
+      o_driftRamsesAcc.paramList = [o_driftRamsesAcc.paramList derivedParam];
       if (~isempty(o_driftRamsesAcc.paramDataMode))
          o_driftRamsesAcc.paramDataMode = [o_driftRamsesAcc.paramDataMode ' '];
       end
       o_driftRamsesAcc.paramNumberWithSubLevels = [o_driftRamsesAcc.paramNumberWithSubLevels length(o_driftRamsesAcc.paramList)];
       o_driftRamsesAcc.paramNumberOfSubLevels = [o_driftRamsesAcc.paramNumberOfSubLevels size(downIrrSpectrum, 2)];
 
-      % store DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS
-      o_driftRamsesAcc.data(:, end+1:end+size(downIrrSpectrumWavelengths, 2)) = downIrrSpectrumWavelengths;
-      if (isempty(o_driftRamsesAcc.dataQc))
-         o_driftRamsesAcc.dataQc = ones(size(o_driftRamsesAcc.data, 1), length(o_driftRamsesAcc.paramList))*g_decArgo_qcDef;
+      if (g_decArgo_tempSpectralQc == 1)
+         o_driftRamsesAcc.paramQcNumberWithSubLevels = [o_driftRamsesAcc.paramQcNumberWithSubLevels length(o_driftRamsesAcc.paramList)];
+         o_driftRamsesAcc.paramQcNumberOfSubLevels = [o_driftRamsesAcc.paramQcNumberOfSubLevels size(downIrrSpectrum, 2)];
       end
-      downIrrSpectrumWavelengthsQc = ones(size(o_driftRamsesAcc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(downIrrSpectrumWavelengths, 1)
-         data = downIrrSpectrumWavelengths(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam2.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_driftRamsesAcc.data, 1), idDef);
-      downIrrSpectrumWavelengthsQc(idNoDef) = g_decArgo_qcNoQc;
-      o_driftRamsesAcc.dataQc(:, end+1) = downIrrSpectrumWavelengthsQc;
-
-      o_driftRamsesAcc.paramList = [o_driftRamsesAcc.paramList derivedParam2];
-      if (~isempty(o_driftRamsesAcc.paramDataMode))
-         o_driftRamsesAcc.paramDataMode = [o_driftRamsesAcc.paramDataMode ' '];
-      end
-      o_driftRamsesAcc.paramNumberWithSubLevels = [o_driftRamsesAcc.paramNumberWithSubLevels length(o_driftRamsesAcc.paramList)];
-      o_driftRamsesAcc.paramNumberOfSubLevels = [o_driftRamsesAcc.paramNumberOfSubLevels size(downIrrSpectrumWavelengths, 2)];
    end
 end
 
@@ -3050,9 +2947,8 @@ function [o_driftRamsesArc] = compute_drift_derived_parameters_for_RAMSES_ARC(a_
 % output parameters initialization
 o_driftRamsesArc = a_driftRamsesArc;
 
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
 
 
 % list of parameters of the profile
@@ -3078,7 +2974,7 @@ for idP = 1:size(paramToDeriveList, 1)
       paramToDerive1 = get_netcdf_param_attributes(paramToDeriveList{idP, 1});
       paramToDerive2 = get_netcdf_param_attributes(paramToDeriveList{idP, 2});
       paramToDerive3 = get_netcdf_param_attributes(paramToDeriveList{idP, 3});
-      derivedParam1 = get_netcdf_param_attributes(derivedParamList{idP, 1});
+      derivedParam = get_netcdf_param_attributes(derivedParamList{idP, 1});
       derivedParam2 = get_netcdf_param_attributes(derivedParamList{idP, 2});
 
       [upRadSpectrum, upRadSpectrumWavelengths] = compute_UP_RADIANCE_SPECTRUM( ...
@@ -3088,57 +2984,62 @@ for idP = 1:size(paramToDeriveList, 1)
          paramToDerive1.fillValue, ...
          paramToDerive2.fillValue, ...
          paramToDerive3.fillValue, ...
-         derivedParam1.fillValue, ...
+         derivedParam.fillValue, ...
          derivedParam2.fillValue, ...
          o_driftRamsesArc);
 
       % store UP_RADIANCE_SPECTRUM
       o_driftRamsesArc.data(:, end+1:end+size(upRadSpectrum, 2)) = upRadSpectrum;
-      if (isempty(o_driftRamsesArc.dataQc))
-         o_driftRamsesArc.dataQc = ones(size(o_driftRamsesArc.data, 1), length(o_driftRamsesArc.paramList))*g_decArgo_qcDef;
-      end
-      upRadSpectrumQc = ones(size(o_driftRamsesArc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(upRadSpectrum, 1)
-         data = upRadSpectrum(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam1.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_driftRamsesArc.data, 1), idDef);
-      upRadSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
-      o_driftRamsesArc.dataQc(:, end+1) = upRadSpectrumQc;
+      % if (isempty(o_driftRamsesArc.dataQc))
+      %    o_driftRamsesArc.dataQc = ones(size(o_driftRamsesArc.data, 1), length(o_driftRamsesArc.paramList))*g_decArgo_qcDef;
+      % end
+      % upRadSpectrumQc = ones(size(o_driftRamsesArc.data, 1), 1)*g_decArgo_qcDef;
+      % idDef = [];
+      % for idL = 1:size(upRadSpectrum, 1)
+      %    data = upRadSpectrum(idL, :);
+      %    if ((length(unique(data)) == 1) && (unique(data) == derivedParam.fillValue))
+      %       idDef = [idDef; idL];
+      %    end
+      % end
+      % idNoDef = setdiff(1:size(o_driftRamsesArc.data, 1), idDef);
+      % upRadSpectrumQc(idNoDef) = g_decArgo_qcNoQc;
+      % o_driftRamsesArc.dataQc(:, end+1) = upRadSpectrumQc;
 
-      o_driftRamsesArc.paramList = [o_driftRamsesArc.paramList derivedParam1];
+      o_driftRamsesArc.paramList = [o_driftRamsesArc.paramList derivedParam];
       if (~isempty(o_driftRamsesArc.paramDataMode))
          o_driftRamsesArc.paramDataMode = [o_driftRamsesArc.paramDataMode ' '];
       end
       o_driftRamsesArc.paramNumberWithSubLevels = [o_driftRamsesArc.paramNumberWithSubLevels length(o_driftRamsesArc.paramList)];
       o_driftRamsesArc.paramNumberOfSubLevels = [o_driftRamsesArc.paramNumberOfSubLevels size(upRadSpectrum, 2)];
 
+      if (g_decArgo_tempSpectralQc == 1)
+         o_driftRamsesArc.paramQcNumberWithSubLevels = [o_driftRamsesArc.paramQcNumberWithSubLevels length(o_driftRamsesArc.paramList)];
+         o_driftRamsesArc.paramQcNumberOfSubLevels = [o_driftRamsesArc.paramQcNumberOfSubLevels size(upRadSpectrum, 2)];
+      end
+      
       % store UP_RADIANCE_SPECTRUM_WAVELENGTHS
-      o_driftRamsesArc.data(:, end+1:end+size(upRadSpectrumWavelengths, 2)) = upRadSpectrumWavelengths;
-      if (isempty(o_driftRamsesArc.dataQc))
-         o_driftRamsesArc.dataQc = ones(size(o_driftRamsesArc.data, 1), length(o_driftRamsesArc.paramList))*g_decArgo_qcDef;
-      end
-      upRadSpectrumWavelengthsQc = ones(size(o_driftRamsesArc.data, 1), 1)*g_decArgo_qcDef;
-      idDef = [];
-      for idL = 1:size(upRadSpectrumWavelengths, 1)
-         data = upRadSpectrumWavelengths(idL, :);
-         if ((length(unique(data)) == 1) && (unique(data) == derivedParam2.fillValue))
-            idDef = [idDef; idL];
-         end
-      end
-      idNoDef = setdiff(1:size(o_driftRamsesArc.data, 1), idDef);
-      upRadSpectrumWavelengthsQc(idNoDef) = g_decArgo_qcNoQc;
-      o_driftRamsesArc.dataQc(:, end+1) = upRadSpectrumWavelengthsQc;
+      % o_driftRamsesArc.data(:, end+1:end+size(upRadSpectrumWavelengths, 2)) = upRadSpectrumWavelengths;
+      % if (isempty(o_driftRamsesArc.dataQc))
+      %    o_driftRamsesArc.dataQc = ones(size(o_driftRamsesArc.data, 1), length(o_driftRamsesArc.paramList))*g_decArgo_qcDef;
+      % end
+      % upRadSpectrumWavelengthsQc = ones(size(o_driftRamsesArc.data, 1), 1)*g_decArgo_qcDef;
+      % idDef = [];
+      % for idL = 1:size(upRadSpectrumWavelengths, 1)
+      %    data = upRadSpectrumWavelengths(idL, :);
+      %    if ((length(unique(data)) == 1) && (unique(data) == derivedParam2.fillValue))
+      %       idDef = [idDef; idL];
+      %    end
+      % end
+      % idNoDef = setdiff(1:size(o_driftRamsesArc.data, 1), idDef);
+      % upRadSpectrumWavelengthsQc(idNoDef) = g_decArgo_qcNoQc;
+      % o_driftRamsesArc.dataQc(:, end+1) = upRadSpectrumWavelengthsQc;
 
-      o_driftRamsesArc.paramList = [o_driftRamsesArc.paramList derivedParam2];
-      if (~isempty(o_driftRamsesArc.paramDataMode))
-         o_driftRamsesArc.paramDataMode = [o_driftRamsesArc.paramDataMode ' '];
-      end
-      o_driftRamsesArc.paramNumberWithSubLevels = [o_driftRamsesArc.paramNumberWithSubLevels length(o_driftRamsesArc.paramList)];
-      o_driftRamsesArc.paramNumberOfSubLevels = [o_driftRamsesArc.paramNumberOfSubLevels size(upRadSpectrumWavelengths, 2)];
+      % o_driftRamsesArc.paramList = [o_driftRamsesArc.paramList derivedParam2];
+      % if (~isempty(o_driftRamsesArc.paramDataMode))
+      %    o_driftRamsesArc.paramDataMode = [o_driftRamsesArc.paramDataMode ' '];
+      % end
+      % o_driftRamsesArc.paramNumberWithSubLevels = [o_driftRamsesArc.paramNumberWithSubLevels length(o_driftRamsesArc.paramList)];
+      % o_driftRamsesArc.paramNumberOfSubLevels = [o_driftRamsesArc.paramNumberOfSubLevels size(upRadSpectrumWavelengths, 2)];
    end
 end
 
@@ -3174,10 +3075,6 @@ function [o_driftTridente] = compute_drift_derived_parameters_for_TRIDENTE( ...
 
 % output parameters initialization
 o_driftTridente = [];
-
-% global default values
-global g_decArgo_qcDef;
-global g_decArgo_qcNoQc;
 
 % sensor list
 global g_decArgo_sensorMountedOnFloat;
@@ -3217,21 +3114,21 @@ if (isempty(a_driftCtd))
          {'BBP700_2_STD'} ...
          {'BBP700_3_STD'} ...
          ];
-   end   
+   end
    for idP = 1:length(paramToDeriveList)
       idF = find(strcmp(paramToDeriveList{idP}, paramNameList) == 1, 1);
       if (~isempty(idF))
          derivedParam = get_netcdf_param_attributes(derivedParamList{idP});
          a_driftTridente.data(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*derivedParam.fillValue;
-         if (~isempty(a_driftTridente.dataQc))
-            a_driftTridente.dataQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
-         end
+         % if (~isempty(a_driftTridente.dataQc))
+         %    a_driftTridente.dataQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
+         % end
 
          if (~isempty(a_driftTridente.dataAdj))
             a_driftTridente.dataAdj(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftTridente.dataAdjQc))
-               a_driftTridente.dataAdjQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftTridente.dataAdjQc))
+            %    a_driftTridente.dataAdjQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
+            % end
          end
 
          a_driftTridente.paramList = [a_driftTridente.paramList derivedParam];
@@ -3305,31 +3202,31 @@ else
 
          if (~isempty(bbp700))
             a_driftTridente.data(:, end+1) = bbp700;
-            if (isempty(a_driftTridente.dataQc))
-               a_driftTridente.dataQc = ones(size(a_driftTridente.data, 1), length(a_driftTridente.paramList))*g_decArgo_qcDef;
-            end
-            bbp700Qc = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
-            bbp700Qc(find(bbp700 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
-            a_driftTridente.dataQc(:, end+1) = bbp700Qc;
+            % if (isempty(a_driftTridente.dataQc))
+            %    a_driftTridente.dataQc = ones(size(a_driftTridente.data, 1), length(a_driftTridente.paramList))*g_decArgo_qcDef;
+            % end
+            % bbp700Qc = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
+            % bbp700Qc(find(bbp700 ~= derivedParam.fillValue)) = g_decArgo_qcNoQc;
+            % a_driftTridente.dataQc(:, end+1) = bbp700Qc;
 
             if (~isempty(a_driftTridente.dataAdj))
                a_driftTridente.dataAdj(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*derivedParam.fillValue;
-               if (isempty(a_driftTridente.dataAdjQc))
-                  a_driftTridente.dataAdjQc = ones(size(a_driftTridente.data, 1), length(a_driftTridente.paramList))*g_decArgo_qcDef;
-               end
-               a_driftTridente.dataAdjQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
+               % if (isempty(a_driftTridente.dataAdjQc))
+               %    a_driftTridente.dataAdjQc = ones(size(a_driftTridente.data, 1), length(a_driftTridente.paramList))*g_decArgo_qcDef;
+               % end
+               % a_driftTridente.dataAdjQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
             end
          else
             a_driftTridente.data(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*derivedParam.fillValue;
-            if (~isempty(a_driftTridente.dataQc))
-               a_driftTridente.dataQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
-            end
+            % if (~isempty(a_driftTridente.dataQc))
+            %    a_driftTridente.dataQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
+            % end
 
             if (~isempty(a_driftTridente.dataAdj))
                a_driftTridente.dataAdj(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*derivedParam.fillValue;
-               if (~isempty(a_driftTridente.dataAdjQc))
-                  a_driftTridente.dataAdjQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
-               end
+               % if (~isempty(a_driftTridente.dataAdjQc))
+               %    a_driftTridente.dataAdjQc(:, end+1) = ones(size(a_driftTridente.data, 1), 1)*g_decArgo_qcDef;
+               % end
             end
          end
          a_driftTridente.paramList = [a_driftTridente.paramList derivedParam];

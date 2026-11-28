@@ -119,7 +119,7 @@ for idP = 1:size(a_tabTech, 1)
    end
    
    % specific
-   if (ismember(g_decArgo_floatNum, [3902120 6904134 6904112]))
+   if (ismember(g_decArgo_floatNum, [3902120 6904134 6904112, 6903128, 7901086]))
       switch g_decArgo_floatNum
          case 3902120
             % At the end of cycle #134 the float stayed at the surface from
@@ -147,6 +147,23 @@ for idP = 1:size(a_tabTech, 1)
             end
             if (cycleNum == 241)
                refDay = refDay - 1;
+            end
+         case 6903128
+            if ((cycleNum == 164) && (a_tabTech(idP, 8) == g_decArgo_phaseSatTrans))
+               refDay = refDay + 12;
+            end
+         case 7901086
+            if ((cycleNum == 51) && (a_tabTech(idP, 8) == g_decArgo_phaseSatTrans))
+               refDay = refDay + 1;
+            end
+            if ((cycleNum == 52) && (a_tabTech(idP, 8) == g_decArgo_phaseSatTrans))
+               refDay = refDay + 6;
+            end
+            if ((cycleNum == 53) && (a_tabTech(idP, 8) == g_decArgo_phaseSatTrans))
+               refDay = refDay + 1;
+            end
+            if ((cycleNum == 54) && (a_tabTech(idP, 8) == g_decArgo_phaseSatTrans))
+               refDay = refDay + 23;
             end
       end
    end

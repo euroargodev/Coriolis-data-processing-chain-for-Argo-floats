@@ -32,7 +32,7 @@ fprintf('%d input files to split\n', length(sbdFiles));
 for idFile = 1:length(sbdFiles)
    
    sbdFileName = sbdFiles(idFile).name;
-   %          fprintf('File : %s\n', sbdFileName);
+   % fprintf('File : %s\n', sbdFileName);
    
    sbdFilePathName = [a_inputDirName '/' sbdFileName];
    idFUs = strfind(sbdFileName, '_');

@@ -37,7 +37,8 @@ global g_decArgo_outputCsvFileId;
 % 1: fileType
 %    (10: selfTest, 11: tech_1, 12: tech_2, 13: eol,
 %     20: desc2Park, 21: parkDrift, 22: desc2Prof, 23: profDrift, 24: asc, 25: inAir,
-%     30: config, 40: command)
+%     30: config, 40: command
+%     -1: erroneous file (inconsistent name))
 % 2: missionNum
 % 3: cycleNum
 % 4: fileName
@@ -47,11 +48,11 @@ global g_decArgo_outputCsvFileId;
 % 8: tabTechBuoy
 % 9: tabTechSpy
 % 10: selfTestDate or settingDate or cycleLastDate
-% 11: float HEX base file Name
-% 12: float final file name
-% 13: zip file size
-% 14: final file size
-% 15: SBD file information (1: SBD file name, 2: SBD file date, 3: SBD file size, 4: data file size
+% 11: fileInfo #1: float HEX base file Name
+% 12: fileInfo #2: float final file name
+% 13: fileInfo #3: zip file size
+% 14: fileInfo #4: final file size
+% 15: fileInfo #5: SBD file information (1: SBD file name, 2: SBD file date, 3: SBD file size, 4: data file size)
 
 % buffers : buffers information
 % 1: index to float data array
@@ -66,6 +67,8 @@ global g_decArgo_outputCsvFileId;
 % 15 to 20: nb meas from sensor #2 for phases #0 to #5
 % 21: sensor #3 data flag
 % 22 to 27: nb meas from sensor #3 for phases #0 to #5
+% 28: sensor #4 data flag
+% 29 to 34: nb meas from sensor #4 for phases #0 to #5
 
 buffers = nan(size(a_floatData, 1), 27);
 
@@ -152,11 +155,14 @@ end
 % specific PFV2
 if (g_decArgo_floatNum == 2904006)
    % remove the reported measurement at deep park drift in M3C2TEC2.hex, M3C3TEC2.hex and M3C4TEC2.hex files
-   idFiles = find(ismember(a_floatData(:, 4), [{'M3C2TEC2.hex'}, {'M3C3TEC2.hex'}, {'M3C4TEC2.hex'}]));
    sensorNum = 1;
    phaseNum = 3;
-   for idF = idFiles'
-      buffers(idF, (sensorNum-1)*7+7 + phaseNum+1) = nan;
+   fileList = [{'M3C2TEC2.hex'}, {'M3C3TEC2.hex'}, {'M3C4TEC2.hex'}];
+   for id = 1:length(fileList)
+      idF = find(strcmp(a_floatData(:, 4), fileList{id}));
+      if (~isempty(idF))
+         buffers(idF, (sensorNum-1)*7+7 + phaseNum+1) = nan;
+      end
    end
 end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -255,7 +261,7 @@ for cyNum = expCyNumList
          else
             okFlag = 0;
             fprintf('UNCOMPLETED\n');
-            fprintf('   -> TECH #2 is missiong\n');
+            fprintf('   -> TECH #2 is missing\n');
          end
       else
          % no constraint yet

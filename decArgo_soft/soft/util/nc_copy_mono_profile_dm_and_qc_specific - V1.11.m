@@ -1997,7 +1997,7 @@ if (~isempty(a_dmProfIdToUpdate))
          if (strcmp(paramName, 'NB_SAMPLE_CTD') || ...
                strcmp(paramName, 'NB_SAMPLE_SFET') || ...
                strcmp(paramName, 'RAW_DOWNWELLING_PAR') || ...
-               strncmp(paramName, 'RAW_DOWNWELLING_IRRADIANCE', length('RAW_DOWNWELLING_IRRADIANCE'))) % parameters that have changed type
+               strncmp(paramName, 'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM', length('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'))) % parameters that have changed type
             continue
          end
 
@@ -2291,6 +2291,8 @@ if (~isempty(idDim))
          a_inputSchema.Variables(idVar).Dimensions(idDims(idDim)).Length = a_dimVal;
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;

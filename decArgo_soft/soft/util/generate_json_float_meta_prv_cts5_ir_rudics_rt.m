@@ -12,6 +12,7 @@
 %   'calibFileName'       : list of calibration coefficient (retrieved from
 %                           decoded data)
 %   'configDirName'       : directory of float configuration at launch files
+%   'ctdConfigDirName'    : directory of CTD configuration files
 %   'sunaConfigDirName'   : directory of SUNA configuration files
 %   'ramsesConfigDirName' : directory of RAMSES configuration files
 %   'outputJsonDirName'   : directory of individual json float meta-data files
@@ -37,6 +38,7 @@ global g_cogj_sensorListFileName;
 global g_cogj_floatListFileName;
 global g_cogj_calibFileName;
 global g_cogj_configDirName;
+global g_cogj_ctdConfigDirName;
 global g_cogj_sunaConfigDirName;
 global g_cogj_ramsesConfigDirName;
 global g_cogj_outputJsonDirName;
@@ -94,6 +96,7 @@ try
          g_cogj_floatListFileName, ...
          g_cogj_calibFileName, ...
          g_cogj_configDirName, ...
+         g_cogj_ctdConfigDirName, ...
          g_cogj_sunaConfigDirName, ...
          g_cogj_ramsesConfigDirName, ...
          g_cogj_outputJsonDirName, ...
@@ -123,7 +126,10 @@ else
 end
 
 % save the XML report
-xmlwrite(xmlFileName, g_cogj_xmlReportDOMNode);
+writer = matlab.io.xml.dom.DOMWriter;
+writer.Configuration.FormatPrettyPrint = true;
+writeToFile(writer, g_cogj_xmlReportDOMNode, xmlFileName);
+
 % if (strcmp(status, 'nok') == 1)
 %    edit(xmlFileName);
 % end
@@ -151,25 +157,30 @@ return
 % ------------------------------------------------------------------------------
 function init_xml_report(a_time)
 
+import matlab.io.xml.dom.*
+
 % DOM node of XML report
 global g_cogj_xmlReportDOMNode;
 
 
 % initialize XML report
-docNode = com.mathworks.xml.XMLUtils.createDocument('coriolis_function_report');
-docRootNode = docNode.getDocumentElement;
+docNode = Document('coriolis_function_report');
+docRootNode = getDocumentElement(docNode);
 
-newChild = docNode.createElement('function');
-newChild.appendChild(docNode.createTextNode('co041407'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'function');
+textNode = 'co041407';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('comment');
-newChild.appendChild(docNode.createTextNode('Argo Coriolis float meta-data json file generating tool (generate_json_float_meta_prv_cts5_ir_rudics_rt)'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'comment');
+textNode = 'Argo Coriolis float meta-data json file generating tool (generate_json_float_meta_prv_cts5_ir_rudics_rt)';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('date');
-newChild.appendChild(docNode.createTextNode(datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS')));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'date');
+textNode = datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS');
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 g_cogj_xmlReportDOMNode = docNode;
 
@@ -206,6 +217,7 @@ global g_cogj_sensorListFileName;
 global g_cogj_floatListFileName;
 global g_cogj_calibFileName;
 global g_cogj_configDirName;
+global g_cogj_ctdConfigDirName;
 global g_cogj_sunaConfigDirName;
 global g_cogj_ramsesConfigDirName;
 global g_cogj_outputJsonDirName;
@@ -217,6 +229,7 @@ g_cogj_sensorListFileName = [];
 g_cogj_floatListFileName = [];
 g_cogj_calibFileName = [];
 g_cogj_configDirName = [];
+g_cogj_ctdConfigDirName = [];
 g_cogj_sunaConfigDirName = [];
 g_cogj_ramsesConfigDirName = [];
 g_cogj_outputJsonDirName = [];
@@ -251,6 +264,8 @@ if (~isempty(a_varargin))
             g_cogj_calibFileName = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'configDirName'))
             g_cogj_configDirName = a_varargin{id+1};
+         elseif (strcmpi(a_varargin{id}, 'ctdConfigDirName'))
+            g_cogj_ctdConfigDirName = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'sunaConfigDirName'))
             g_cogj_sunaConfigDirName = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'ramsesConfigDirName'))
@@ -294,6 +309,11 @@ if (isempty(g_cogj_configDirName))
    o_inputError = 1;
    return
 end
+if (isempty(g_cogj_ctdConfigDirName))
+   o_logLines{end+1} = sprintf('ERROR: ''ctdConfigDirName'' input parameter is mandatory\n');
+   o_inputError = 1;
+   return
+end
 if (isempty(g_cogj_sunaConfigDirName))
    o_logLines{end+1} = sprintf('ERROR: ''sunaConfigDirName'' input parameter is mandatory\n');
    o_inputError = 1;
@@ -321,11 +341,12 @@ if (isempty(g_cogj_xmlReportDirName))
 end
 
 o_logLines{end+1} = sprintf('INPUT PARAMETERS\n');
-o_logLines{end+1} = sprintf('floatMetaFileName : %s\n', g_cogj_floatMetaFileName);
+o_logLines{end+1} = sprintf('floatMetaFileName  : %s\n', g_cogj_floatMetaFileName);
 o_logLines{end+1} = sprintf('sensorListFileName : %s\n', g_cogj_sensorListFileName);
 o_logLines{end+1} = sprintf('floatListFileName  : %s\n', g_cogj_floatListFileName);
 o_logLines{end+1} = sprintf('calibFileName      : %s\n', g_cogj_calibFileName);
 o_logLines{end+1} = sprintf('configDirName      : %s\n', g_cogj_configDirName);
+o_logLines{end+1} = sprintf('ctdConfigDirName   : %s\n', g_cogj_ctdConfigDirName);
 o_logLines{end+1} = sprintf('sunaConfigDirName  : %s\n', g_cogj_sunaConfigDirName);
 o_logLines{end+1} = sprintf('ramsesConfigDirName: %s\n', g_cogj_ramsesConfigDirName);
 o_logLines{end+1} = sprintf('outputJsonDirName  : %s\n', g_cogj_outputJsonDirName);
@@ -371,45 +392,45 @@ o_status = 'ok';
 
 % finalize the report
 docNode = g_cogj_xmlReportDOMNode;
-docRootNode = docNode.getDocumentElement;
+docRootNode = getDocumentElement(docNode);
 
 % list of generated files
-newChild = docNode.createElement('generated_files');
+newChild = createElement(docNode, 'generated_files');
 for idFile = 1:length(g_cogj_reportData)
-   newChildBis = docNode.createElement('generated_file');
+   newChildBis = createElement(docNode, 'generated_file');
    textNode = g_cogj_reportData{idFile};
-   newChildBis.appendChild(docNode.createTextNode(textNode));
-   newChild.appendChild(newChildBis);
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
 end
-docRootNode.appendChild(newChild);
+appendChild(docRootNode, newChild);
 
 % retrieve information from the log file
 [infoMsg, warningMsg, errorMsg] = parse_log_file(a_logFileName);
 
 if (~isempty(infoMsg))
    for idMsg = 1:length(infoMsg)
-      newChild = docNode.createElement('info');
+      newChild = createElement(docNode, 'info');
       textNode = infoMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(warningMsg))
    for idMsg = 1:length(warningMsg)
-      newChild = docNode.createElement('warning');
+      newChild = createElement(docNode, 'warning');
       textNode = warningMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(errorMsg))
    for idMsg = 1:length(errorMsg)
-      newChild = docNode.createElement('error');
+      newChild = createElement(docNode, 'error');
       textNode = errorMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
    o_status = 'nok';
 end
@@ -417,34 +438,39 @@ end
 % add matlab error
 if (~isempty(a_error))
    o_status = 'nok';
-   
-   newChild = docNode.createElement('matlab_error');
-   
-   newChildBis = docNode.createElement('error_message');
-   textNode = regexprep(a_error.message, char(10), ': ');
-   newChildBis.appendChild(docNode.createTextNode(textNode));
-   newChild.appendChild(newChildBis);
-   
-   for idS = 1:size(a_error.stack, 1)
-      newChildBis = docNode.createElement('stack_line');
-      textNode = sprintf('Line: %3d File: %s (func: %s)', ...
-         a_error.stack(idS). line, ...
-         a_error.stack(idS). file, ...
-         a_error.stack(idS). name);
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+
+   newChild = createElement(docNode, 'matlab_error');
+
+   for idE = 1:length(a_error)
+      errStruct = a_error(idE);
+
+      newChildBis = createElement(docNode, 'error_message');
+      textNode = regexprep(errStruct.message, newline, ': ');
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
+
+      for idS = 1:size(errStruct.stack, 1)
+         newChildBis = createElement(docNode, 'stack_line');
+         textNode = sprintf('Line: %3d File: %s (func: %s)', ...
+            errStruct.stack(idS). line, ...
+            errStruct.stack(idS). file, ...
+            errStruct.stack(idS). name);
+         appendChild(newChildBis, createTextNode(docNode, textNode));
+         appendChild(newChild, newChildBis);
+      end
    end
-   
-   docRootNode.appendChild(newChild);
+   appendChild(docRootNode, newChild);
 end
 
-newChild = docNode.createElement('duration');
-newChild.appendChild(docNode.createTextNode(format_time(toc(a_ticStartTime)/3600)));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'duration');
+textNode = format_time(toc(a_ticStartTime)/3600);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('status');
-newChild.appendChild(docNode.createTextNode(o_status));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'status');
+textNode = o_status;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 return
 

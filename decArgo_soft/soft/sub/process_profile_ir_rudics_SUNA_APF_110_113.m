@@ -48,8 +48,6 @@ global g_decArgo_phaseDsc2Prk;
 global g_decArgo_phaseParkDrift;
 global g_decArgo_phaseAscProf;
 
-FITLM_MATLAB_FUNCTION_NOT_AVAILABLE = 0;
-
 
 % unpack the input data
 a_dataSUNAAPFDate = a_dataSUNAAPF{1};
@@ -86,14 +84,14 @@ for idCyPrPh = 1:size(cycleProfPhaseList, 1)
    cycleNum = cycleProfPhaseList(idCyPrPh, 1);
    profNum = cycleProfPhaseList(idCyPrPh, 2);
    phaseNum = cycleProfPhaseList(idCyPrPh, 3);
-   
+
    if ((phaseNum == g_decArgo_phaseDsc2Prk) || ...
          (phaseNum == g_decArgo_phaseParkDrift) || ...
          (phaseNum == g_decArgo_phaseAscProf))
-      
+
       profStruct = get_profile_init_struct(cycleNum, profNum, phaseNum, 0);
       profStruct.sensorNumber = 6;
-      
+
       % select the data (according to cycleNum, profNum and phaseNum)
       idDataAPF = find((a_dataSUNAAPFDate(:, 1) == cycleNum) & ...
          (a_dataSUNAAPFDate(:, 2) == profNum) & ...
@@ -101,12 +99,12 @@ for idCyPrPh = 1:size(cycleProfPhaseList, 1)
       idDataAPF2 = find((a_dataSUNAAPF2Date(:, 1) == cycleNum) & ...
          (a_dataSUNAAPF2Date(:, 2) == profNum) & ...
          (a_dataSUNAAPF2Date(:, 3) == phaseNum));
-      
+
       if (~isempty(idDataAPF) && ~isempty(idDataAPF2))
-         
+
          dataAPF = [];
          for idL = 1:length(idDataAPF)
-            
+
             % find the corresonding line in SUNA APF2
             idF = find( ...
                (a_dataSUNAAPFDate(idDataAPF(idL), 4) == a_dataSUNAAPF2Date(idDataAPF2, 4)) & ...
@@ -131,41 +129,24 @@ for idCyPrPh = 1:size(cycleProfPhaseList, 1)
                   g_decArgo_cycleNum);
                idF = idF(1);
             end
-            
-            if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-               dataAPF = cat(1, dataAPF, ...
-                  [a_dataSUNAAPFDate(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFCTDPres(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFCTDTemp(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFCTDSal(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFIntTemp(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFSpecTemp(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFIntRelHumidity(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFDarkSpecMean(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFDarkSpecStd(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFSensorNitra(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFAbsFitRes(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFOutSpec(idDataAPF(idL), 4:end) ...
-                  a_dataSUNAAPF2OutSpec(idDataAPF2(idF), 4:end)]);
-            else
-               dataAPF = cat(1, dataAPF, ...
-                  [a_dataSUNAAPFDate(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFCTDPres(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFCTDTemp(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFCTDSal(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFIntTemp(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFSpecTemp(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFIntRelHumidity(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFDarkSpecMean(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFDarkSpecStd(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFAbsFitRes(idDataAPF(idL), 4)' ...
-                  a_dataSUNAAPFOutSpec(idDataAPF(idL), 4:end) ...
-                  a_dataSUNAAPF2OutSpec(idDataAPF2(idF), 4:end)]);
-            end
+
+            dataAPF = cat(1, dataAPF, ...
+               [a_dataSUNAAPFDate(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFCTDPres(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFCTDTemp(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFCTDSal(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFIntTemp(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFSpecTemp(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFIntRelHumidity(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFDarkSpecMean(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFDarkSpecStd(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFAbsFitRes(idDataAPF(idL), 4)' ...
+               a_dataSUNAAPFOutSpec(idDataAPF(idL), 4:end) ...
+               a_dataSUNAAPF2OutSpec(idDataAPF2(idF), 4:end)]);
          end
-         
+
          if (~isempty(dataAPF))
-            
+
             % compute the number of useful output spectrum channels
             nbOutSpec = 90;
             stop = 0;
@@ -179,7 +160,7 @@ for idCyPrPh = 1:size(cycleProfPhaseList, 1)
                   stop = 1;
                end
             end
-            
+
             % create parameters
             paramJuld = get_netcdf_param_attributes('JULD');
             paramSUNAAPFCTDPres = get_netcdf_param_attributes('PRES');
@@ -190,40 +171,25 @@ for idCyPrPh = 1:size(cycleProfPhaseList, 1)
             paramSUNAAPFIntRelHumidity = get_netcdf_param_attributes('HUMIDITY_NITRATE');
             paramSUNAAPFDarkSpecMean = get_netcdf_param_attributes('UV_INTENSITY_DARK_NITRATE');
             paramSUNAAPFDarkSpecStd = get_netcdf_param_attributes('UV_INTENSITY_DARK_NITRATE_STD');
-            if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-               paramSUNAAPFSensorNitra = get_netcdf_param_attributes('MOLAR_NITRATE');
-            end
             paramSUNAAPFAbsFitRes = get_netcdf_param_attributes('FIT_ERROR_NITRATE');
             paramSUNAAPFOutSpec = get_netcdf_param_attributes('UV_INTENSITY_NITRATE');
-            
+
             % convert decoder default values to netCDF fill values
             dataAPF(find(dataAPF(:, 1) == g_decArgo_dateDef), 1) = paramJuld.fillValue;
-            
-            if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-               profStruct.paramList = [ ...
-                  paramSUNAAPFCTDPres paramSUNAAPFCTDTemp paramSUNAAPFCTDSal ...
-                  paramSUNAAPFIntTemp paramSUNAAPFSpecTemp paramSUNAAPFIntRelHumidity ...
-                  paramSUNAAPFDarkSpecMean paramSUNAAPFDarkSpecStd paramSUNAAPFSensorNitra ...
-                  paramSUNAAPFAbsFitRes paramSUNAAPFOutSpec];
-            else
-               profStruct.paramList = [ ...
-                  paramSUNAAPFCTDPres paramSUNAAPFCTDTemp paramSUNAAPFCTDSal ...
-                  paramSUNAAPFIntTemp paramSUNAAPFSpecTemp paramSUNAAPFIntRelHumidity ...
-                  paramSUNAAPFDarkSpecMean paramSUNAAPFDarkSpecStd ...
-                  paramSUNAAPFAbsFitRes paramSUNAAPFOutSpec];
-            end
+
+            profStruct.paramList = [ ...
+               paramSUNAAPFCTDPres paramSUNAAPFCTDTemp paramSUNAAPFCTDSal ...
+               paramSUNAAPFIntTemp paramSUNAAPFSpecTemp paramSUNAAPFIntRelHumidity ...
+               paramSUNAAPFDarkSpecMean paramSUNAAPFDarkSpecStd ...
+               paramSUNAAPFAbsFitRes paramSUNAAPFOutSpec];
             profStruct.dateList = paramJuld;
-            
-            if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-               profStruct.paramNumberWithSubLevels = 11;
-            else
-               profStruct.paramNumberWithSubLevels = 10;
-            end
+
+            profStruct.paramNumberWithSubLevels = 10;
             profStruct.paramNumberOfSubLevels = nbOutSpec;
-            
+
             profStruct.data = dataAPF(:, [2:end]);
             profStruct.dates = dataAPF(:, 1);
-            
+
             % measurement dates
             dates = dataAPF(:, 1);
             dates(find(dates == paramJuld.fillValue)) = [];
@@ -231,31 +197,31 @@ for idCyPrPh = 1:size(cycleProfPhaseList, 1)
             profStruct.maxMeasDate = max(dates);
          end
       end
-      
+
       if (~isempty(profStruct.paramList))
-         
+
          % add number of measurements in each zone
          [profStruct] = add_profile_nb_meas_ir_rudics_sbd2(profStruct, a_sensorTechSUNA);
-         
+
          % add profile additional information
          if (phaseNum ~= g_decArgo_phaseParkDrift)
-            
+
             % profile direction
             if (phaseNum == g_decArgo_phaseDsc2Prk)
                profStruct.direction = 'D';
             end
-            
+
             % positioning system
             profStruct.posSystem = 'GPS';
-            
+
             % profile date and location information
             [profStruct] = add_profile_date_and_location_ir_rudics_cts4( ...
                profStruct, ...
                a_descentToParkStartDate, a_ascentEndDate, ...
                a_gpsData);
-            
+
             o_tabProfiles = [o_tabProfiles profStruct];
-            
+
          else
             o_tabDrift = [o_tabDrift profStruct];
          end

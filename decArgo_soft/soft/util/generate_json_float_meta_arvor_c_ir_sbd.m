@@ -20,12 +20,14 @@
 function generate_json_float_meta_arvor_c_ir_sbd()
 
 % meta-data file exported from Coriolis data base
-FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\ARVORC_dbExport.txt';
 FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\DB_export_ArvorC_20220912.txt';
 
 % list of concerned floats
 % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\tmp.txt';
 FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_c_5.3_5.301_all.txt';
+
+% directory of CTD calibration files
+CTD_CONFIG_DIR_NAME = 'TBD';
 
 % directory of individual json float meta-data files
 OUTPUT_DIR_NAME = ['C:\Users\jprannou\_RNU\DecArgo_soft\work\generate_json_float_meta_' datestr(now, 'yyyymmddTHHMMSS')];
@@ -48,6 +50,7 @@ rtVersionFlag = 0;
 generate_json_float_meta_arvor_c_ir_sbd_(...
    FLOAT_META_FILE_NAME, ...
    FLOAT_LIST_FILE_NAME, ...
+   CTD_CONFIG_DIR_NAME, ...
    OUTPUT_DIR_NAME, ...
    rtVersionFlag);
 

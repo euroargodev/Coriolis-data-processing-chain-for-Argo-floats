@@ -92,7 +92,7 @@ if (isempty(a_tabProfiles))
    return
 end
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -406,165 +406,102 @@ for idProf = 1:length(a_tabProfiles)
 
             % create misc variables
             dataTypeVarId = netcdf.defVar(fCdf, 'DATA_TYPE', 'NC_CHAR', string32DimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, dataTypeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, dataTypeVarId, 'long_name', 'Data type');
             netcdf.putAtt(fCdf, dataTypeVarId, 'conventions', 'Reference table AUX_1');
             netcdf.putAtt(fCdf, dataTypeVarId, '_FillValue', ' ');
 
             formatVersionVarId = netcdf.defVar(fCdf, 'FORMAT_VERSION', 'NC_CHAR', string4DimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, formatVersionVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, formatVersionVarId, 'long_name', 'File format version');
             netcdf.putAtt(fCdf, formatVersionVarId, '_FillValue', ' ');
 
             referenceDateTimeVarId = netcdf.defVar(fCdf, 'REFERENCE_DATE_TIME', 'NC_CHAR', dateTimeDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, referenceDateTimeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, referenceDateTimeVarId, 'long_name', 'Date of reference for Julian days');
             netcdf.putAtt(fCdf, referenceDateTimeVarId, 'conventions', 'YYYYMMDDHHMISS');
             netcdf.putAtt(fCdf, referenceDateTimeVarId, '_FillValue', ' ');
 
             dateCreationVarId = netcdf.defVar(fCdf, 'DATE_CREATION', 'NC_CHAR', dateTimeDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, dateCreationVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, dateCreationVarId, 'long_name', 'Date of file creation');
             netcdf.putAtt(fCdf, dateCreationVarId, 'conventions', 'YYYYMMDDHHMISS');
             netcdf.putAtt(fCdf, dateCreationVarId, '_FillValue', ' ');
 
             dateUpdateVarId = netcdf.defVar(fCdf, 'DATE_UPDATE', 'NC_CHAR', dateTimeDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, dateUpdateVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, dateUpdateVarId, 'long_name', 'Date of update of this file');
             netcdf.putAtt(fCdf, dateUpdateVarId, 'conventions', 'YYYYMMDDHHMISS');
             netcdf.putAtt(fCdf, dateUpdateVarId, '_FillValue', ' ');
 
             % create profile variables
             platformNumberVarId = netcdf.defVar(fCdf, 'PLATFORM_NUMBER', 'NC_CHAR', fliplr([nProfDimId string8DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, platformNumberVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, platformNumberVarId, 'long_name', 'Float unique identifier');
             netcdf.putAtt(fCdf, platformNumberVarId, 'conventions', 'WMO float identifier : A9IIIII');
             netcdf.putAtt(fCdf, platformNumberVarId, '_FillValue', ' ');
 
             projectNameVarId = netcdf.defVar(fCdf, 'PROJECT_NAME', 'NC_CHAR', fliplr([nProfDimId string64DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, projectNameVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, projectNameVarId, 'long_name', 'Name of the project');
             netcdf.putAtt(fCdf, projectNameVarId, '_FillValue', ' ');
 
             piNameVarId = netcdf.defVar(fCdf, 'PI_NAME', 'NC_CHAR', fliplr([nProfDimId string64DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, piNameVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, piNameVarId, 'long_name', 'Name of the principal investigator');
             netcdf.putAtt(fCdf, piNameVarId, '_FillValue', ' ');
 
             stationParametersVarId = netcdf.defVar(fCdf, 'STATION_PARAMETERS', 'NC_CHAR', fliplr([nProfDimId nParamDimId string64DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, stationParametersVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, stationParametersVarId, 'long_name', 'List of available parameters for the station');
             netcdf.putAtt(fCdf, stationParametersVarId, 'conventions', 'Reference table AUX_3a');
             netcdf.putAtt(fCdf, stationParametersVarId, '_FillValue', ' ');
 
             cycleNumberVarId = netcdf.defVar(fCdf, 'CYCLE_NUMBER', 'NC_INT', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, cycleNumberVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, cycleNumberVarId, 'long_name', 'Float cycle number');
             netcdf.putAtt(fCdf, cycleNumberVarId, 'conventions', '0...N, 0 : launch cycle (if exists), 1 : first complete cycle');
             netcdf.putAtt(fCdf, cycleNumberVarId, '_FillValue', int32(99999));
 
             directionVarId = netcdf.defVar(fCdf, 'DIRECTION', 'NC_CHAR', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, directionVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, directionVarId, 'long_name', 'Direction of the station profiles');
             netcdf.putAtt(fCdf, directionVarId, 'conventions', 'A: ascending profiles, D: descending profiles');
             netcdf.putAtt(fCdf, directionVarId, '_FillValue', ' ');
 
             dataCenterVarId = netcdf.defVar(fCdf, 'DATA_CENTRE', 'NC_CHAR', fliplr([nProfDimId string2DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, dataCenterVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, dataCenterVarId, 'long_name', 'Data centre in charge of float data processing');
             netcdf.putAtt(fCdf, dataCenterVarId, 'conventions', 'Argo reference table 4');
             netcdf.putAtt(fCdf, dataCenterVarId, '_FillValue', ' ');
 
             dcReferenceVarId = netcdf.defVar(fCdf, 'DC_REFERENCE', 'NC_CHAR', fliplr([nProfDimId string32DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, dcReferenceVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, dcReferenceVarId, 'long_name', 'Station unique identifier in data centre');
             netcdf.putAtt(fCdf, dcReferenceVarId, 'conventions', 'Data centre convention');
             netcdf.putAtt(fCdf, dcReferenceVarId, '_FillValue', ' ');
 
             dataStateIndicatorVarId = netcdf.defVar(fCdf, 'DATA_STATE_INDICATOR', 'NC_CHAR', fliplr([nProfDimId string4DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, dataStateIndicatorVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, dataStateIndicatorVarId, 'long_name', 'Degree of processing the data have passed through');
             netcdf.putAtt(fCdf, dataStateIndicatorVarId, 'conventions', 'Argo reference table 6');
             netcdf.putAtt(fCdf, dataStateIndicatorVarId, '_FillValue', ' ');
 
             dataModeVarId = netcdf.defVar(fCdf, 'DATA_MODE', 'NC_CHAR', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, dataModeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, dataModeVarId, 'long_name', 'Delayed mode or real time data');
             netcdf.putAtt(fCdf, dataModeVarId, 'conventions', 'R : real time; D : delayed mode; A : real time with adjustment');
             netcdf.putAtt(fCdf, dataModeVarId, '_FillValue', ' ');
 
             parameterDataModeVarId = netcdf.defVar(fCdf, 'PARAMETER_DATA_MODE', 'NC_CHAR', fliplr([nProfDimId nParamDimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, parameterDataModeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, parameterDataModeVarId, 'long_name', 'Delayed mode or real time data');
             netcdf.putAtt(fCdf, parameterDataModeVarId, 'conventions', 'R : real time; D : delayed mode; A : real time with adjustment');
             netcdf.putAtt(fCdf, parameterDataModeVarId, '_FillValue', ' ');
 
             platformTypeVarId = netcdf.defVar(fCdf, 'PLATFORM_TYPE', 'NC_CHAR', fliplr([nProfDimId string32DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, platformTypeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, platformTypeVarId, 'long_name', 'Type of float');
             netcdf.putAtt(fCdf, platformTypeVarId, 'conventions', 'Argo reference table 23');
             netcdf.putAtt(fCdf, platformTypeVarId, '_FillValue', ' ');
 
             floatSerialNoVarId = netcdf.defVar(fCdf, 'FLOAT_SERIAL_NO', 'NC_CHAR', fliplr([nProfDimId string32DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, floatSerialNoVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, floatSerialNoVarId, 'long_name', 'Serial number of the float');
             netcdf.putAtt(fCdf, floatSerialNoVarId, '_FillValue', ' ');
 
             firmwareVersionVarId = netcdf.defVar(fCdf, 'FIRMWARE_VERSION', 'NC_CHAR', fliplr([nProfDimId string32DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, firmwareVersionVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, firmwareVersionVarId, 'long_name', 'Instrument firmware version');
             netcdf.putAtt(fCdf, firmwareVersionVarId, '_FillValue', ' ');
 
             wmoInstTypeVarId = netcdf.defVar(fCdf, 'WMO_INST_TYPE', 'NC_CHAR', fliplr([nProfDimId string4DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, wmoInstTypeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, wmoInstTypeVarId, 'long_name', 'Coded instrument type');
             netcdf.putAtt(fCdf, wmoInstTypeVarId, 'conventions', 'Argo reference table 8');
             netcdf.putAtt(fCdf, wmoInstTypeVarId, '_FillValue', ' ');
 
             juldVarId = netcdf.defVar(fCdf, 'JULD', 'NC_DOUBLE', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, juldVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, juldVarId, 'long_name', 'Julian day (UTC) of the station relative to REFERENCE_DATE_TIME');
             netcdf.putAtt(fCdf, juldVarId, 'standard_name', 'time');
             netcdf.putAtt(fCdf, juldVarId, 'units', 'days since 1950-01-01 00:00:00 UTC');
@@ -577,17 +514,11 @@ for idProf = 1:length(a_tabProfiles)
             end
 
             juldQcVarId = netcdf.defVar(fCdf, 'JULD_QC', 'NC_CHAR', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, juldQcVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, juldQcVarId, 'long_name', 'Quality on date and time');
             netcdf.putAtt(fCdf, juldQcVarId, 'conventions', 'Argo reference table 2');
             netcdf.putAtt(fCdf, juldQcVarId, '_FillValue', ' ');
 
             juldLocationVarId = netcdf.defVar(fCdf, 'JULD_LOCATION', 'NC_DOUBLE', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, juldLocationVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, juldLocationVarId, 'long_name', 'Julian day (UTC) of the location relative to REFERENCE_DATE_TIME');
             netcdf.putAtt(fCdf, juldLocationVarId, 'units', 'days since 1950-01-01 00:00:00 UTC');
             netcdf.putAtt(fCdf, juldLocationVarId, 'conventions', 'Relative julian days with decimal part (as parts of day)');
@@ -595,9 +526,6 @@ for idProf = 1:length(a_tabProfiles)
             netcdf.putAtt(fCdf, juldLocationVarId, '_FillValue', double(999999));
 
             latitudeVarId = netcdf.defVar(fCdf, 'LATITUDE', 'NC_DOUBLE', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, latitudeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, latitudeVarId, 'long_name', 'Latitude of the station, best estimate');
             netcdf.putAtt(fCdf, latitudeVarId, 'standard_name', 'latitude');
             netcdf.putAtt(fCdf, latitudeVarId, 'units', 'degree_north');
@@ -607,9 +535,6 @@ for idProf = 1:length(a_tabProfiles)
             netcdf.putAtt(fCdf, latitudeVarId, 'axis', 'Y');
 
             longitudeVarId = netcdf.defVar(fCdf, 'LONGITUDE', 'NC_DOUBLE', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, longitudeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, longitudeVarId, 'long_name', 'Longitude of the station, best estimate');
             netcdf.putAtt(fCdf, longitudeVarId, 'standard_name', 'longitude');
             netcdf.putAtt(fCdf, longitudeVarId, 'units', 'degree_east');
@@ -619,17 +544,11 @@ for idProf = 1:length(a_tabProfiles)
             netcdf.putAtt(fCdf, longitudeVarId, 'axis', 'X');
 
             positionQcVarId = netcdf.defVar(fCdf, 'POSITION_QC', 'NC_CHAR', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, positionQcVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, positionQcVarId, 'long_name', 'Quality on position (latitude and longitude)');
             netcdf.putAtt(fCdf, positionQcVarId, 'conventions', 'Argo reference table 2');
             netcdf.putAtt(fCdf, positionQcVarId, '_FillValue', ' ');
 
             positioningSystemVarId = netcdf.defVar(fCdf, 'POSITIONING_SYSTEM', 'NC_CHAR', fliplr([nProfDimId string8DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, positioningSystemVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, positioningSystemVarId, 'long_name', 'Positioning system');
             netcdf.putAtt(fCdf, positioningSystemVarId, '_FillValue', ' ');
 
@@ -639,26 +558,17 @@ for idProf = 1:length(a_tabProfiles)
                ncParamName = sprintf('PROFILE_%s_QC', profParamName);
 
                profileParamQcVarId = netcdf.defVar(fCdf, ncParamName, 'NC_CHAR', nProfDimId);
-               if (g_decArgo_netCDF4FlagForProfAux)
-                  netcdf.defVarDeflate(fCdf, profileParamQcVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-               end
                netcdf.putAtt(fCdf, profileParamQcVarId, 'long_name', sprintf('Global quality flag of %s profile', profParamName));
                netcdf.putAtt(fCdf, profileParamQcVarId, 'conventions', 'Argo reference table 2a');
                netcdf.putAtt(fCdf, profileParamQcVarId, '_FillValue', ' ');
             end
 
             verticalSamplingSchemeVarId = netcdf.defVar(fCdf, 'VERTICAL_SAMPLING_SCHEME', 'NC_CHAR', fliplr([nProfDimId string256DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, verticalSamplingSchemeVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, verticalSamplingSchemeVarId, 'long_name', 'Vertical sampling scheme');
             netcdf.putAtt(fCdf, verticalSamplingSchemeVarId, 'conventions', 'Argo reference table 16');
             netcdf.putAtt(fCdf, verticalSamplingSchemeVarId, '_FillValue', ' ');
 
             configMissionNumberVarId = netcdf.defVar(fCdf, 'CONFIG_MISSION_NUMBER', 'NC_INT', nProfDimId);
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, configMissionNumberVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, configMissionNumberVarId, 'long_name', 'Unique number denoting the missions performed by the float');
             netcdf.putAtt(fCdf, configMissionNumberVarId, 'conventions', '1...N, 1 : first complete mission');
             netcdf.putAtt(fCdf, configMissionNumberVarId, '_FillValue', int32(99999));
@@ -701,9 +611,6 @@ for idProf = 1:length(a_tabProfiles)
                      else
                         profParamVarId = netcdf.defVar(fCdf, profParamName, profParamNcType, fliplr([nProfDimId nLevelsDimId nValuesDimId]));
                      end
-                     if (g_decArgo_netCDF4FlagForProfAux)
-                        netcdf.defVarDeflate(fCdf, profParamVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-                     end
 
                      if (~isempty(profParam.longName))
                         netcdf.putAtt(fCdf, profParamVarId, 'long_name', profParam.longName);
@@ -742,9 +649,6 @@ for idProf = 1:length(a_tabProfiles)
                   if (~var_is_present_dec_argo(fCdf, profParamQcName))
 
                      profParamQcVarId = netcdf.defVar(fCdf, profParamQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
-                     if (g_decArgo_netCDF4FlagForProfAux)
-                        netcdf.defVarDeflate(fCdf, profParamQcVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-                     end
                      netcdf.putAtt(fCdf, profParamQcVarId, 'long_name', 'quality flag');
                      netcdf.putAtt(fCdf, profParamQcVarId, 'conventions', 'Argo reference table 2');
                      netcdf.putAtt(fCdf, profParamQcVarId, '_FillValue', ' ');
@@ -760,9 +664,6 @@ for idProf = 1:length(a_tabProfiles)
                            profParamAdjVarId = netcdf.defVar(fCdf, profParamAdjName, profParamNcType, fliplr([nProfDimId nLevelsDimId]));
                         else
                            profParamAdjVarId = netcdf.defVar(fCdf, profParamAdjName, profParamNcType, fliplr([nProfDimId nLevelsDimId nValuesDimId]));
-                        end
-                        if (g_decArgo_netCDF4FlagForProfAux)
-                           netcdf.defVarDeflate(fCdf, profParamAdjVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
                         end
 
                         if (~isempty(profParam.longName))
@@ -802,9 +703,6 @@ for idProf = 1:length(a_tabProfiles)
                      if (~var_is_present_dec_argo(fCdf, profParamAdjQcName))
 
                         profParamAdjQcVarId = netcdf.defVar(fCdf, profParamAdjQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
-                        if (g_decArgo_netCDF4FlagForProfAux)
-                           netcdf.defVarDeflate(fCdf, profParamAdjQcVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-                        end
                         netcdf.putAtt(fCdf, profParamAdjQcVarId, 'long_name', 'quality flag');
                         netcdf.putAtt(fCdf, profParamAdjQcVarId, 'conventions', 'Argo reference table 2');
                         netcdf.putAtt(fCdf, profParamAdjQcVarId, '_FillValue', ' ');
@@ -818,9 +716,6 @@ for idProf = 1:length(a_tabProfiles)
                            profParamAdjErrVarId = netcdf.defVar(fCdf, profParamAdjErrName, profParamNcType, fliplr([nProfDimId nLevelsDimId]));
                         else
                            profParamAdjErrVarId = netcdf.defVar(fCdf, profParamAdjErrName, profParamNcType, fliplr([nProfDimId nLevelsDimId nValuesDimId]));
-                        end
-                        if (g_decArgo_netCDF4FlagForProfAux)
-                           netcdf.defVarDeflate(fCdf, profParamAdjErrVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
                         end
 
                         netcdf.putAtt(fCdf, profParamAdjErrVarId, 'long_name', g_decArgo_longNameOfParamAdjErr);
@@ -846,108 +741,86 @@ for idProf = 1:length(a_tabProfiles)
 
             % history information
             historyInstitutionVarId = netcdf.defVar(fCdf, 'HISTORY_INSTITUTION', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string4DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyInstitutionVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyInstitutionVarId, 'long_name', 'Institution which performed action');
             netcdf.putAtt(fCdf, historyInstitutionVarId, 'conventions', 'Argo reference table 4');
             netcdf.putAtt(fCdf, historyInstitutionVarId, '_FillValue', ' ');
 
             historyStepVarId = netcdf.defVar(fCdf, 'HISTORY_STEP', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string4DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyStepVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyStepVarId, 'long_name', 'Step in data processing');
             netcdf.putAtt(fCdf, historyStepVarId, 'conventions', 'Argo reference table 12');
             netcdf.putAtt(fCdf, historyStepVarId, '_FillValue', ' ');
 
             historySoftwareVarId = netcdf.defVar(fCdf, 'HISTORY_SOFTWARE', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string4DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historySoftwareVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historySoftwareVarId, 'long_name', 'Name of software which performed action');
             netcdf.putAtt(fCdf, historySoftwareVarId, 'conventions', 'Institution dependent');
             netcdf.putAtt(fCdf, historySoftwareVarId, '_FillValue', ' ');
 
             historySoftwareReleaseVarId = netcdf.defVar(fCdf, 'HISTORY_SOFTWARE_RELEASE', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string4DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historySoftwareReleaseVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historySoftwareReleaseVarId, 'long_name', 'Version/release of software which performed action');
             netcdf.putAtt(fCdf, historySoftwareReleaseVarId, 'conventions', 'Institution dependent');
             netcdf.putAtt(fCdf, historySoftwareReleaseVarId, '_FillValue', ' ');
 
             historyReferenceVarId = netcdf.defVar(fCdf, 'HISTORY_REFERENCE', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string64DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyReferenceVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyReferenceVarId, 'long_name', 'Reference of database');
             netcdf.putAtt(fCdf, historyReferenceVarId, 'conventions', 'Institution dependent');
             netcdf.putAtt(fCdf, historyReferenceVarId, '_FillValue', ' ');
 
             historyDateVarId = netcdf.defVar(fCdf, 'HISTORY_DATE', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId dateTimeDimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyDateVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyDateVarId, 'long_name', 'Date the history record was created');
             netcdf.putAtt(fCdf, historyDateVarId, 'conventions', 'YYYYMMDDHHMISS');
             netcdf.putAtt(fCdf, historyDateVarId, '_FillValue', ' ');
 
             historyActionVarId = netcdf.defVar(fCdf, 'HISTORY_ACTION', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string4DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyActionVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyActionVarId, 'long_name', 'Action performed on data');
             netcdf.putAtt(fCdf, historyActionVarId, 'conventions', 'Argo reference table 7');
             netcdf.putAtt(fCdf, historyActionVarId, '_FillValue', ' ');
 
             historyParameterVarId = netcdf.defVar(fCdf, 'HISTORY_PARAMETER', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string64DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyParameterVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyParameterVarId, 'long_name', 'Station parameter action is performed on');
             netcdf.putAtt(fCdf, historyParameterVarId, 'conventions', 'Reference table AUX_3a');
             netcdf.putAtt(fCdf, historyParameterVarId, '_FillValue', ' ');
 
             historyStartPresVarId = netcdf.defVar(fCdf, 'HISTORY_START_PRES', 'NC_FLOAT', fliplr([nHistoryDimId nProfDimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyStartPresVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyStartPresVarId, 'long_name', 'Start pressure action applied on');
             netcdf.putAtt(fCdf, historyStartPresVarId, '_FillValue', single(99999));
             netcdf.putAtt(fCdf, historyStartPresVarId, 'units', 'decibar');
 
             historyStopPresVarId = netcdf.defVar(fCdf, 'HISTORY_STOP_PRES', 'NC_FLOAT', fliplr([nHistoryDimId nProfDimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyStopPresVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyStopPresVarId, 'long_name', 'Stop pressure action applied on');
             netcdf.putAtt(fCdf, historyStopPresVarId, '_FillValue', single(99999));
             netcdf.putAtt(fCdf, historyStopPresVarId, 'units', 'decibar');
 
             if (doubleTypeInFile == 0)
                historyPreviousValueVarId = netcdf.defVar(fCdf, 'HISTORY_PREVIOUS_VALUE', 'NC_FLOAT', fliplr([nHistoryDimId nProfDimId]));
-               if (g_decArgo_netCDF4FlagForProfAux)
-                  netcdf.defVarDeflate(fCdf, historyPreviousValueVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-               end
                netcdf.putAtt(fCdf, historyPreviousValueVarId, 'long_name', 'Parameter/Flag previous value before action');
                netcdf.putAtt(fCdf, historyPreviousValueVarId, '_FillValue', single(99999));
             else
                historyPreviousValueVarId = netcdf.defVar(fCdf, 'HISTORY_PREVIOUS_VALUE', 'NC_DOUBLE', fliplr([nHistoryDimId nProfDimId]));
-               if (g_decArgo_netCDF4FlagForProfAux)
-                  netcdf.defVarDeflate(fCdf, historyPreviousValueVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-               end
                netcdf.putAtt(fCdf, historyPreviousValueVarId, 'long_name', 'Parameter/Flag previous value before action');
                netcdf.putAtt(fCdf, historyPreviousValueVarId, '_FillValue', double(99999));
             end
 
             historyQcTestVarId = netcdf.defVar(fCdf, 'HISTORY_QCTEST', 'NC_CHAR', fliplr([nHistoryDimId nProfDimId string16DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, historyQcTestVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, historyQcTestVarId, 'long_name', 'Documentation of tests performed, tests failed (in hex form)');
             netcdf.putAtt(fCdf, historyQcTestVarId, 'conventions', 'Write tests performed when ACTION=QCP$; tests failed when ACTION=QCF$');
             netcdf.putAtt(fCdf, historyQcTestVarId, '_FillValue', ' ');
+
+            % set deflate mechanism to selected parameters
+            if (g_decArgo_netCDF4FlagForProfAux)
+
+               % list of dimensions to deflate
+               deflateDimIdList = [nParamDimId nLevelsDimId nHistoryDimId];
+
+               % assign a deflate function to the variables indexed by dimensions of the
+               % deflateDimList
+               [~, nbVars, ~, ~] = netcdf.inq(fCdf);
+               for idVar = 0:nbVars-1
+                  [~, ~, dimIds, ~] = netcdf.inqVar(fCdf, idVar);
+                  if (~isempty(intersect(deflateDimIdList, dimIds)))
+                     netcdf.defVarDeflate(fCdf, idVar, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
+                  end
+               end
+            end
 
             %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
             % DEFINE MODE END
@@ -1289,19 +1162,7 @@ for idProf = 1:length(a_tabProfiles)
                      % some profile parameters have sublevels
 
                      % retrieve the column(s) associated with the parameter data
-                     idF = find(prof.paramNumberWithSubLevels < idParam);
-                     if (isempty(idF))
-                        firstCol = idParam;
-                     else
-                        firstCol = idParam + sum(prof.paramNumberOfSubLevels(idF)) - length(idF);
-                     end
-
-                     idF = find(prof.paramNumberWithSubLevels == idParam);
-                     if (isempty(idF))
-                        lastCol = firstCol;
-                     else
-                        lastCol = firstCol + prof.paramNumberOfSubLevels(idF) - 1;
-                     end
+                     [~, firstCol, lastCol] = get_param_data_index(prof, profParamName);
 
                      paramData = prof.data(:, firstCol:lastCol);
                      if (isempty(prof.dataQc))
@@ -1566,41 +1427,43 @@ for idProf = 1:length(a_tabProfiles)
 
             % calibration information
             parameterVarId = netcdf.defVar(fCdf, 'PARAMETER', 'NC_CHAR', fliplr([nProfDimId nCalibDimId nParamDimId string64DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, parameterVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, parameterVarId, 'long_name', 'List of parameters with calibration information');
             netcdf.putAtt(fCdf, parameterVarId, 'conventions', 'Reference table AUX_3a');
             netcdf.putAtt(fCdf, parameterVarId, '_FillValue', ' ');
 
             scientificCalibEquationVarId = netcdf.defVar(fCdf, 'SCIENTIFIC_CALIB_EQUATION', 'NC_CHAR', fliplr([nProfDimId nCalibDimId nParamDimId string256DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, scientificCalibEquationVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, scientificCalibEquationVarId, 'long_name', 'Calibration equation for this parameter');
             netcdf.putAtt(fCdf, scientificCalibEquationVarId, '_FillValue', ' ');
 
             scientificCalibCoefficientVarId = netcdf.defVar(fCdf, 'SCIENTIFIC_CALIB_COEFFICIENT', 'NC_CHAR', fliplr([nProfDimId nCalibDimId nParamDimId string256DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, scientificCalibCoefficientVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, scientificCalibCoefficientVarId, 'long_name', 'Calibration coefficients for this equation');
             netcdf.putAtt(fCdf, scientificCalibCoefficientVarId, '_FillValue', ' ');
 
             scientificCalibCommentVarId = netcdf.defVar(fCdf, 'SCIENTIFIC_CALIB_COMMENT', 'NC_CHAR', fliplr([nProfDimId nCalibDimId nParamDimId string256DimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, scientificCalibCommentVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, scientificCalibCommentVarId, 'long_name', 'Comment applying to this parameter calibration');
             netcdf.putAtt(fCdf, scientificCalibCommentVarId, '_FillValue', ' ');
 
             scientificCalibDateVarId = netcdf.defVar(fCdf, 'SCIENTIFIC_CALIB_DATE', 'NC_CHAR', fliplr([nProfDimId nCalibDimId nParamDimId dateTimeDimId]));
-            if (g_decArgo_netCDF4FlagForProfAux)
-               netcdf.defVarDeflate(fCdf, scientificCalibDateVarId, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
-            end
             netcdf.putAtt(fCdf, scientificCalibDateVarId, 'long_name', 'Date of calibration');
             netcdf.putAtt(fCdf, scientificCalibDateVarId, 'conventions', 'YYYYMMDDHHMISS');
             netcdf.putAtt(fCdf, scientificCalibDateVarId, '_FillValue', ' ');
+
+            % set deflate mechanism to selected parameters
+            if (g_decArgo_netCDF4FlagForProfAux)
+
+               % list of dimensions to deflate
+               deflateDimIdList = [nCalibDimId];
+
+               % assign a deflate function to the variables indexed by dimensions of the
+               % deflateDimList
+               [~, nbVars, ~, ~] = netcdf.inq(fCdf);
+               for idVar = 0:nbVars-1
+                  [~, ~, dimIds, ~] = netcdf.inqVar(fCdf, idVar);
+                  if (~isempty(intersect(deflateDimIdList, dimIds)))
+                     netcdf.defVarDeflate(fCdf, idVar, SHUFFLE_FLAG, true, g_decArgo_netCDFDeflateLevel);
+                  end
+               end
+            end
 
             netcdf.endDef(fCdf);
 

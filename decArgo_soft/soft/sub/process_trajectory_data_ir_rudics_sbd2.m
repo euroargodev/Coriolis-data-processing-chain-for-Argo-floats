@@ -479,6 +479,7 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                   measStruct.sensorNumber = a_tabTrajData{id}.sensorNumber;
+                  measStruct.profNumForReport = a_tabTrajData{id}.profNumForReport;
                   measData = [measData; measStruct];
                end
             end
@@ -516,6 +517,7 @@ for idCyc = 1:length(cycleNumList)
                measStruct.ptsForDoxy = a_tabTrajData{idPackData}.ptsForDoxy;
                measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                measStruct.sensorNumber = a_tabTrajData{idPackData}.sensorNumber;
+               measStruct.profNumForReport = a_tabTrajData{idPackData}.profNumForReport;
                trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
             end
             
@@ -931,6 +933,7 @@ for idCyc = 1:length(cycleNumList)
                measStruct.ptsForDoxy = a_tabTrajData{idPackData}.ptsForDoxy;
                measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                measStruct.sensorNumber = a_tabTrajData{idPackData}.sensorNumber;
+               measStruct.profNumForReport = a_tabTrajData{idPackData}.profNumForReport;
                trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
             end
             
@@ -991,6 +994,7 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                   measStruct.sensorNumber = a_tabTrajData{id}.sensorNumber;
+                  measStruct.profNumForReport = a_tabTrajData{id}.profNumForReport;
                   measStructTab(idM) = measStruct;
                end
                measData = [measData; measStructTab];
@@ -1301,6 +1305,7 @@ for idCyc = 1:length(cycleNumList)
                   measStruct.paramData = data(idM, :);
                   measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                   measStruct.sensorNumber = a_tabTrajData{id}.sensorNumber;
+                  measStruct.profNumForReport = a_tabTrajData{id}.profNumForReport;
                   measData = [measData; measStruct];
                end
             end
@@ -1338,6 +1343,7 @@ for idCyc = 1:length(cycleNumList)
                measStruct.ptsForDoxy = a_tabTrajData{idPackData}.ptsForDoxy;
                measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                measStruct.sensorNumber = a_tabTrajData{idPackData}.sensorNumber;
+               measStruct.profNumForReport = a_tabTrajData{idPackData}.profNumForReport;
                trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
             end
             
@@ -1648,6 +1654,7 @@ for idCyc = 1:length(cycleNumList)
                measStruct.ptsForDoxy = a_tabTrajData{idPackData}.ptsForDoxy;
                measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                measStruct.sensorNumber = a_tabTrajData{idPackData}.sensorNumber;
+               measStruct.profNumForReport = a_tabTrajData{idPackData}.profNumForReport;
                trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
             end
             
@@ -1705,6 +1712,7 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseSatTrans;
                   measStruct.sensorNumber = a_tabTrajData{id}.sensorNumber;
+                  measStruct.profNumForReport = a_tabTrajData{id}.profNumForReport;
                   measData = [measData; measStruct];
                end
             end
@@ -2106,14 +2114,8 @@ for idCyPr = 1:size(cycleProfList, 1)
             if (~isempty(idNMeasRpp))
                tabMeas = a_tabTrajNMeasRpp(idNMeasRpp).tabMeas;
                
-               idF1 = find(strcmp('PRES', {tabMeas.paramList.name}) == 1, 1);
-               if (~isempty(idF1))
-                  presCol = idF1;
-                  idF2 = find(tabMeas.paramNumberWithSubLevels < idF1);
-                  if (~isempty(idF2))
-                     presCol = presCol + sum(tabMeas.paramNumberOfSubLevels(idF2)) - length(idF2);
-                  end
-                  
+               [~, presCol, ~] = get_param_data_index(tabMeas, 'PRES');
+               if (~isempty(presCol))
                   trajNCycleStruct.repParkPres = tabMeas.paramData(presCol);
                   trajNCycleStruct.repParkPresStatus = g_RPP_STATUS_1;
                end
@@ -2150,15 +2152,9 @@ for idCyPr = 1:size(cycleProfList, 1)
             
             if (~isempty(idNMeasRpp))
                tabMeas = a_tabTrajNMeasRpp(idNMeasRpp).tabMeas;
-               
-               idF1 = find(strcmp('PRES', {tabMeas.paramList.name}) == 1, 1);
-               if (~isempty(idF1))
-                  presCol = idF1;
-                  idF2 = find(tabMeas.paramNumberWithSubLevels < idF1);
-                  if (~isempty(idF2))
-                     presCol = presCol + sum(tabMeas.paramNumberOfSubLevels(idF2)) - length(idF2);
-                  end
-                  
+
+               [~, presCol, ~] = get_param_data_index(tabMeas, 'PRES');
+               if (~isempty(presCol))
                   trajNCycleStruct.repParkPres = tabMeas.paramData(presCol);
                   trajNCycleStruct.repParkPresStatus = g_RPP_STATUS_1;
                end

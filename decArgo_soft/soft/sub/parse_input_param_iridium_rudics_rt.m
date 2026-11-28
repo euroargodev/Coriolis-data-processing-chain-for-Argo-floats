@@ -27,6 +27,12 @@ function [o_floatList, o_inputError] = ...
 o_floatList = [];
 o_inputError = 0;
 
+% lists of managed decoders
+global g_decArgo_decoderIdListNkePfv2IridiumRudics;
+global g_decArgo_decoderIdListNkeCts4;
+global g_decArgo_decoderIdListNkeCts5Osean;
+global g_decArgo_decoderIdListNkeCts5Usea;
+
 % global configuration values
 global g_decArgo_dirInputRsyncLog;
 global g_decArgo_iridiumDataDirectory;
@@ -202,20 +208,23 @@ tabRsyncLogFiles = [];
 for idFile = 1:length(ryncLogList)
    if (floatDecId < 1000)
       % NKE floats
-      switch (floatDecId)
-         case {105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116}
-            % CTS4 Iridium RUDICS floats
-            floatFiles = parse_rsync_log_ir_rudics_cts4(ryncLogList{idFile}, floatLoginName, floatImeiStr);
-         case {121, 122, 123, 124, 125}
-            % CTS5-OSEAN Iridium RUDICS floats (rsync to Villefranche global server)
-            floatFiles = parse_rsync_log_ir_rudics_cts5(ryncLogList{idFile}, floatLoginName);
-         case {126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
-            % CTS5-USEA Iridium RUDICS floats
-            floatFiles = parse_rsync_log_ir_rudics_cts5_usea(ryncLogList{idFile}, floatLoginName);
-         otherwise
-            fprintf('ERROR: don''t know how to parse rsync log file for decId #%d - exit\n', floatDecId);
-            o_inputError = 1;
-            return
+
+      if (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5Usea))
+         % CTS5-USEA Iridium RUDICS floats
+         floatFiles = parse_rsync_log_ir_rudics_cts5_usea(ryncLogList{idFile}, floatLoginName);
+      elseif (ismember(floatDecId, g_decArgo_decoderIdListNkePfv2IridiumRudics))
+         % Arvor PFV2 Iridium RUDICS
+         floatFiles = parse_rsync_log_ir_rudics_arvor_pfv2(ryncLogList{idFile}, floatLoginName);
+      elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5Osean))
+         % CTS5-OSEAN Iridium RUDICS floats (rsync to Villefranche global server)
+         floatFiles = parse_rsync_log_ir_rudics_cts5(ryncLogList{idFile}, floatLoginName);
+      elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts4))
+         % CTS4 Iridium RUDICS floats
+         floatFiles = parse_rsync_log_ir_rudics_cts4(ryncLogList{idFile}, floatLoginName, floatImeiStr);
+      else
+         fprintf('ERROR: don''t know how to parse rsync log file for decId #%d - exit\n', floatDecId);
+         o_inputError = 1;
+         return
       end
    elseif ((floatDecId > 1000) && (floatDecId < 2000))
       % APEX Iridium RUDICS & NAVIS floats

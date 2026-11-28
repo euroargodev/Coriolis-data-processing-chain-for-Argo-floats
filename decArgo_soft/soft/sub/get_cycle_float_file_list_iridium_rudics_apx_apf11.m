@@ -4,13 +4,14 @@
 %
 % SYNTAX :
 %  [o_fileList] = get_cycle_float_file_list_iridium_rudics_apx_apf11( ...
-%    a_floatNum, a_floatRudicsId, a_cycleList, a_floatLaunchDate)
+%    a_floatNum, a_floatRudicsId, a_cycleList, a_floatLaunchDate, a_floatEndDate)
 %
 % INPUT PARAMETERS :
 %   a_floatNum        : float WMO number
 %   a_floatRudicsId   : float Rudics Id
 %   a_cycleList       : list of cycles to consider
 %   a_floatLaunchDate : float launch date
+%   a_floatEndDate    : float end decoding date
 %
 % OUTPUT PARAMETERS :
 %   o_fileList  : associated list of float files
@@ -24,7 +25,7 @@
 %   11/06/2018 - RNU - creation
 % ------------------------------------------------------------------------------
 function [o_fileList] = get_cycle_float_file_list_iridium_rudics_apx_apf11( ...
-   a_floatNum, a_floatRudicsId, a_cycleList, a_floatLaunchDate)
+   a_floatNum, a_floatRudicsId, a_cycleList, a_floatLaunchDate, a_floatEndDate)
 
 % output parameters initialization
 o_fileList = [];
@@ -34,6 +35,7 @@ global g_decArgo_iridiumDataDirectory;
 
 % default values
 global g_decArgo_janFirst1950InMatlab;
+global g_decArgo_dateDef;
 
 % output CSV file Id
 global g_decArgo_outputCsvFileId;
@@ -71,6 +73,11 @@ for idFile = 1:length(fileNames)
          else
             % in the CSV decoder, we try to recover production_log files
             if (fileDate < a_floatLaunchDate - g_decArgo_maxIntervalToRecoverConfigMessageBeforeLaunchDate)
+               continue
+            end
+         end
+         if (a_floatEndDate ~= g_decArgo_dateDef)
+            if (fileDate > a_floatEndDate)
                continue
             end
          end

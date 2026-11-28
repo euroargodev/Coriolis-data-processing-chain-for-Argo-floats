@@ -460,7 +460,7 @@
       "CONF_PARAM_DEC_ID" : "PG06",
       "CONF_PARAM_LABEL" : "Pressure acquisition period during ascent (slow speed), once P < IC6",
       "CONF_PARAM_DEFINITION" : "TBD",
-      "CONF_PARAM_NAME" : "CONFIG_IceDetectionPressureInterval_dbar",
+      "CONF_PARAM_NAME" : "CONFIG_IceDetectionPressureInterval_minutes",
       "CONF_PARAM_DESCRIPTION" : "Period of the ice detection algorithm. It is the pressure interval used by the float to collect T and S samples between CONFIG_IceDetectionMixedLayerPMax_dbar and CONFIG_IceDetectionMixedLayerPMin_dbar for the TEMP comparison. Origjnal proposed name was : CONFIG_IceDetectionPeriod_dbar"
    },
    "CONF_PARAM_59" :

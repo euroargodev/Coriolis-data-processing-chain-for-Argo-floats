@@ -11,7 +11,7 @@
 %
 % EXAMPLES :
 %
-% SEE ALSO : 
+% SEE ALSO :
 % AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
 % ------------------------------------------------------------------------------
 % RELEASES :
@@ -78,8 +78,6 @@ g_decArgo_firstPayloadConfigParamId = -1;
 % json meta-data
 global g_decArgo_jsonMetaData;
 
-FITLM_MATLAB_FUNCTION_NOT_AVAILABLE = 0;
-
 
 % fill the sensor list
 apmtSensorList = [];
@@ -94,7 +92,7 @@ if (isfield(g_decArgo_jsonMetaData, 'SENSOR_MOUNTED_ON_FLOAT'))
       switch (sensorName)
          case 'CTD'
             apmtSensorList = [apmtSensorList 0];
-            
+
          case 'ECO3'
             payloadSensorList = [payloadSensorList 3];
          case 'OCR'
@@ -105,7 +103,7 @@ if (isfield(g_decArgo_jsonMetaData, 'SENSOR_MOUNTED_ON_FLOAT'))
             payloadSensorList = [payloadSensorList 1];
          case 'TRANSISTOR_PH'
             payloadSensorList = [payloadSensorList 7]; % not yet in CTS4 floats
-            
+
             % not BGC sensors
          case 'PSA_916'
             payloadSensorList = [payloadSensorList 101];
@@ -205,35 +203,35 @@ for idConfig = 1:length(configInfoList)
    end
 end
 configNames1 = [configNames1 ...
-      {'CONFIG_PX_0_0_0_0_3'} ...
-      {'CONFIG_PX_0_0_0_0_4'} ...
-      {'CONFIG_PX_1_6_0_0_3'} ...
-      {'CONFIG_PX_1_6_0_0_4'} ...
-      {'CONFIG_PX_1_3_0_0_2'} ...
-      {'CONFIG_PX_3_3_0_1_1'} ...
-      {'CONFIG_PX_3_3_0_1_0'} ...
-      {'CONFIG_PX_2_3_1_0_3'} ...
-      {'CONFIG_PX_2_3_1_0_1'} ...
-      {'CONFIG_PX_2_3_1_0_2'} ...
-      {'CONFIG_PX_2_3_1_0_0'} ...
-      {'CONFIG_PX_2_3_0_0_3'} ...
-      {'CONFIG_PX_2_3_0_0_1'} ...
-      {'CONFIG_PX_2_3_0_0_2'} ...
-      {'CONFIG_PX_2_3_0_0_0'} ...
-      {'CONFIG_PX_1_3_0_0_0'} ...
-      {'CONFIG_PX_3_2_0_1_3'} ...
-      {'CONFIG_PX_3_2_0_2_3'} ...
-      {'CONFIG_PX_3_2_0_3_3'} ...
-      {'CONFIG_PX_3_2_0_1_2'} ...
-      {'CONFIG_PX_3_2_0_2_2'} ...
-      {'CONFIG_PX_3_2_0_3_2'} ...
-      {'CONFIG_PX_1_2_0_0_0'} ...
-      {'CONFIG_PX_1_1_0_0_0'} ...
-      {'CONFIG_PX_1_1_0_0_7'} ...
-      {'CONFIG_PX_1_1_0_0_8'} ...
-      {'CONFIG_PX_1_6_0_0_0'} ...
-      {'CONFIG_PX_1_6_0_0_5'} ...
-      ];
+   {'CONFIG_PX_0_0_0_0_3'} ...
+   {'CONFIG_PX_0_0_0_0_4'} ...
+   {'CONFIG_PX_1_6_0_0_3'} ...
+   {'CONFIG_PX_1_6_0_0_4'} ...
+   {'CONFIG_PX_1_3_0_0_2'} ...
+   {'CONFIG_PX_3_3_0_1_1'} ...
+   {'CONFIG_PX_3_3_0_1_0'} ...
+   {'CONFIG_PX_2_3_1_0_3'} ...
+   {'CONFIG_PX_2_3_1_0_1'} ...
+   {'CONFIG_PX_2_3_1_0_2'} ...
+   {'CONFIG_PX_2_3_1_0_0'} ...
+   {'CONFIG_PX_2_3_0_0_3'} ...
+   {'CONFIG_PX_2_3_0_0_1'} ...
+   {'CONFIG_PX_2_3_0_0_2'} ...
+   {'CONFIG_PX_2_3_0_0_0'} ...
+   {'CONFIG_PX_1_3_0_0_0'} ...
+   {'CONFIG_PX_3_2_0_1_3'} ...
+   {'CONFIG_PX_3_2_0_2_3'} ...
+   {'CONFIG_PX_3_2_0_3_3'} ...
+   {'CONFIG_PX_3_2_0_1_2'} ...
+   {'CONFIG_PX_3_2_0_2_2'} ...
+   {'CONFIG_PX_3_2_0_3_2'} ...
+   {'CONFIG_PX_1_2_0_0_0'} ...
+   {'CONFIG_PX_1_1_0_0_0'} ...
+   {'CONFIG_PX_1_1_0_0_7'} ...
+   {'CONFIG_PX_1_1_0_0_8'} ...
+   {'CONFIG_PX_1_6_0_0_0'} ...
+   {'CONFIG_PX_1_6_0_0_5'} ...
+   ];
 
 % create dynamic configuration names
 configNames2 = [];
@@ -392,7 +390,7 @@ else
 
    configNames2 = cat(2, configNames2, payloadConfigNames);
    configValues2 = cat(1, configValues2, payloadConfigValues');
-   
+
    %    voir = cat(2, configNames2', num2cell(configValues2));
 end
 
@@ -424,7 +422,7 @@ if (isfield(g_decArgo_jsonMetaData, 'CALIBRATION_COEFFICIENT'))
       for idF = 1:length(fieldNames)
          g_decArgo_calibInfo.(fieldNames{idF}) = g_decArgo_jsonMetaData.CALIBRATION_COEFFICIENT.(fieldNames{idF});
       end
-      
+
       % create the tabDoxyCoef array
       switch (a_decoderId)
 
@@ -456,7 +454,7 @@ if (isfield(g_decArgo_jsonMetaData, 'CALIBRATION_COEFFICIENT'))
                   fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for OPTODE sensor\n', g_decArgo_floatNum);
                end
             end
-            
+
          case {123, 125}
             if (isfield(g_decArgo_calibInfo, 'OPTODE'))
                calibData = g_decArgo_calibInfo.OPTODE;
@@ -524,66 +522,64 @@ if (isfield(g_decArgo_jsonMetaData, 'CALIBRATION_COEFFICIENT'))
                      return
                   end
                end
-               
+
                g_decArgo_calibInfo.OPTODE.TabDoxyCoef = tabDoxyCoef;
             else
                fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for OPTODE sensor\n', g_decArgo_floatNum);
             end
       end
-      
+
       % create the NITRATE calibration arrays
-      if (~FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-         if (ismember(6, g_decArgo_sensorList))
-            if (isfield(g_decArgo_calibInfo, 'SUNA'))
-               calibData = g_decArgo_calibInfo.SUNA;
-               tabOpticalWavelengthUv = [];
-               tabENitrate = [];
-               tabESwaNitrate = [];
-               tabUvIntensityRefNitrate = [];
-               for id = 1:256
-                  fieldName = ['OPTICAL_WAVELENGTH_UV_' num2str(id)];
-                  if (isfield(calibData, fieldName))
-                     tabOpticalWavelengthUv = [tabOpticalWavelengthUv calibData.(fieldName)];
-                  else
-                     fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
-                     return
-                  end
-                  fieldName = ['E_NITRATE_' num2str(id)];
-                  if (isfield(calibData, fieldName))
-                     tabENitrate = [tabENitrate calibData.(fieldName)];
-                  else
-                     fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
-                     return
-                  end
-                  fieldName = ['E_SWA_NITRATE_' num2str(id)];
-                  if (isfield(calibData, fieldName))
-                     tabESwaNitrate = [tabESwaNitrate calibData.(fieldName)];
-                  else
-                     fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
-                     return
-                  end
-                  fieldName = ['UV_INTENSITY_REF_NITRATE_' num2str(id)];
-                  if (isfield(calibData, fieldName))
-                     tabUvIntensityRefNitrate = [tabUvIntensityRefNitrate calibData.(fieldName)];
-                  else
-                     fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
-                     return
-                  end
+      if (ismember(6, g_decArgo_sensorList))
+         if (isfield(g_decArgo_calibInfo, 'SUNA'))
+            calibData = g_decArgo_calibInfo.SUNA;
+            tabOpticalWavelengthUv = [];
+            tabENitrate = [];
+            tabESwaNitrate = [];
+            tabUvIntensityRefNitrate = [];
+            for id = 1:256
+               fieldName = ['OPTICAL_WAVELENGTH_UV_' num2str(id)];
+               if (isfield(calibData, fieldName))
+                  tabOpticalWavelengthUv = [tabOpticalWavelengthUv calibData.(fieldName)];
+               else
+                  fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
+                  return
                end
-               g_decArgo_calibInfo.SUNA.TabOpticalWavelengthUv = tabOpticalWavelengthUv;
-               g_decArgo_calibInfo.SUNA.TabENitrate = tabENitrate;
-               g_decArgo_calibInfo.SUNA.TabESwaNitrate = tabESwaNitrate;
-               g_decArgo_calibInfo.SUNA.TabUvIntensityRefNitrate = tabUvIntensityRefNitrate;
-               
-               g_decArgo_calibInfo.SUNA.SunaVerticalOffset = get_config_value_from_json('CONFIG_PX_1_6_0_0_0', g_decArgo_jsonMetaData);
-               g_decArgo_calibInfo.SUNA.FloatPixelBegin = get_config_value_from_json('CONFIG_PX_1_6_0_0_3', g_decArgo_jsonMetaData);
-               g_decArgo_calibInfo.SUNA.FloatPixelEnd = get_config_value_from_json('CONFIG_PX_1_6_0_0_4', g_decArgo_jsonMetaData);
-            else
-               fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
+               fieldName = ['E_NITRATE_' num2str(id)];
+               if (isfield(calibData, fieldName))
+                  tabENitrate = [tabENitrate calibData.(fieldName)];
+               else
+                  fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
+                  return
+               end
+               fieldName = ['E_SWA_NITRATE_' num2str(id)];
+               if (isfield(calibData, fieldName))
+                  tabESwaNitrate = [tabESwaNitrate calibData.(fieldName)];
+               else
+                  fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
+                  return
+               end
+               fieldName = ['UV_INTENSITY_REF_NITRATE_' num2str(id)];
+               if (isfield(calibData, fieldName))
+                  tabUvIntensityRefNitrate = [tabUvIntensityRefNitrate calibData.(fieldName)];
+               else
+                  fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
+                  return
+               end
             end
+            g_decArgo_calibInfo.SUNA.TabOpticalWavelengthUv = tabOpticalWavelengthUv;
+            g_decArgo_calibInfo.SUNA.TabENitrate = tabENitrate;
+            g_decArgo_calibInfo.SUNA.TabESwaNitrate = tabESwaNitrate;
+            g_decArgo_calibInfo.SUNA.TabUvIntensityRefNitrate = tabUvIntensityRefNitrate;
+
+            g_decArgo_calibInfo.SUNA.SunaVerticalOffset = get_config_value_from_json('CONFIG_PX_1_6_0_0_0', g_decArgo_jsonMetaData);
+            g_decArgo_calibInfo.SUNA.FloatPixelBegin = get_config_value_from_json('CONFIG_PX_1_6_0_0_3', g_decArgo_jsonMetaData);
+            g_decArgo_calibInfo.SUNA.FloatPixelEnd = get_config_value_from_json('CONFIG_PX_1_6_0_0_4', g_decArgo_jsonMetaData);
+         else
+            fprintf('ERROR: Float #%d: inconsistent CALIBRATION_COEFFICIENT information for SUNA sensor\n', g_decArgo_floatNum);
          end
       end
-      
+
    end
 end
 

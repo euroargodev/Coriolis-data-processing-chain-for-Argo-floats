@@ -201,7 +201,7 @@ if (g_decArgo_processModeAll == 1)
       [argosLocDate, argosDataDate] = ...
          read_argos_file_fmt1_rough(g_decArgo_inputArgosFile, floatArgosId);
       
-      if ~(isempty(argosDataDate) && isempty(argosDataDate))
+      if ~(isempty(argosDataDate) && isempty(argosLocDate))
          if (~isempty(argosDataDate))
             move_argos_input_file(floatArgosId, min(argosDataDate), floatNum, [], 'EEE');
          elseif (~isempty(argosLocDate))

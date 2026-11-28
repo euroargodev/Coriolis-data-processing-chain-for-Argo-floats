@@ -59,6 +59,7 @@ if (~isempty(tabSensors))
    sensors = [tabType ones(size(tabSensors, 1), 1) tabSensors];
    
    % decode cycle number from the Argos data
+   cycleNumber = [];
    switch (a_decoderId)
       
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -2,11 +2,13 @@
 % Create decoding buffers.
 %
 % SYNTAX :
-%  [o_decodedData] = create_decoding_buffers_224_226_227_231(a_decodedData, a_decoderId)
+% [o_decodedData] = create_decoding_buffers_224_226_227_231( ...
+%   a_decodedData, a_decoderId, a_launchDate)
 %
 % INPUT PARAMETERS :
 %   a_decodedData : decoded data
 %   a_decoderId   : float decoder Id
+%   a_launchDate  : launch date
 %
 % OUTPUT PARAMETERS :
 %   o_decodedData : decoded data (decoding buffers are in 'rankByCycle'
@@ -20,7 +22,8 @@
 % RELEASES :
 %   01/08/2021 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_decodedData] = create_decoding_buffers_224_226_227_231(a_decodedData, a_decoderId)
+function [o_decodedData] = create_decoding_buffers_224_226_227_231( ...
+   a_decodedData, a_decoderId, a_launchDate)
 
 % output parameters initialization
 o_decodedData = [];
@@ -406,6 +409,37 @@ for rankNum = rankNumList
    end
 end
 
+% if one cycle is in more than one buffers with no data for a second Iridium
+% session, concatenate the data in one buffer
+cyNumList = unique(tabCyNum);
+for cyNum = cyNumList
+   if (cyNum > 0)
+      idForCy = find(tabCyNum == cyNum);
+      rankNumList = setdiff(unique(tabRank(idForCy)), -1);
+      if (length(rankNumList) > 1)
+         irSessionList = setdiff(unique(tabIrSession(idForCy)), -1);
+         if ((length(irSessionList) == 1) && (irSessionList == 0))
+            idF1 = find(tabRank == rankNumList(1), 1);
+            rankNumList2 = setdiff(rankNumList, rankNumList(1));
+            idF2 = find(ismember(tabRank, rankNumList2));
+            tabRank(idF2) = tabRank(idF1);
+            tabSession(idF2) = tabSession(idF1);
+            tabSessionDeep(idF2) = tabSessionDeep(idF1);
+            if (any(tabDeep(idForCy) == 1))
+               tabDeep(idForCy) = 1;
+            else
+               tabDeep(idForCy) = 0;
+            end
+            if (any(tabDelayed(idForCy) == 0))
+               tabDelayed(idForCy) = 0;
+            else
+               tabDelayed(idForCy) = 1;
+            end
+         end
+      end
+   end
+end
+
 % sort rank numbers according to cycle numbers
 rank = 1;
 cyNumList = unique(tabCyNum);
@@ -421,32 +455,35 @@ end
 
 % specific
 if (ismember(g_decArgo_floatNum, [ ...
-      4903632, 7902238, 3902607]))
+      4903632, 7902238]))
+
    switch g_decArgo_floatNum
+      
       case 4903632
-         % cycle #155 data are separated
+         % cycle #155 data are separated  (but has a second Iridium session)
          id1 = find(tabCyNum == 155);
          id2 = find((tabCyNum == 155) & (tabIrSession == 1));
          id3 = setdiff(id1, id2);
          tabRank(id3) = tabRank(id1(1));
          tabSession(id3) = tabSession(id1(1));
          tabCompleted(id3) = 1;
-         
-      case 7902238
-         % cycle #1 data are separated
-         id1 = find(tabCyNum == 1);
-         tabRank(id1) = tabRank(id1(1));
-         tabSession(id1) = tabSession(id1(1));
-         tabCompleted(id1) = 1;
 
-      case 3902607
-         % separated buffers
-         cycleList = [88, 89, 90];
-         for cyNum = cycleList
-            id = find(tabCyNum == cyNum);
-            tabRank(id) = tabRank(id(1));
-            tabSession(id) = tabSession(id(1));
-         end
+         % cycle #158 data are separated  (but has a second Iridium session)
+         id1 = find(tabCyNum == 158);
+         id2 = find((tabCyNum == 158) & (tabIrSession == 1));
+         id3 = setdiff(id1, id2);
+         tabRank(id3) = tabRank(id1(1));
+         tabSession(id3) = tabSession(id1(1));
+         tabCompleted(id3) = 1;
+
+      case 7902238
+         % cycle #4 TECH #1, #2 and PROG data transmitted twice
+         id1 = find((tabCyNum == 4) & (tabPackType == 0));
+         id2 = find((tabCyNum == 4) & (tabPackType == 4));
+         id3 = find((tabCyNum == 4) & (tabPackType == 5));
+         idDel = [id1(1) id2(1) id3(1)];
+         tabRank(idDel) = -1;
+         tabRankByCycle(idDel) = -1;
    end
 
    % sort rank numbers according to cycle numbers
@@ -575,7 +612,7 @@ for idC = 1:length(cyNumList)
       sessionListDone = [sessionListDone sessionNum];
    end
 end
-update_mail_data_ir_sbd_delayed(tabSbdFileName, tabCycleNumber);
+update_mail_data_ir_sbd_delayed(tabSbdFileName, tabCycleNumber, a_launchDate);
 
 % PREVIOUS CODE - START
 % assign cycle number to Iridium mail files
@@ -609,67 +646,65 @@ tabCompletedCell = num2cell(tabCompleted);
 [o_decodedData.completed] = deal(tabCompletedCell{:});
 
 if (~isempty(g_decArgo_outputCsvFileId))
-   if (1)
-      % CSV output
-      csvFilepathName = [g_decArgo_dirOutputCsvFile '\' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
-      fId = fopen(csvFilepathName, 'wt');
-      if (fId ~= -1)
-         
-         header = '#;Rank;RnkByCycle;Session;SesDeep;Base;Date;DiffDate;Eol;CyNum;IrSession;Deep;Done;Delayed;Completed;Go;PackType;ExpNbDesc;tabExpNbDrift;tabExpNbAsc;CyNumRaw;ResetDate;ResetFlag;OffsetDate;PackTypeInfo';
-         fprintf(fId, '%s\n', header);
-         
-         for idL = 1:length(tabPackType)
-            
-            if (idL > 1)
-               if (tabSession(idL) ~= tabSession(idL-1))
-                  fprintf(fId, '%d\n', -1);
-               end
+   % CSV output
+   csvFilepathName = [g_decArgo_dirOutputCsvFile '\' num2str(g_decArgo_floatNum) '_buffers_' datestr(now, 'yyyymmddTHHMMSS') '.csv'];
+   fId = fopen(csvFilepathName, 'wt');
+   if (fId ~= -1)
+
+      header = '#;Rank;RnkByCycle;Session;SesDeep;Base;Date;DiffDate;Eol;CyNum;IrSession;Deep;Done;Delayed;Completed;Go;PackType;ExpNbDesc;tabExpNbDrift;tabExpNbAsc;CyNumRaw;ResetDate;ResetFlag;OffsetDate;PackTypeInfo';
+      fprintf(fId, '%s\n', header);
+
+      for idL = 1:length(tabPackType)
+
+         if (idL > 1)
+            if (tabSession(idL) ~= tabSession(idL-1))
+               fprintf(fId, '%d\n', -1);
             end
-            
-            if (tabDiffDate(idL) == -1)
-               diffDate = '';
-            else
-               diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
-            end
-            
-            if (tabResetDate(idL) == -1)
-               resetDate = '';
-            else
-               resetDate = julian_2_gregorian_dec_argo(tabResetDate(idL));
-            end
-            
-            fprintf(fId, '%d;%d;%d;%d;%d;%d;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d;%s\n', ...
-               idL, ...
-               tabRank(idL), ...
-               tabRankByCycle(idL), ...
-               tabSession(idL), ...
-               tabSessionDeep(idL), ...
-               tabBase(idL), ...
-               julian_2_gregorian_dec_argo(tabDate(idL)), ...
-               diffDate, ...
-               tabEolFlag(idL), ...
-               tabCyNum(idL), ...
-               tabIrSession(idL), ...
-               tabDeep(idL), ...
-               tabDone(idL), ...
-               tabDelayed(idL), ...
-               tabCompleted(idL), ...
-               tabGo(idL), ...
-               tabPackType(idL), ...
-               tabExpNbDesc(idL), ...
-               tabExpNbDrift(idL), ...
-               tabExpNbAsc(idL), ...
-               tabCyNumRaw(idL), ...
-               resetDate, ...
-               tabResetFlag(idL), ...
-               tabOffsetDate(idL), ...
-               get_pack_type_desc(tabPackType(idL), a_decoderId) ...
-               );
-            
          end
-         
-         fclose(fId);
+
+         if (tabDiffDate(idL) == -1)
+            diffDate = '';
+         else
+            diffDate = format_time_dec_argo(tabDiffDate(idL)*24);
+         end
+
+         if (tabResetDate(idL) == -1)
+            resetDate = '';
+         else
+            resetDate = julian_2_gregorian_dec_argo(tabResetDate(idL));
+         end
+
+         fprintf(fId, '%d;%d;%d;%d;%d;%d;%s;%s;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%d;%s;%d;%d;%s\n', ...
+            idL, ...
+            tabRank(idL), ...
+            tabRankByCycle(idL), ...
+            tabSession(idL), ...
+            tabSessionDeep(idL), ...
+            tabBase(idL), ...
+            julian_2_gregorian_dec_argo(tabDate(idL)), ...
+            diffDate, ...
+            tabEolFlag(idL), ...
+            tabCyNum(idL), ...
+            tabIrSession(idL), ...
+            tabDeep(idL), ...
+            tabDone(idL), ...
+            tabDelayed(idL), ...
+            tabCompleted(idL), ...
+            tabGo(idL), ...
+            tabPackType(idL), ...
+            tabExpNbDesc(idL), ...
+            tabExpNbDrift(idL), ...
+            tabExpNbAsc(idL), ...
+            tabCyNumRaw(idL), ...
+            resetDate, ...
+            tabResetFlag(idL), ...
+            tabOffsetDate(idL), ...
+            get_pack_type_desc(tabPackType(idL), a_decoderId) ...
+            );
+
       end
+
+      fclose(fId);
    end
 end
 

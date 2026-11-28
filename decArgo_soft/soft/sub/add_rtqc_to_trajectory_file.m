@@ -150,6 +150,10 @@
 %   01/28/2026 - RNU - V 4.4: HISTORY_INSTITUTION is set from DATA_CENTRE
 %                             information stored in the META.json file (needed
 %                             by the docker version).
+%   04/12/2026 - RNU - V 4.5: Test #58: new specific test defined for CDOM
+%                             (CDOM_QC=3).
+%   06/04/2026 - RNU - V 4.6: TEST #63: adjust CHLA with PHYSIO_RATIO
+%                              coefficients.
 % ------------------------------------------------------------------------------
 function add_rtqc_to_trajectory_file(a_floatNum, ...
    a_ncTrajInputFilePathName, a_ncTrajOutputFilePathName, ...
@@ -169,15 +173,20 @@ global g_decArgo_qcStrGood;          % '1'
 global g_decArgo_qcStrProbablyGood;  % '2'
 global g_decArgo_qcStrCorrectable;   % '3'
 global g_decArgo_qcStrBad;           % '4'
-global g_decArgo_qcStrChanged;       % '5'
-global g_decArgo_qcStrInterpolated;  % '8'
-global g_decArgo_qcStrMissing;       % '9'
+
+% QC flag values (numerical)
+global g_decArgo_qcDef;           % -1
+global g_decArgo_qcNoQc;          % 0
 
 % CHLA range min/max for RTQC test 6 (global range test)
 global g_decArgo_rtqcTest6ChlaMin;
 global g_decArgo_rtqcTest6ChlaMax;
 
 % global measurement codes
+global g_MC_DescProf;
+global g_MC_DescProfDeepestBin;
+global g_MC_AscProfDeepestBin;
+global g_MC_AscProf;
 global g_MC_InWaterSeriesOfMeasPartOfEndOfProfileRelativeToTST;
 global g_MC_InAirSingleMeasRelativeToTST;
 global g_MC_InWaterSeriesOfMeasPartOfSurfaceSequenceRelativeToTST;
@@ -195,9 +204,12 @@ global g_rtqc_trajData;
 % global time status
 global g_JULD_STATUS_9;
 
+% CHLA adjustment: profile data structure for TRAJ update
+global g_decArgo_profDataStructTab;
+
 % program version
 global g_decArgo_addRtqcToTrajVersion;
-g_decArgo_addRtqcToTrajVersion = '4.4';
+g_decArgo_addRtqcToTrajVersion = '4.6';
 
 % Argo data start date
 janFirst1997InJulD = gregorian_2_julian_dec_argo('1997/01/01 00:00:00');
@@ -215,6 +227,9 @@ MEDITERRANEAN_SEA_REGION = [[30 40 -5 40]; ...
    [40 41 25 30]; ...
    [35.2 36.6 -5.4 -5]];
 
+% list of data modified during the RTQC process that need to be reported in the
+% trajectory file
+dataList = [];
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % INFORMATION
@@ -273,6 +288,7 @@ expectedTestList = [ ...
    {'TEST022_NS_MIXED_AIR_WATER'} ...
    {'TEST056_PH'} ...
    {'TEST057_DOXY'} ...
+   {'TEST058_CDOM'} ...
    {'TEST059_NITRATE'} ...
    {'TEST060_PAR'} ...
    {'TEST061_IRRADIANCE'} ...
@@ -579,6 +595,9 @@ wantedVars = [ ...
    {'CYCLE_NUMBER'} ...
    {'MEASUREMENT_CODE'} ...
    {'AXES_ERROR_ELLIPSE_MAJOR'} ...
+   {'TRAJECTORY_PARAMETER_DATA_MODE'} ...
+   {'CYCLE_NUMBER_INDEX'} ...
+   {'DATA_MODE'} ...
    ];
 ncTrajData = get_data_from_nc_file(ncTrajInputFilePathName, wantedVars);
 
@@ -594,6 +613,9 @@ positionQc = get_data_from_name('POSITION_QC', ncTrajData)';
 cycleNumber = get_data_from_name('CYCLE_NUMBER', ncTrajData);
 measurementCode = get_data_from_name('MEASUREMENT_CODE', ncTrajData);
 axesErrorEllipseMajor = get_data_from_name('AXES_ERROR_ELLIPSE_MAJOR', ncTrajData);
+trajParamDataMode = get_data_from_name('TRAJECTORY_PARAMETER_DATA_MODE', ncTrajData);
+cycleNumberIndex = get_data_from_name('CYCLE_NUMBER_INDEX', ncTrajData);
+dataMode = get_data_from_name('DATA_MODE', ncTrajData);
 
 % create the list of parameters
 [~, nParam] = size(trajectoryParameters);
@@ -654,11 +676,16 @@ for idParam = 1:length(ncTrajParamNameList)
    paramInfo = get_netcdf_param_attributes(paramName);
    ncTrajParamFillValueList{end+1} = paramInfo.fillValue;
 
-   data = get_data_from_name(paramName, ncTrajData);
+   data = get_data_from_name(paramName, ncTrajData); 
    if (size(data, 2) > 1)
       data = permute(data, ndims(data):-1:1);
    end
-   dataQc = get_data_from_name(paramNameQc, ncTrajData)';
+   dataQc = get_data_from_name(paramNameQc, ncTrajData);
+   if (ndims(dataQc) < 3)
+      dataQc = dataQc';
+   else
+      dataQc = permute(dataQc, ndims(dataQc):-1:1);
+   end
 
    dataStruct.(paramNameData) = data;
    dataStruct.(paramNameQcData) = dataQc;
@@ -680,7 +707,12 @@ for idParam = 1:length(ncTrajParamAdjNameList)
    if (size(data, 2) > 1)
       data = permute(data, ndims(data):-1:1);
    end
-   dataQc = get_data_from_name(paramAdjNameQc, ncTrajData)';
+   dataQc = get_data_from_name(paramAdjNameQc, ncTrajData);
+   if (ndims(dataQc) < 3)
+      dataQc = dataQc';
+   else
+      dataQc = permute(dataQc, ndims(dataQc):-1:1);
+   end
 
    dataStruct.(paramAdjNameData) = data;
    dataStruct.(paramAdjNameQcData) = dataQc;
@@ -802,43 +834,58 @@ for idD = 1:2
       paramFillValue = ncTrajParamXFillValueList{idParam};
 
       if (~isempty(data))
-         if (size(data, 2) == 1)
-            idNoDef = find(data ~= paramFillValue);
-         else
-            idNoDef = [];
-            for idL = 1: size(data, 1)
-               uDataL = unique(data(idL, :));
-               if ~((length(uDataL) == 1) && (uDataL == paramFillValue))
-                  idNoDef = [idNoDef idL];
+         if (ndims(dataQc) < 3)
+            if (size(data, 2) == 1)
+               idNoDef = find(data ~= paramFillValue);
+            else
+               idNoDef = [];
+               for idL = 1:size(data, 1)
+                  uDataL = unique(data(idL, :));
+                  if ~((length(uDataL) == 1) && (uDataL == paramFillValue))
+                     idNoDef = [idNoDef idL];
+                  end
                end
             end
-         end
 
-         % initialize Qc flags
-         if (a_justAfterDecodingFlag == 1)
-            % initialize Qc flags to g_decArgo_qcStrNoQc except for those which
-            % have been set by the decoder (in
-            % update_qc_from_sensor_state_ir_rudics_sbd2)
-            dataQc(idNoDef) = set_qc(dataQc(idNoDef), g_decArgo_qcStrNoQc);
+            % initialize Qc flags
+            if (a_justAfterDecodingFlag == 1)
+               % initialize Qc flags to g_decArgo_qcStrNoQc except for those which
+               % have been set by the decoder (in
+               % update_qc_from_sensor_state_ir_rudics_sbd2)
+               dataQc(idNoDef) = set_qc(dataQc(idNoDef), g_decArgo_qcStrNoQc);
 
-            % initialize NITRATE_QC to g_decArgo_qcStrCorrectable
-            % initialize NITRATE_ADJUSTED_QC to g_decArgo_qcStrProbablyGood
-            if (strcmp(paramName, 'NITRATE'))
-               dataQc(idNoDef) = set_qc(dataQc(idNoDef), g_decArgo_qcStrCorrectable);
-            elseif (strcmp(paramName, 'NITRATE_ADJUSTED'))
-               dataQc(idNoDef) = set_qc(dataQc(idNoDef), g_decArgo_qcStrProbablyGood);
+               % initialize NITRATE_QC to g_decArgo_qcStrCorrectable
+               % initialize NITRATE_ADJUSTED_QC to g_decArgo_qcStrProbablyGood
+               if (strcmp(paramName, 'NITRATE'))
+                  dataQc(idNoDef) = set_qc(dataQc(idNoDef), g_decArgo_qcStrCorrectable);
+               elseif (strcmp(paramName, 'NITRATE_ADJUSTED'))
+                  dataQc(idNoDef) = set_qc(dataQc(idNoDef), g_decArgo_qcStrProbablyGood);
+               end
+            else
+               % initialize Qc flags to g_decArgo_qcStrNoQc
+               dataQc = repmat(g_decArgo_qcStrDef, size(dataQc));
+               dataQc(idNoDef) = g_decArgo_qcStrNoQc;
+
+               % initialize NITRATE_QC to g_decArgo_qcStrCorrectable
+               % initialize NITRATE_ADJUSTED_QC to g_decArgo_qcStrProbablyGood
+               if (strcmp(paramName, 'NITRATE'))
+                  dataQc(idNoDef) = g_decArgo_qcStrCorrectable;
+               elseif (strcmp(paramName, 'NITRATE_ADJUSTED'))
+                  dataQc(idNoDef) = g_decArgo_qcStrProbablyGood;
+               end
             end
          else
-            % initialize Qc flags to g_decArgo_qcStrNoQc
-            dataQc = repmat(g_decArgo_qcStrDef, size(dataQc));
-            dataQc(idNoDef) = g_decArgo_qcStrNoQc;
 
-            % initialize NITRATE_QC to g_decArgo_qcStrCorrectable
-            % initialize NITRATE_ADJUSTED_QC to g_decArgo_qcStrProbablyGood
-            if (strcmp(paramName, 'NITRATE'))
-               dataQc(idNoDef) = g_decArgo_qcStrCorrectable;
-            elseif (strcmp(paramName, 'NITRATE_ADJUSTED'))
-               dataQc(idNoDef) = g_decArgo_qcStrProbablyGood;
+            % initialize Qc flags
+            if (a_justAfterDecodingFlag == 1)
+               % initialize Qc flags to g_decArgo_qcNoQc except for those which
+               % have been set by the decoder (in
+               % update_qc_from_sensor_state_ir_rudics_sbd2)
+               dataQc = set_qc2(dataQc, (data ~= paramFillValue), g_decArgo_qcNoQc);
+            else
+               % initialize Qc flags to g_decArgo_qcNoQc
+               dataQc = repmat(g_decArgo_qcDef, size(data));
+               dataQc(data ~= paramFillValue) = g_decArgo_qcNoQc;
             end
          end
          dataStruct.(ncTrajParamXDataQcList{idParam}) = dataQc;
@@ -849,6 +896,7 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % REPORT RTQC PROFILE TEST RESULTS IN TRAJ DATA
 %
+
 if (~isempty(g_rtqc_trajData))
 
    % initialize parameter Qc with profile RTQC results
@@ -1266,14 +1314,14 @@ if (testFlagList(21) == 1)
 
             for idDM = 1:2
                if (idDM == 1)
-                  dataMode = 'R';
+                  getDataMode = 'R';
                else
-                  dataMode = 'A';
+                  getDataMode = 'A';
                end
 
                % retrieve PARAM data
                [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-                  get_param_data(paramName, dataStruct, dataMode);
+                  get_param_data(paramName, dataStruct, getDataMode);
                if (~isempty(paramData))
 
                   idMeas = find( ...
@@ -1351,14 +1399,14 @@ if (testFlagList(22) == 1)
 
          for idDM = 1:2
             if (idDM == 1)
-               dataMode = 'R';
+               getDataMode = 'R';
             else
-               dataMode = 'A';
+               getDataMode = 'A';
             end
 
             % retrieve PARAM data
             [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-               get_param_data(paramName, dataStruct, dataMode);
+               get_param_data(paramName, dataStruct, getDataMode);
             if (~isempty(paramData))
 
                idMeas = find( ...
@@ -1424,16 +1472,16 @@ if (testFlagList(6) == 1)
 
       for idDM = 1:2
          if (idDM == 1)
-            dataMode = 'R';
+            getDataMode = 'R';
          else
-            dataMode = 'A';
+            getDataMode = 'A';
          end
 
          %%%%%%%%%%%%%%%%%%%%
          % retrieve PRES data
 
          [presData, presDataQc, presDataFillValue, presDataQcName] = ...
-            get_param_data(presName, dataStruct, dataMode);
+            get_param_data(presName, dataStruct, getDataMode);
 
          idNoDef = find(presData ~= presDataFillValue);
          if (~isempty(idNoDef))
@@ -1469,7 +1517,7 @@ if (testFlagList(6) == 1)
             % retrieve TEMP data
 
             [tempData, tempDataQc, tempDataFillValue, tempDataQcName] = ...
-               get_param_data(tempName, dataStruct, dataMode);
+               get_param_data(tempName, dataStruct, getDataMode);
             if (~isempty(tempData))
 
                idNoDef = find((presData ~= presDataFillValue) & ...
@@ -1501,7 +1549,7 @@ if (testFlagList(6) == 1)
 
             if (~isempty(psalName))
                [psalData, psalDataQc, psalDataFillValue, psalDataQcName] = ...
-                  get_param_data(psalName, dataStruct, dataMode);
+                  get_param_data(psalName, dataStruct, getDataMode);
                if (~isempty(psalData))
 
                   idNoDef = find((presData ~= presDataFillValue) & ...
@@ -1581,18 +1629,18 @@ if (testFlagList(6) == 1)
 
          for idDM = 1:2
             if (idDM == 1)
-               dataMode = 'R';
+               getDataMode = 'R';
                paramTestMin = test6ParameterList2{idP, 2};
                paramTestMax = test6ParameterList2{idP, 3};
             else
-               dataMode = 'A';
+               getDataMode = 'A';
                paramTestMin = test6ParameterList2{idP, 2};
                paramTestMax = test6ParameterList2{idP, 3};
             end
 
             % retrieve PARAM data
             [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-               get_param_data(paramName, dataStruct, dataMode);
+               get_param_data(paramName, dataStruct, getDataMode);
 
             idNoDef = find(paramData ~= paramDataFillValue);
             if (~isempty(idNoDef))
@@ -1726,14 +1774,14 @@ if (testFlagList(7) == 1)
 
                            for idDM = 1:2
                               if (idDM == 1)
-                                 dataMode = 'R';
+                                 getDataMode = 'R';
                               else
-                                 dataMode = 'A';
+                                 getDataMode = 'A';
                               end
 
                               % retrieve PARAM data
                               [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-                                 get_param_data(paramName, dataStruct, dataMode);
+                                 get_param_data(paramName, dataStruct, getDataMode);
                               if (~isempty(paramData))
 
                                  idNoDef = find(paramData(idMeasForCy) ~= paramDataFillValue);
@@ -1799,14 +1847,14 @@ if (testFlagList(56) == 1)
 
       for idDM = 1:2
          if (idDM == 1)
-            dataMode = 'R';
+            getDataMode = 'R';
          else
-            dataMode = 'A';
+            getDataMode = 'A';
          end
 
          % retrieve PARAM data
          [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-            get_param_data('PH_IN_SITU_TOTAL', dataStruct, dataMode);
+            get_param_data('PH_IN_SITU_TOTAL', dataStruct, getDataMode);
          idNoDefParam = find(paramData ~= paramDataFillValue);
          if (~isempty(idNoDefParam))
             testDoneList(56) = 1;
@@ -1909,14 +1957,14 @@ if (testFlagList(56) == 1)
 
             for idDM = 1:2
                if (idDM == 1)
-                  dataMode = 'R';
+                  getDataMode = 'R';
                else
-                  dataMode = 'A';
+                  getDataMode = 'A';
                end
 
                % retrieve PARAM data
                [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-                  get_param_data('PH_IN_SITU_TOTAL', dataStruct, dataMode);
+                  get_param_data('PH_IN_SITU_TOTAL', dataStruct, getDataMode);
                idNoDefParam = find(paramData ~= paramDataFillValue);
                if (~isempty(idNoDefParam))
                   testDoneList(56) = 1;
@@ -1967,14 +2015,14 @@ if (testFlagList(57) == 1)
       % initialize Qc flags (because the test is specific to PPOX_DOXY)
       for idDM = 1:2
          if (idDM == 1)
-            dataMode = 'R';
+            getDataMode = 'R';
          else
-            dataMode = 'A';
+            getDataMode = 'A';
          end
 
          % retrieve PARAM data
          [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-            get_param_data('PPOX_DOXY', dataStruct, dataMode);
+            get_param_data('PPOX_DOXY', dataStruct, getDataMode);
          idNoDefParam = find(paramData ~= paramDataFillValue);
          if (~isempty(idNoDefParam))
             testDoneList(57) = 1;
@@ -1997,14 +2045,14 @@ if (testFlagList(57) == 1)
 
                for idDM = 1:2
                   if (idDM == 1)
-                     dataMode = 'R';
+                     getDataMode = 'R';
                   else
-                     dataMode = 'A';
+                     getDataMode = 'A';
                   end
 
                   % retrieve PARAM data
                   [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-                     get_param_data('PPOX_DOXY', dataStruct, dataMode);
+                     get_param_data('PPOX_DOXY', dataStruct, getDataMode);
                   if (~isempty(paramData))
 
                      idMeas = find( ...
@@ -2077,14 +2125,14 @@ if (testFlagList(57) == 1)
 
          for idDM = 1:2
             if (idDM == 1)
-               dataMode = 'R';
+               getDataMode = 'R';
             else
-               dataMode = 'A';
+               getDataMode = 'A';
             end
 
             % retrieve PARAM data
             [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-               get_param_data(paramName, dataStruct, dataMode);
+               get_param_data(paramName, dataStruct, getDataMode);
             idNoDefParam = find(paramData ~= paramDataFillValue);
             if (~isempty(idNoDefParam))
                testDoneList(57) = 1;
@@ -2261,6 +2309,44 @@ if (testFlagList(57) == 1)
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TEST 58: CDOM specific test
+%
+if (testFlagList(58) == 1)
+
+   %%%%%%%%%%%%%%%%%%%%%%
+   % CDOM specific test:
+   % set CDOM_QC = '3'
+
+   if (ismember('CDOM', ncTrajParamNameList))
+
+      % list of parameters concerned by this test
+      test58ParameterList = [ ...
+         {'CDOM'} ...
+         ];
+
+      for idP = 1:length(test58ParameterList)
+         paramName = test58ParameterList{idP};
+         if (ismember(paramName, ncTrajParamNameList))
+
+            % retrieve PARAM data
+            [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
+               get_param_data(paramName, dataStruct, 'R');
+            idNoDefParam = find(paramData ~= paramDataFillValue);
+            if (~isempty(idNoDefParam))
+               testDoneList(58) = 1;
+
+               % initialize Qc flags (with QC = '3')
+               paramDataQc(idNoDefParam) = set_qc(paramDataQc(idNoDefParam), g_decArgo_qcStrCorrectable);
+               dataStruct.(paramDataQcName) = paramDataQc;
+
+               testFailedList(58) = 1;
+            end
+         end
+      end
+   end
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % TEST 60: PAR specific test
 %
 if (testFlagList(60) == 1)
@@ -2340,14 +2426,14 @@ if (testFlagList(62) == 1)
 
       for idDM = 1:2
          if (idDM == 1)
-            dataMode = 'R';
+            getDataMode = 'R';
          else
-            dataMode = 'A';
+            getDataMode = 'A';
          end
 
          % retrieve PARAM data
          [paramData, paramDataQc, paramDataFillValue, paramDataQcName] = ...
-            get_param_data('BBP700', dataStruct, dataMode);
+            get_param_data('BBP700', dataStruct, getDataMode);
          idNoDefParam = find(paramData ~= paramDataFillValue);
          if (~isempty(idNoDefParam))
 
@@ -2357,7 +2443,7 @@ if (testFlagList(62) == 1)
 
             % retrieve PRES data
             [presData, ~, presDataFillValue, ~] = ...
-               get_param_data('PRES', dataStruct, dataMode);
+               get_param_data('PRES', dataStruct, getDataMode);
             if (~isempty(presData))
 
                idNoDef = find((presData ~= presDataFillValue) & ...
@@ -2376,6 +2462,427 @@ if (testFlagList(62) == 1)
                   end
                end
             end
+         end
+      end
+   end
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% TEST 63: CHLA specific test
+%
+if (testFlagList(63) == 1)
+
+   if (ismember('CHLA', ncTrajParamNameList))
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % get parameter attributes
+      paramMtime = get_netcdf_param_attributes('MTIME');
+      paramFluoChla = get_netcdf_param_attributes('FLUORESCENCE_CHLA');
+      paramChla = get_netcdf_param_attributes('CHLA');
+      paramChlaFluo = get_netcdf_param_attributes('CHLA_FLUORESCENCE');
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % retrieve CHLA and CHLA_FLUORESCENCE param Ids in TRAJECTORY_PARAMETERS
+      [~, nParam] = size(trajectoryParameters);
+      idChla = '';
+      idChlaFluo = '';
+      for idParam = 1:nParam
+         paramName = deblank(trajectoryParameters(:, idParam)');
+         if (~isempty(paramName))
+            if (strcmp(paramName, 'CHLA'))
+               idChla = idParam;
+            elseif (strcmp(paramName, 'CHLA_FLUORESCENCE'))
+               idChlaFluo = idParam;
+            end
+         end
+      end
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % retrieve PARAM data
+      [presData, presDataQc, presFillValue, presQcName] = ...
+         get_param_data('PRES', dataStruct, 'R');
+      [fluoChlaData, fluoChlaDataQc, fluoChlaFillValue, fluoChlaQcName] = ...
+         get_param_data('FLUORESCENCE_CHLA', dataStruct, 'R');
+      [chlaData, chlaDataQc, chlaFillValue, chlaQcName] = ...
+         get_param_data('CHLA', dataStruct, 'R');
+      [chlaAdjData, chlaAdjDataQc, chlaFillValue, chlaAdjQcName] = ...
+         get_param_data('CHLA', dataStruct, 'A');
+      [chlaFluoData, chlaFluoDataQc, chlaFluoFillValue, chlaFluoQcName] = ...
+         get_param_data('CHLA_FLUORESCENCE', dataStruct, 'R');
+      [chlaFluoAdjData, chlaFluoAdjDataQc, chlaFluoFillValue, chlaFluoAdjQcName] = ...
+         get_param_data('CHLA_FLUORESCENCE', dataStruct, 'A');
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % store list of CHLA measurements in TRAJ
+      chlaMeasFlag = ones(size(chlaData));
+      chlaMeasFlag(chlaData == chlaFillValue) = 0;
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % report profile CHLA QC and adjusted values in trajectory file
+      % adjust other trajectory CHLA measurements
+
+      dataStructTab = g_decArgo_profDataStructTab; % profile CHLA adjustment information
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % report profile CHLA QC and adjusted values in trajectory file
+      updatedFlag = 0;
+      for idT = 1:length(dataStructTab)
+         chlaAdjDataStruct = dataStructTab(idT);
+
+         for loopNumber = 1:2
+            chlaMeasId = find(chlaMeasFlag == 1);
+            if (any(cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber))
+               if (loopNumber == 1)
+                  if (chlaAdjDataStruct.direction == 'D')
+                     expectedMc = g_MC_DescProf;
+                  elseif (chlaAdjDataStruct.direction == 'A')
+                     expectedMc = g_MC_AscProf;
+                  end
+               elseif (loopNumber == 2)
+                  if (chlaAdjDataStruct.direction == 'D')
+                     expectedMc = g_MC_DescProfDeepestBin;
+                  elseif (chlaAdjDataStruct.direction == 'A')
+                     expectedMc = g_MC_AscProfDeepestBin;
+                  end
+               end
+
+               if (loopNumber == 1)
+
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % report data of CHLA profile measurements
+
+                  if (any((cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber) & (measurementCode(chlaMeasId) == expectedMc)))
+
+                     idMeas = find((cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber) & (measurementCode(chlaMeasId) == expectedMc));
+                     idMeas = chlaMeasId(idMeas);
+                     trajJuld = juld(idMeas);
+                     trajPres = presData(idMeas);
+                     trajFluoChla = fluoChlaData(idMeas);
+                     trajChla = chlaData(idMeas);
+                     trajChlaFluo = chlaFluoData(idMeas);
+
+                     idMeasProf = find(chlaAdjDataStruct.MTIME ~= paramMtime.fillValue);
+                     profJuld = chlaAdjDataStruct.juld + chlaAdjDataStruct.MTIME(idMeasProf);
+                     profPres = chlaAdjDataStruct.PRES(idMeasProf);
+                     profFluoChla = chlaAdjDataStruct.FLUORESCENCE_CHLA(idMeasProf);
+                     profChla = chlaAdjDataStruct.CHLA(idMeasProf);
+                     profChlaQc = chlaAdjDataStruct.CHLA_QC(idMeasProf);
+                     profChlaAdj = chlaAdjDataStruct.CHLA_ADJUSTED(idMeasProf);
+                     profChlaAdjQc = chlaAdjDataStruct.CHLA_ADJUSTED_QC(idMeasProf);
+                     profChlaFluo = [];
+                     profChlaFluoQc = [];
+                     profChlaFluoAdj = [];
+                     profChlaFluoAdjQc = [];
+                     if (~isempty(chlaAdjDataStruct.CHLA_FLUORESCENCE))
+                        profChlaFluo = chlaAdjDataStruct.CHLA_FLUORESCENCE(idMeasProf);
+                        profChlaFluoQc = chlaAdjDataStruct.CHLA_FLUORESCENCE_QC(idMeasProf);
+                        profChlaFluoAdj = chlaAdjDataStruct.CHLA_FLUORESCENCE_ADJUSTED(idMeasProf);
+                        profChlaFluoAdjQc = chlaAdjDataStruct.CHLA_FLUORESCENCE_ADJUSTED_QC(idMeasProf);
+                     end
+
+                     % link profile data to traj ones
+                     mapTab = nan(size(profJuld));
+                     multiple = [];
+                     for id = 1:length(profJuld)
+                        if (~isempty(profChlaFluo))
+                           idF = find( ...
+                              (profJuld(id) == trajJuld) & (profPres(id) == trajPres) & ...
+                              (profFluoChla(id) == trajFluoChla) & ...
+                              (profChla(id) == trajChla) & ...
+                              (profChlaFluo(id) == trajChlaFluo));
+                        else
+                           idF = find( ...
+                              (profJuld(id) == trajJuld) & (profPres(id) == trajPres) & ...
+                              (profFluoChla(id) == trajFluoChla) & ...
+                              (profChla(id) == trajChla));
+                        end
+                        if (length(idF) == 1)
+                           mapTab(id) = idF;
+                        elseif (length(idF) > 1)
+                           mapTab(id) = idF(1);
+                           mult = repmat([id nan], length(idF)-1, 1);
+                           mult(:, 2) = idF(2:end);
+                           multiple = [multiple; mult];
+                        end
+                     end
+
+                     if (~isempty(multiple))
+                        % fprintf('RTQC_WARNING: Float #%d Cycle #%d%c: %d PROF values are duplicated in TRAJ\n', ...
+                        %    a_floatNum, chlaAdjDataStruct.cycleNumber, chlaAdjDataStruct.direction, size(multiple, 1));
+
+                        profChlaQc = [profChlaQc profChlaQc(multiple(:, 1))];
+                        profChlaAdj = [profChlaAdj profChlaAdj(multiple(:, 1))];
+                        profChlaAdjQc = [profChlaAdjQc profChlaAdjQc(multiple(:, 1))];
+                        if (~isempty(profChlaFluo))
+                           profChlaFluoQc = [profChlaFluoQc profChlaFluoQc(multiple(:, 1))];
+                           profChlaFluoAdj = [profChlaFluoAdj profChlaFluoAdj(multiple(:, 1))];
+                           profChlaFluoAdjQc = [profChlaFluoAdjQc profChlaFluoAdjQc(multiple(:, 1))];
+                        end
+
+                        mapTabLength = length(mapTab);
+                        mapTab = [mapTab nan(1, size(multiple, 1))];
+                        mapTab(mapTabLength+1:end) = multiple(:, 2);
+                     end
+
+                     idNan = find(isnan(mapTab));
+                     if (~isempty(idNan))
+                        % fprintf('RTQC_ERROR: Float #%d Cycle #%d%c: %d error(s) in PROF to TRAJ mapping\n', ...
+                        %    a_floatNum, chlaAdjDataStruct.cycleNumber, chlaAdjDataStruct.direction, length(idNan));
+
+                        if (length(idNan) < length(mapTab))
+                           mapTab(idNan) = [];
+                           profChlaQc(idNan) = [];
+                           profChlaAdj(idNan) = [];
+                           profChlaAdjQc(idNan) = [];
+                           if (~isempty(profChlaFluo))
+                              profChlaFluoQc(idNan) = [];
+                              profChlaFluoAdj(idNan) = [];
+                              profChlaFluoAdjQc(idNan) = [];
+                           end
+                        else
+                           continue
+                        end
+                     end
+
+                     % update data
+                     if (~isempty(mapTab))
+                        updatedFlag = 1;
+                        idMeasBis = idMeas(mapTab);
+                        chlaDataQc(idMeasBis) = profChlaQc;
+                        chlaAdjData(idMeasBis) = profChlaAdj;
+                        chlaAdjDataQc(idMeasBis) = profChlaAdjQc;
+                        if (~isempty(profChlaFluo))
+                           chlaFluoDataQc(idMeasBis) = profChlaFluoQc;
+                           chlaFluoAdjData(idMeasBis) = profChlaFluoAdj;
+                           chlaFluoAdjDataQc(idMeasBis) = profChlaFluoAdjQc;
+                        end
+
+                        if (testFlagList(6) == 1)
+                           % apply TEST 6: global range test (for CHLA_ADJUSTED)
+                           idToFlag = find((chlaAdjData(idMeasBis) < g_decArgo_rtqcTest6ChlaMin) | (chlaAdjData(idMeasBis) > g_decArgo_rtqcTest6ChlaMax));
+                           if (~isempty(idToFlag))
+                              chlaAdjDataQc(idMeasBis(idToFlag)) = set_qc(chlaAdjDataQc(idMeasBis(idToFlag)), g_decArgo_qcStrBad);
+                              testFailedList(6) = 1;
+                           end
+                        end
+
+                        testDoneList(63) = 1;
+                        if (any((profChlaQc == g_decArgo_qcStrProbablyGood) | ...
+                              (profChlaQc == g_decArgo_qcStrCorrectable)))
+                           testFailedList(63) = 1;
+                        end
+
+                        % update DATA_MODE and TRAJECTORY_PARAMETER_DATA_MODE
+                        if (any(profChlaAdj ~= paramChla.fillValue))
+                           dataMode(cycleNumberIndex == chlaAdjDataStruct.cycleNumber) = 'A';
+                           trajParamDataMode(idChla, idMeasBis) = 'A';
+                        end
+                        if (~isempty(profChlaFluo))
+                           if (any(profChlaFluoAdj ~= paramChlaFluo.fillValue))
+                              dataMode(cycleNumberIndex == chlaAdjDataStruct.cycleNumber) = 'A';
+                              trajParamDataMode(idChlaFluo, idMeasBis) = 'A';
+                           end
+                        end
+
+                        chlaMeasFlag(idMeasBis) = 0;
+                     end
+                  end
+
+               elseif (loopNumber == 2)
+
+                  %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                  % report data of CHLA profile deepest bin measurment
+
+                  if (any((cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber) & (measurementCode(chlaMeasId) == expectedMc)))
+
+                     idMeas = find((cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber) & (measurementCode(chlaMeasId) == expectedMc));
+                     idMeas = chlaMeasId(idMeas);
+                     trajJuld = juld(idMeas);
+                     trajPres = presData(idMeas);
+                     trajFluoChla = fluoChlaData(idMeas);
+                     trajChla = chlaData(idMeas);
+                     trajChlaFluo = chlaFluoData(idMeas);
+
+                     profJuld = ones(size(chlaAdjDataStruct.PRES))*paramMtime.fillValue;
+                     idMeasProf = find(chlaAdjDataStruct.MTIME ~= paramMtime.fillValue);
+                     profJuld(idMeasProf) = chlaAdjDataStruct.juld + chlaAdjDataStruct.MTIME(idMeasProf);
+                     profPres = chlaAdjDataStruct.PRES;
+                     profFluoChla = chlaAdjDataStruct.FLUORESCENCE_CHLA;
+                     profChla = chlaAdjDataStruct.CHLA;
+                     profChlaQc = chlaAdjDataStruct.CHLA_QC;
+                     profChlaAdj = chlaAdjDataStruct.CHLA_ADJUSTED;
+                     profChlaAdjQc = chlaAdjDataStruct.CHLA_ADJUSTED_QC;
+                     profChlaFluo = [];
+                     profChlaFluoQc = [];
+                     profChlaFluoAdj = [];
+                     profChlaFluoAdjQc = [];
+                     if (~isempty(chlaAdjDataStruct.CHLA_FLUORESCENCE))
+                        profChlaFluo = chlaAdjDataStruct.CHLA_FLUORESCENCE;
+                        profChlaFluoQc = chlaAdjDataStruct.CHLA_FLUORESCENCE_QC;
+                        profChlaFluoAdj = chlaAdjDataStruct.CHLA_FLUORESCENCE_ADJUSTED;
+                        profChlaFluoAdjQc = chlaAdjDataStruct.CHLA_FLUORESCENCE_ADJUSTED_QC;
+                     end
+
+                     % link traj data to prof
+                     if (~isempty(profChlaFluo))
+                        idF = find( ...
+                           (trajJuld == profJuld) & (trajPres == profPres) & ...
+                           (trajFluoChla == profFluoChla) & ...
+                           (trajChla == profChla) & ...
+                           (trajChlaFluo == profChlaFluo));
+                     else
+                        idF = find( ...
+                           (trajJuld == profJuld) & (trajPres == profPres) & ...
+                           (trajFluoChla == profFluoChla) & ...
+                           (trajChla == profChla));
+                     end
+                     if (isempty(idF))
+                        % fprintf('RTQC_ERROR: Float #%d Cycle #%d%c: MC = %d TRAJ value not found\n', ...
+                        %    a_floatNum, chlaAdjDataStruct.cycleNumber, chlaAdjDataStruct.direction, expectedMc);
+                        continue
+                     elseif (length(idF) > 1)
+                        % fprintf('RTQC_ERROR: Float #%d Cycle #%d%c: %d PROF values found for MC = %d TRAJ value\n', ...
+                        %    a_floatNum, chlaAdjDataStruct.cycleNumber, chlaAdjDataStruct.direction, length(idF), expectedMc);
+                        continue
+                     end
+
+                     % update data
+                     updatedFlag = 1;
+                     chlaDataQc(idMeas) = profChlaQc(idF);
+                     chlaAdjData(idMeas) = profChlaAdj(idF);
+                     chlaAdjDataQc(idMeas) = profChlaAdjQc(idF);
+                     if (~isempty(profChlaFluo))
+                        chlaFluoDataQc(idMeas) = profChlaFluoQc(idF);
+                        chlaFluoAdjData(idMeas) = profChlaFluoAdj(idF);
+                        chlaFluoAdjDataQc(idMeas) = profChlaFluoAdjQc(idF);
+                     end
+
+                     if (testFlagList(6) == 1)
+                        % apply TEST 6: global range test (for CHLA_ADJUSTED)
+                        idToFlag = find((chlaAdjData(idMeas) < g_decArgo_rtqcTest6ChlaMin) | (chlaAdjData(idMeas) > g_decArgo_rtqcTest6ChlaMax));
+                        if (~isempty(idToFlag))
+                           chlaAdjDataQc(idMeas(idToFlag)) = set_qc(chlaAdjDataQc(idMeas(idToFlag)), g_decArgo_qcStrBad);
+                           testFailedList(6) = 1;
+                        end
+                     end
+
+                     testDoneList(63) = 1;
+                     if (any((profChlaQc(idF) == g_decArgo_qcStrProbablyGood) | ...
+                           (profChlaQc(idF) == g_decArgo_qcStrCorrectable)))
+                        testFailedList(63) = 1;
+                     end
+
+                     % update DATA_MODE and TRAJECTORY_PARAMETER_DATA_MODE
+                     if (profChlaAdj(idF) ~= paramChla.fillValue)
+                        dataMode(cycleNumberIndex == chlaAdjDataStruct.cycleNumber) = 'A';
+                        trajParamDataMode(idChla, idMeas) = 'A';
+                     end
+                     if (~isempty(profChlaFluo))
+                        if (profChlaFluoAdj(idF) ~= paramChlaFluo.fillValue)
+                           dataMode(cycleNumberIndex == chlaAdjDataStruct.cycleNumber) = 'A';
+                           trajParamDataMode(idChlaFluo, idMeas) = 'A';
+                        end
+                     end
+
+                     chlaMeasFlag(idMeas) = 0;
+                  end
+               end
+            end
+         end
+      end
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % adjust other trajectory CHLA measurements
+      for idT = 1:length(dataStructTab)
+         chlaAdjDataStruct = dataStructTab(idT);
+
+         if (chlaAdjDataStruct.direction == 'D')
+            continue % we use information of ascending profile to adjust the data
+         end
+
+         if (isnan(chlaAdjDataStruct.darkPChla))
+            continue
+         end
+
+         scaleChla = chlaAdjDataStruct.scaleChla;
+         darkPChla = chlaAdjDataStruct.darkPChla;
+         physioRatio = chlaAdjDataStruct.physioRatio;
+         chlaAdjQc = chlaAdjDataStruct.chlaAdjQc;
+         chlaFluoAdjQC = chlaAdjDataStruct.chlaFluoAdjQC;
+
+         chlaMeasId = find(chlaMeasFlag == 1);
+
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         % adjust data of remaining MC CHLA measurements
+
+         if (any((cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber) & ...
+               (fluoChlaData(chlaMeasId) ~= paramFluoChla.fillValue)))
+
+            % update data
+            updatedFlag = 1;
+            idMeas = find((cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber) & (fluoChlaData(chlaMeasId) ~= paramFluoChla.fillValue));
+            idMeas = chlaMeasId(idMeas);
+            chlaDataQc(idMeas) = set_qc(chlaDataQc(idMeas), g_decArgo_qcStrCorrectable);
+            chlaAdjData(idMeas) = ((fluoChlaData(idMeas) - darkPChla)*scaleChla)/physioRatio;
+            chlaAdjDataQc(idMeas) = set_qc(chlaAdjDataQc(idMeas), chlaAdjQc);
+
+            idMeasBis = [];
+            if (~isempty(chlaFluoData))
+               idMeasBis = find((cycleNumber(chlaMeasId) == chlaAdjDataStruct.cycleNumber) & (chlaFluoData(chlaMeasId) ~= paramChlaFluo.fillValue));
+               idMeasBis = chlaMeasId(idMeasBis);
+               chlaFluoDataQc(idMeasBis) = set_qc(chlaFluoDataQc(idMeasBis), g_decArgo_qcStrGood);
+               chlaFluoAdjData(idMeasBis) = (fluoChlaData(idMeasBis) - darkPChla)*scaleChla;
+               chlaFluoAdjDataQc(idMeasBis) = set_qc(chlaFluoAdjDataQc(idMeasBis), chlaFluoAdjQC);
+            end
+
+            if (testFlagList(6) == 1)
+               % apply TEST 6: global range test (for CHLA_ADJUSTED)
+               idToFlag = find((chlaAdjData(idMeas) < g_decArgo_rtqcTest6ChlaMin) | (chlaAdjData(idMeas) > g_decArgo_rtqcTest6ChlaMax));
+               if (~isempty(idToFlag))
+                  chlaAdjDataQc(idMeas(idToFlag)) = set_qc(chlaAdjDataQc(idMeas(idToFlag)), g_decArgo_qcStrBad);
+                  testFailedList(6) = 1;
+               end
+            end
+
+            testDoneList(63) = 1;
+            if (any((chlaDataQc(idMeas) == g_decArgo_qcStrProbablyGood) | ...
+                  (chlaDataQc(idMeas) == g_decArgo_qcStrCorrectable)))
+               testFailedList(63) = 1;
+            end
+
+            % update DATA_MODE and TRAJECTORY_PARAMETER_DATA_MODE
+            dataMode(cycleNumberIndex == chlaAdjDataStruct.cycleNumber) = 'A';
+            trajParamDataMode(idChla, idMeas) = 'A';
+            if (~isempty(idMeasBis))
+               dataMode(cycleNumberIndex == chlaAdjDataStruct.cycleNumber) = 'A';
+               trajParamDataMode(idChlaFluo, idMeasBis) = 'A';
+            end
+
+            chlaMeasFlag(idMeas) = 0;
+         end
+      end
+
+      % update dataStruct
+      if (updatedFlag == 1)
+         dataStruct.(chlaQcName) = chlaDataQc;
+         dataStruct.chla_adjusted = chlaAdjData;
+         dataStruct.(chlaAdjQcName) = chlaAdjDataQc;
+         if (~isempty(profChlaFluo))
+            dataStruct.(chlaFluoQcName) = chlaFluoDataQc;
+            dataStruct.chla_fluorescence_adjusted = chlaFluoAdjData;
+            dataStruct.(chlaFluoAdjQcName) = chlaFluoAdjDataQc;
+         end
+
+         % create the list of updated data to store in the NetCDF trajectory file
+         dataList = [ ...
+            {'DATA_MODE'} {dataMode} ...
+            {'TRAJECTORY_PARAMETER_DATA_MODE'} {trajParamDataMode} ...
+            {'CHLA_ADJUSTED'} {dataStruct.chla_adjusted} ...
+            ];
+         if (~isempty(profChlaFluo))
+            dataList = [dataList ...
+               {'CHLA_FLUORESCENCE_ADJUSTED'} {dataStruct.chla_fluorescence_adjusted} ...
+               ];
          end
       end
    end
@@ -2431,7 +2938,7 @@ for idParam = 1:length(ncTrajParamAdjNameList)
 end
 
 % update the input file(s)
-ok = nc_update_file(tmpNcTrajOutputPathFileName, dataQcList, testDoneHex, testFailedHex);
+ok = nc_update_file(tmpNcTrajOutputPathFileName, dataQcList, dataList, testDoneHex, testFailedHex);
 
 if (ok == 1)
 
@@ -2850,11 +3357,12 @@ return
 % Update NetCDF files after RTQC has been performed.
 %
 % SYNTAX :
-% [o_ok] = nc_update_file(a_trajFileName, a_dataQc, a_testDoneHex, a_testFailedHex)
+% [o_ok] = nc_update_file(a_trajFileName, a_dataQc, a_data, a_testDoneHex, a_testFailedHex)
 %
 % INPUT PARAMETERS :
 %   a_trajFileName  : trajectory file path name to update
 %   a_dataQc        : QC data to store in the trajectory file
+%   a_data          : adjusted data to store in the trajectory file
 %   a_testDoneHex   : HEX code of test performed
 %   a_testFailedHex : HEX code of test failed
 %
@@ -2869,7 +3377,7 @@ return
 % RELEASES :
 %   02/10/2016 - RNU - V 1.0: creation
 % ------------------------------------------------------------------------------
-function [o_ok] = nc_update_file(a_trajFileName, a_dataQc, a_testDoneHex, a_testFailedHex)
+function [o_ok] = nc_update_file(a_trajFileName, a_dataQc, a_data, a_testDoneHex, a_testFailedHex)
 
 % output parameters initialization
 o_ok = 0;
@@ -2877,8 +3385,11 @@ o_ok = 0;
 % program version
 global g_decArgo_addRtqcToTrajVersion;
 
-% QC flag values
+% QC flag values (char)
 global g_decArgo_qcStrDef;           % ' '
+
+% QC flag values (numerical)
+global g_decArgo_qcDef;           % -1
 
 % global time status
 global g_JULD_STATUS_fill_value;
@@ -2886,11 +3397,14 @@ global g_JULD_STATUS_fill_value;
 % list of parameters that have an extra dimension (N_VALUESx)
 global g_decArgo_paramWithExtraDimList;
 
+% list of QC parameters that have an extra dimension (N_VALUESx)
+global g_decArgo_paramQcWithExtraDimList;
+
 % json meta-data
 global g_decArgo_jsonMetaData;
 
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -2977,63 +3491,103 @@ end
 
 try
 
+   % update 'DATA_MODE', 'TRAJECTORY_PARAMETER_DATA_MODE' and <PARAM> values
+   for idParam = 1:2:length(a_data)
+      paramName = a_data{idParam};
+      if (var_is_present_dec_argo(fCdf, paramName))
+         data = a_data{idParam+1};
+         netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, paramName),  data);
+
+         % update ncTrajData for update of <PARAM>_QC values
+         idVal = find(strcmp(paramName, ncTrajData) == 1, 1);
+         if (~isempty(idVal))
+            ncTrajData{idVal+1} = data;
+         else
+            ncTrajData = [ncTrajData {paramName} {data}];
+         end
+      end
+   end
+
    % update <PARAM>_QC values
    for idParamQc = 1:2:length(a_dataQc)
       paramQcName = a_dataQc{idParamQc};
       paramName = paramQcName(1:end-3);
-
+      
       if (var_is_present_dec_argo(fCdf, paramQcName))
 
-         dataQc = a_dataQc{idParamQc+1};
-         if (size(dataQc, 2) > nMeasurement)
-            dataQc = dataQc(:, 1:nMeasurement);
-         elseif (size(dataQc, 2) < nMeasurement)
-            nbColToAdd = nMeasurement - size(dataQc, 2);
-            dataQc = cat(2, dataQc, repmat(g_decArgo_qcStrDef, 1, nbColToAdd));
+         paramName2 = paramName;
+         idF = strfind(paramName2, '_ADJUSTED');
+         if (~isempty(idF))
+            paramName2 = paramName2(1:idF-1);
          end
 
-         if (strncmp(paramName, 'JULD', length('JULD')))
+         dataQc = a_dataQc{idParamQc+1};
 
-            paramInfo = get_netcdf_param_attributes('JULD');
-            paramJuld = get_data_from_name(paramName, ncTrajData);
-            paramJuldStatus = get_data_from_name([paramName '_STATUS'], ncTrajData);
+         if (~ismember(paramName2, g_decArgo_paramQcWithExtraDimList))
+            if (size(dataQc, 2) > nMeasurement)
+               dataQc = dataQc(:, 1:nMeasurement);
+            elseif (size(dataQc, 2) < nMeasurement)
+               nbColToAdd = nMeasurement - size(dataQc, 2);
+               dataQc = cat(2, dataQc, repmat(g_decArgo_qcStrDef, 1, nbColToAdd));
+            end
+         else
+            if (size(dataQc, 1) > nMeasurement)
+               dataQc = dataQc(1:nMeasurement, :);
+            elseif (size(dataQc, 1) < nMeasurement)
+               nblineToAdd = nMeasurement - size(dataQc, 1);
+               dataQc = cat(1, dataQc, repmat(g_decArgo_qcStrDef, nblineToAdd, size(dataQc, 2)));
+            end
+         end
 
-            idF = find((paramJuld == paramInfo.fillValue) & (paramJuldStatus == g_JULD_STATUS_fill_value));
-            dataQc(idF) = g_decArgo_qcStrDef;
+         if (~ismember(paramName2, g_decArgo_paramWithExtraDimList))
 
-         elseif (strcmp(paramName, 'POSITION'))
+            if (strncmp(paramName, 'JULD', length('JULD')))
 
-            paramLatInfo = get_netcdf_param_attributes('LATITUDE');
-            paramLonInfo = get_netcdf_param_attributes('LONGITUDE');
-            paramLat = get_data_from_name('LATITUDE', ncTrajData);
-            paramLon = get_data_from_name('LONGITUDE', ncTrajData);
+               paramInfo = get_netcdf_param_attributes('JULD');
+               paramJuld = get_data_from_name(paramName, ncTrajData);
+               paramJuldStatus = get_data_from_name([paramName '_STATUS'], ncTrajData);
 
-            idF = find((paramLat == paramLatInfo.fillValue) & (paramLon == paramLonInfo.fillValue));
-            dataQc(idF) = g_decArgo_qcStrDef;
+               idF = find((paramJuld == paramInfo.fillValue) & (paramJuldStatus == g_JULD_STATUS_fill_value));
+               dataQc(idF) = g_decArgo_qcStrDef;
+
+            elseif (strcmp(paramName, 'POSITION'))
+
+               paramLatInfo = get_netcdf_param_attributes('LATITUDE');
+               paramLonInfo = get_netcdf_param_attributes('LONGITUDE');
+               paramLat = get_data_from_name('LATITUDE', ncTrajData);
+               paramLon = get_data_from_name('LONGITUDE', ncTrajData);
+
+               idF = find((paramLat == paramLatInfo.fillValue) & (paramLon == paramLonInfo.fillValue));
+               dataQc(idF) = g_decArgo_qcStrDef;
+
+            else
+
+               paramInfo = get_netcdf_param_attributes(paramName2);
+               paramData = get_data_from_name(paramName, ncTrajData);
+
+               dataQc(paramData == paramInfo.fillValue) = g_decArgo_qcStrDef;
+            end
 
          else
 
-            paramName2 = paramName;
-            idF = strfind(paramName2, '_ADJUSTED');
-            if (~isempty(idF))
-               paramName2 = paramName2(1:idF-1);
-            end
             paramInfo = get_netcdf_param_attributes(paramName2);
             paramData = get_data_from_name(paramName, ncTrajData);
 
-            if (~ismember(paramName2, g_decArgo_paramWithExtraDimList))
-               idF = find(paramData == paramInfo.fillValue);
-               dataQc(idF) = g_decArgo_qcStrDef;
-            else
-               idF = [];
+            if (~ismember(paramName2, g_decArgo_paramQcWithExtraDimList))
+
+               idF = zeros(size(dataQc));
                for idLev = 1:size(paramData, 2)
-                  if (~any(paramData(:, idLev) ~= paramInfo.fillValue))
-                     idF = [idF idLev];
+                  if (all(paramData(:, idLev) == paramInfo.fillValue))
+                     idF(idLev) = 1;
                   end
                end
-               dataQc(idF) = g_decArgo_qcStrDef;
-            end
+               dataQc(idF == 1) = g_decArgo_qcStrDef;
 
+            else
+
+               dataQc(paramData' == paramInfo.fillValue) = g_decArgo_qcStrDef;
+
+            end
          end
 
          netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, paramQcName), dataQc');

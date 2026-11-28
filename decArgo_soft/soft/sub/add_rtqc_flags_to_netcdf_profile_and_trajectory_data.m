@@ -48,6 +48,7 @@ global g_decArgo_rtqcTest25;
 global g_decArgo_rtqcTest26;
 global g_decArgo_rtqcTest56;
 global g_decArgo_rtqcTest57;
+global g_decArgo_rtqcTest58;
 global g_decArgo_rtqcTest59;
 global g_decArgo_rtqcTest60;
 global g_decArgo_rtqcTest61;
@@ -61,10 +62,7 @@ global g_decArgo_calibInfo;
 
 % configuration values
 global g_decArgo_dirOutputNetcdfFile;
-global g_decArgo_generateNcTraj31;
-global g_decArgo_generateNcTraj32;
-global g_decArgo_dirOutputTraj31NetcdfFile;
-global g_decArgo_dirOutputTraj32NetcdfFile;
+global g_decArgo_generateNcTraj;
 
 % mode processing flags
 global g_decArgo_realtimeFlag;
@@ -74,6 +72,13 @@ global g_decArgo_filesToMove;
 
 % temporary trajectory data
 global g_rtqc_trajData;
+
+% profile data structure for TRAJ update
+global g_decArgo_profDataStruct;
+global g_decArgo_profDataStructTab;
+
+% CHLA adjustment: PHYSIO_RATIO value of the last profile with valid position
+global g_decArgo_physioRatioLastProfValidPos;
 
 
 % check if nc files are to be processed
@@ -110,6 +115,7 @@ testToPerformList = [ ...
    {'TEST026_TEMP_CNDC'} {g_decArgo_rtqcTest26} ...
    {'TEST056_PH'} {g_decArgo_rtqcTest56} ...
    {'TEST057_DOXY'} {g_decArgo_rtqcTest57} ...
+   {'TEST058_CDOM'} {g_decArgo_rtqcTest58} ...
    {'TEST059_NITRATE'} {g_decArgo_rtqcTest59} ...
    {'TEST060_PAR'} {g_decArgo_rtqcTest60} ...
    {'TEST061_IRRADIANCE'} {g_decArgo_rtqcTest61} ...
@@ -380,10 +386,8 @@ if (g_decArgo_realtimeFlag == 1)
    end
 end
 if (isempty(ncTrajFilePathName))
-   if (g_decArgo_generateNcTraj32 ~= 0)
-      ncTrajFilePathName = [g_decArgo_dirOutputTraj32NetcdfFile '/' floatNumStr '/' trajFileName];
-   elseif (g_decArgo_generateNcTraj31 ~= 0)
-      ncTrajFilePathName = [g_decArgo_dirOutputTraj31NetcdfFile '/' floatNumStr '/' trajFileName];
+   if (g_decArgo_generateNcTraj ~= 0)
+      ncTrajFilePathName = [g_decArgo_dirOutputNetcdfFile '/' floatNumStr '/' trajFileName];
    end
 end
 if (~isempty(ncTrajFilePathName))
@@ -468,6 +472,8 @@ if (isempty(ncMultiProfFilePathName))
 end
 
 % process the files
+g_decArgo_profDataStructTab = [];
+g_decArgo_physioRatioLastProfValidPos = nan;
 for idFile = 1:length(monoProfList)
    
    fprintf('Applying RTQC to file %s\n', monoProfList{idFile});
@@ -494,6 +500,8 @@ for idFile = 1:length(monoProfList)
       monoProfInputFilePathName, monoProfOutputFilePathName, ...
       multiProfInputFilePathName, multiProfOutputFilePathName, ...
       testToPerformList, testMetaData, 1, 1);
+
+   g_decArgo_profDataStructTab = [g_decArgo_profDataStructTab g_decArgo_profDataStruct];
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -511,22 +519,14 @@ if (g_decArgo_realtimeFlag == 1)
    end
 end
 if (isempty(ncTrajFilePathName))
-   if (g_decArgo_generateNcTraj32 ~= 0)
-      ncTrajFilePathName = [g_decArgo_dirOutputTraj32NetcdfFile '/' floatNumStr '/' trajFileName];
-   elseif (g_decArgo_generateNcTraj31 ~= 0)
-      ncTrajFilePathName = [g_decArgo_dirOutputTraj31NetcdfFile '/' floatNumStr '/' trajFileName];
-   end
+   ncTrajFilePathName = [g_decArgo_dirOutputNetcdfFile '/' floatNumStr '/' trajFileName];
 end
 
 if (~isempty(ncTrajFilePathName))
    if (exist(ncTrajFilePathName, 'file') == 2)
 
       [~, fileName, fileExt] = fileparts(ncTrajFilePathName);
-      if (g_decArgo_generateNcTraj32 ~= 0)
-         fprintf('Applying RTQC to file (V3.2) %s\n', [fileName fileExt]);
-      elseif (g_decArgo_generateNcTraj31 ~= 0)
-         fprintf('Applying RTQC to file (V3.1) %s\n', [fileName fileExt]);
-      end
+      fprintf('Applying RTQC to file %s\n', [fileName fileExt]);
 
       % perform RTQC on trajectory data
       add_rtqc_to_trajectory_file(floatNum, ...

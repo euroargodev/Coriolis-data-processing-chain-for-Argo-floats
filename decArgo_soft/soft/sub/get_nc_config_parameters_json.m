@@ -2,12 +2,11 @@
 % Get NetCDF configuration parameters from _conf_param_name_decid.json file.
 %
 % SYNTAX :
-%  [o_ncParamIds, o_ncParamNames, o_ncParamDescriptions] = get_nc_config_parameters_json( ...
-%    a_ncConfigParamListDir, a_decoderId)
+%  [o_ncParamIds, o_ncParamNames, o_ncParamDescriptions] = ...
+%     get_nc_config_parameters_json(a_decoderId)
 % 
 % INPUT PARAMETERS :
-%   a_ncConfigParamListDir : directory of parameter list files
-%   a_decoderId            : float decoder Id
+%   a_decoderId : float decoder Id
 % 
 % OUTPUT PARAMETERS :
 %   o_ncParamIds          : NetCDF configuration parameter numbers
@@ -22,8 +21,8 @@
 % RELEASES :
 %   15/09/2013 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_ncParamIds, o_ncParamNames, o_ncParamDescriptions] = get_nc_config_parameters_json( ...
-   a_ncConfigParamListDir, a_decoderId)
+function [o_ncParamIds, o_ncParamNames, o_ncParamDescriptions] = ...
+   get_nc_config_parameters_json(a_decoderId)
 
 % output parameters initialization
 o_ncParamIds = [];
@@ -31,7 +30,7 @@ o_ncParamNames = [];
 o_ncParamDescriptions = [];
 
 % configuration parameter list file name
-jsonInputFileName = [a_ncConfigParamListDir '/' sprintf('_config_param_name_%d.json', a_decoderId)];
+jsonInputFileName = sprintf('_config_param_name_%d.json', a_decoderId);
 if ~(exist(jsonInputFileName, 'file') == 2)
    fprintf('ERROR: Configuration parameter information file not found: %s\n', jsonInputFileName);
    return
@@ -51,12 +50,13 @@ for idField = 1:length(confDataFieldNames)
 
       case {105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, ...
             121, 122, 123, 124, 125, ...
-            126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+            126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, ...
+            139, 140, 141, 142, 143, 144}
          o_ncParamIds(idField) = str2num(confItemData.CONF_PARAM_DEC_ID);
 
       case {201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 222, ...
             213, 214, 215, 216, 217, 218, 219, 220, 221, 223, 224, 225, 226, ...
-            227, 228, 229, 230, 231, 232, 401, 402}
+            227, 228, 229, 230, 231, 232, 401, 402, 403, 404}
          o_ncParamIds{idField} = confItemData.CONF_PARAM_DEC_ID;
 
       case {301, 302, 303}

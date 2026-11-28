@@ -49,7 +49,7 @@ if (a_profStruct.direction == 'D')
    
    % add profile date (it is a_descentToParkStartDate, always present in the
    % tech msg of a deep cycle)
-   if (~isempty(a_descentToParkStartDate))
+   if (~isempty(a_descentToParkStartDate) && ~isnan(a_descentToParkStartDate))
       % nominal case
       a_profStruct.date = a_descentToParkStartDate;
    else
@@ -149,10 +149,10 @@ else
    % add profile date (it is a_ascentEndDate if exists (if PT4 is known),
    % otherwise it is a_transStartDate, always present in the tech msg of a
    % deep cycle)
-   if (~isempty(a_ascentEndDate))
+   if (~isempty(a_ascentEndDate) && ~isnan(a_ascentEndDate))
       % nominal case
       a_profStruct.date = a_ascentEndDate;
-   elseif (~isempty(a_transStartDate))
+   elseif (~isempty(a_transStartDate) && ~isnan(a_transStartDate))
       % CONFIG_PT04 is unknown
       a_profStruct.date = a_transStartDate;
    else

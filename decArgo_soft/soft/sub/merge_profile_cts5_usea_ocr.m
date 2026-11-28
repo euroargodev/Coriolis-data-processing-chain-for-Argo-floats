@@ -40,12 +40,12 @@ if (isempty(a_tabProfiles))
 end
 
 switch (a_decoderId)
-   case {126, 127, 128, 129, 131, 132, 135, 136, 137, 141}
-      [o_tabProfiles] = merge_profile_cts5_usea_ocr_126_to_129_131_132_135_to_137_141(a_tabProfiles);
+   case {126, 127, 128, 129, 131, 132, 135, 136, 137, 141, 142, 143}
+      [o_tabProfiles] = merge_profile_cts5_usea_ocr_1xx_26_to_29_31_32_35_to_37_41_42_43(a_tabProfiles);
    case {130}
       [o_tabProfiles] = merge_profile_cts5_usea_ocr_130(a_tabProfiles);
-   case {133, 138, 139, 140}
-      [o_tabProfiles] = merge_profile_cts5_usea_ocr_133_138_to_140(a_tabProfiles);
+   case {133, 138, 139, 140, 144}
+      [o_tabProfiles] = merge_profile_cts5_usea_ocr_133_138_to_140_144(a_tabProfiles);
    case {134}
       [o_tabProfiles] = merge_profile_cts5_usea_ocr_134(a_tabProfiles);
    otherwise

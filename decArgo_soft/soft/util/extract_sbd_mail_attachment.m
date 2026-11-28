@@ -24,7 +24,7 @@ function extract_sbd_mail_attachment(varargin)
 
 % to directory of input data directory
 INPUT_DIR_NAME = 'C:\Users\jprannou\_DATA\IN\IRIDIUM_DATA\CTS3';
-INPUT_DIR_NAME = 'C:\Users\jprannou\_DATA\IN\TEST\IN';
+INPUT_DIR_NAME = 'C:\Users\jprannou\_DATA\TEMPO\IN';
 
 % to directory of output data directory
 OUTPUT_DIR_NAME = 'C:\Users\jprannou\_DATA\TMP';

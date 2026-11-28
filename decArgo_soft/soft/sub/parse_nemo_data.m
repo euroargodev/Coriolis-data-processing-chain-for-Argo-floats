@@ -68,7 +68,7 @@ if (~isempty(paramDataList))
          idTimesDel = [idTimesDel idTimes];
          julD = [];
          for idL = 1:size(paramDataList, 1)
-            if (~any(isnan(paramDataList(idL, idTimes)) == 1))
+            if (~any(isnan(paramDataList(idL, idTimes))))
                julD(end+1) = gregorian_2_julian_dec_argo(sprintf('%04d/%02d/%02d %02d:%02d:%02d', ...
                   paramDataList(idL, idTimes)));
             else

@@ -91,8 +91,6 @@ global g_decArgo_addParamListBackscattering;
 global g_decArgo_addParamListCdom;
 global g_decArgo_addParamListRadiometry;
 
-FITLM_MATLAB_FUNCTION_NOT_AVAILABLE = 0;
-
 
 if (isempty(a_payloadData))
    return
@@ -136,7 +134,7 @@ for idLev1B = 1:length(idLev1BeginSensor)
       idStop = find(idLev1End > idLev1Start);
       if (~isempty(idStop))
          idLev1Stop = idLev1End(idStop(1));
-         
+
          % level #2 tags
          listLev1Id = idLev1Start+1:idLev1Stop-1;
          if (length(listLev1Id) > 2)
@@ -151,7 +149,7 @@ for idLev1B = 1:length(idLev1BeginSensor)
                   idStop = find(idLev2End > idLev2Start);
                   if (~isempty(idStop))
                      idLev2Stop = idLev2End(idStop(1));
-                     
+
                      % extract sensor information
                      sensorInfo = a_payloadData{idLev2Start, 2};
                      if (findPixelNumbers)
@@ -170,13 +168,13 @@ for idLev1B = 1:length(idLev1BeginSensor)
                         payloadProfile.sensorNum = str2num(sensorInfo(idF(end-1)+1:idF(end)-1));
                         payloadProfile.sensorName = sensorInfo(1:idF(end-1)-1);
                      end
-                     
+
                      % extract sensor attributes
                      sensorAtt = a_payloadData{idLev2Start, 4};
                      for idP = 1:length(sensorAtt)/2
                         payloadProfile.(sensorAtt{idP*2-1}) = sensorAtt{idP*2};
                      end
-                     
+
                      % level #3 tags
                      listLev2Id = idLev2Start+1:idLev2Stop-1;
                      if (length(listLev2Id) > 2)
@@ -193,7 +191,7 @@ for idLev1B = 1:length(idLev1BeginSensor)
                            if (~isempty(idLev3End))
                               idStop = find(idLev3End > idLev3Start);
                               if (~isempty(idStop))
-                                 
+
                                  if (findPixelNumbers && currentIsSuna)
                                     if (strncmp(a_payloadData{idLev3Start, 5}, 'pixel[', length('pixel[')))
                                        pixelInfo = a_payloadData{idLev3Start, 5};
@@ -202,7 +200,7 @@ for idLev1B = 1:length(idLev1BeginSensor)
                                        pixelTab = [pixelTab str2num(pixelInfo(idFBegin+1:idFEnd-1))];
                                     end
                                  end
-                                 
+
                                  % extract parameters and data
                                  dataLev2 = a_payloadData{idLev3Start, 2};
                                  if strcmp(dataLev2, 'CDATA')
@@ -229,7 +227,7 @@ for idLev1B = 1:length(idLev1BeginSensor)
                            if (~isempty(pixelTab))
                               floatPixelBegin = min(pixelTab);
                               floatPixelEnd = max(pixelTab);
-                              
+
                               set_static_config_value('CONFIG_PX_1_6_0_0_3', floatPixelBegin);
                               set_static_config_value('CONFIG_PX_1_6_0_0_4', floatPixelEnd);
                            end
@@ -309,7 +307,7 @@ for idP = 1:length(payloadProfiles)
       case 'RAW'
          rawDataId = [rawDataId idP];
    end
-   
+
    % convert treatment type
    if (~isempty(payloadProfile.subSampling))
       switch payloadProfile.subSampling(1:3)
@@ -332,7 +330,7 @@ for idP = 1:length(payloadProfiles)
             payloadProfile.subSamplingRate = str2num(payloadProfile.subSampling(7:end));
       end
    end
-   
+
    % convert sensor number
    payloadProfile.sensorNumDecArgo = convert_payload_sensor_number(payloadProfile.sensorNum);
    if (isempty(payloadProfile.sensorNumDecArgo))
@@ -343,14 +341,14 @@ for idP = 1:length(payloadProfiles)
          g_decArgo_patternNumFloat, ...
          payloadProfile.sensorNum);
    end
-   
+
    % convert date of first sample
    payloadProfile.juld = datenum(payloadProfile.date(1:19), ...
       'yyyy-mm-ddTHH:MM:SS') - g_decArgo_janFirst1950InMatlab;
    if (length(payloadProfile.date) > 19)
       payloadProfile.juld = payloadProfile.juld + str2double(payloadProfile.date(20:end))/86400;
    end
-   
+
    % set parameter names
    payloadProfile.paramNumberWithSubLevels = [];
    payloadProfile.paramNumberOfSubLevels = [];
@@ -475,7 +473,7 @@ for idP = 1:length(payloadProfiles)
 
                   g_decArgo_addParamListCdom{end+1} = 'FLUORESCENCE_CDOM_STD';
                   g_decArgo_addParamListCdom = unique(g_decArgo_addParamListCdom, 'stable');
-                  
+
             end
          else
             payloadProfile.paramNameDecArgo = {{'JULD'} ...
@@ -485,28 +483,15 @@ for idP = 1:length(payloadProfiles)
          if (~isempty(payloadProfile.subSamplingNum))
             switch payloadProfile.subSamplingNum
                case {g_decArgo_treatRaw, g_decArgo_treatAverage}
-                  if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-                     payloadProfile.paramNameDecArgo = {{'JULD'} {'PRES'} ...
-                        {'PRES_2'} {'TEMP_2'} {'PSAL_2'} ...
-                        {'TEMP_NITRATE'} {'TEMP_SPECTROPHOTOMETER_NITRATE'} {'HUMIDITY_NITRATE'} ...
-                        {'UV_INTENSITY_DARK_NITRATE'} {'UV_INTENSITY_DARK_NITRATE_STD'} ...
-                        {'MOLAR_NITRATE'} ...
-                        {'FIT_ERROR_NITRATE'} {'UV_INTENSITY_NITRATE'}};
+                  payloadProfile.paramNameDecArgo = {{'JULD'} {'PRES'} ...
+                     {'PRES_2'} {'TEMP_2'} {'PSAL_2'} ...
+                     {'TEMP_NITRATE'} {'TEMP_SPECTROPHOTOMETER_NITRATE'} {'HUMIDITY_NITRATE'} ...
+                     {'UV_INTENSITY_DARK_NITRATE'} {'UV_INTENSITY_DARK_NITRATE_STD'} ...
+                     {'FIT_ERROR_NITRATE'} {'UV_INTENSITY_NITRATE'}};
 
-                     payloadProfile.paramNumberWithSubLevels = 12;
-                     payloadProfile.paramNumberOfSubLevels = ...
-                        size(payloadProfile.data, 2) - length(payloadProfile.paramNameDecArgo) + 1;
-                  else
-                     payloadProfile.paramNameDecArgo = {{'JULD'} {'PRES'} ...
-                        {'PRES_2'} {'TEMP_2'} {'PSAL_2'} ...
-                        {'TEMP_NITRATE'} {'TEMP_SPECTROPHOTOMETER_NITRATE'} {'HUMIDITY_NITRATE'} ...
-                        {'UV_INTENSITY_DARK_NITRATE'} {'UV_INTENSITY_DARK_NITRATE_STD'} ...
-                        {'FIT_ERROR_NITRATE'} {'UV_INTENSITY_NITRATE'}};
-                     
-                     payloadProfile.paramNumberWithSubLevels = 11;
-                     payloadProfile.paramNumberOfSubLevels = ...
-                        size(payloadProfile.data, 2) - length(payloadProfile.paramNameDecArgo);
-                  end
+                  payloadProfile.paramNumberWithSubLevels = 11;
+                  payloadProfile.paramNumberOfSubLevels = ...
+                     size(payloadProfile.data, 2) - length(payloadProfile.paramNameDecArgo);
                   %                case g_decArgo_treatAverage
                   %                case g_decArgo_treatMedian
                   %                case g_decArgo_treatMax
@@ -521,28 +506,15 @@ for idP = 1:length(payloadProfiles)
                      payloadProfile.sensorNum, payloadProfile.subSamplingNum);
             end
          else
-            if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-               payloadProfile.paramNameDecArgo = {{'JULD'} ...
-                  {'PRES_2'} {'TEMP_2'} {'PSAL_2'} ...
-                  {'TEMP_NITRATE'} {'TEMP_SPECTROPHOTOMETER_NITRATE'} {'HUMIDITY_NITRATE'} ...
-                  {'UV_INTENSITY_DARK_NITRATE'} {'UV_INTENSITY_DARK_NITRATE_STD'} ...
-                  {'MOLAR_NITRATE'} ...
-                  {'FIT_ERROR_NITRATE'} {'UV_INTENSITY_NITRATE'}};
-               
-               payloadProfile.paramNumberWithSubLevels = 12;
-               payloadProfile.paramNumberOfSubLevels = ...
-                  size(payloadProfile.data, 2) - length(payloadProfile.paramNameDecArgo) + 1;
-            else
-               payloadProfile.paramNameDecArgo = {{'JULD'} ...
-                  {'PRES_2'} {'TEMP_2'} {'PSAL_2'} ...
-                  {'TEMP_NITRATE'} {'TEMP_SPECTROPHOTOMETER_NITRATE'} {'HUMIDITY_NITRATE'} ...
-                  {'UV_INTENSITY_DARK_NITRATE'} {'UV_INTENSITY_DARK_NITRATE_STD'} ...
-                  {'FIT_ERROR_NITRATE'} {'UV_INTENSITY_NITRATE'}};
-               
-               payloadProfile.paramNumberWithSubLevels = 11;
-               payloadProfile.paramNumberOfSubLevels = ...
-                  size(payloadProfile.data, 2) - length(payloadProfile.paramNameDecArgo);
-            end
+            payloadProfile.paramNameDecArgo = {{'JULD'} ...
+               {'PRES_2'} {'TEMP_2'} {'PSAL_2'} ...
+               {'TEMP_NITRATE'} {'TEMP_SPECTROPHOTOMETER_NITRATE'} {'HUMIDITY_NITRATE'} ...
+               {'UV_INTENSITY_DARK_NITRATE'} {'UV_INTENSITY_DARK_NITRATE_STD'} ...
+               {'FIT_ERROR_NITRATE'} {'UV_INTENSITY_NITRATE'}};
+
+            payloadProfile.paramNumberWithSubLevels = 11;
+            payloadProfile.paramNumberOfSubLevels = ...
+               size(payloadProfile.data, 2) - length(payloadProfile.paramNameDecArgo);
          end
       case 7 % TRANSISTOR_PH
          if (~isempty(payloadProfile.subSamplingNum))
@@ -560,7 +532,7 @@ for idP = 1:length(payloadProfiles)
                   g_decArgo_addParamListPh{end+1} = 'IK_PH_MED';
                   g_decArgo_addParamListPh{end+1} = 'IB_PH_MED';
                   g_decArgo_addParamListPh = unique(g_decArgo_addParamListPh, 'stable');
-                  
+
                case g_decArgo_treatMax
                   payloadProfile.paramNameDecArgo = {{'JULD'} {'PRES'} ...
                      {'VRS_PH_MAX'} {'VK_PH_MAX'} {'IK_PH_MAX'} {'IB_PH_MAX'}};
@@ -581,7 +553,7 @@ for idP = 1:length(payloadProfiles)
          else
             payloadProfile.paramNameDecArgo = {{'JULD'} ...
                {'VRS_PH'} {'VK_PH'} {'IK_PH'} {'IB_PH'}};
-         end         
+         end
       case 107 % UVP6
          if (~isempty(payloadProfile.subSamplingNum))
             switch payloadProfile.subSamplingNum
@@ -590,10 +562,10 @@ for idP = 1:length(payloadProfiles)
                      {'PRES'} {'PARAM_2'} {'PARAM_3'} ...
                      {'NB_IMAGE_PARTICLES'} {'TEMP_PARTICLES'} ...
                      {'NB_SIZE_SPECTRA_PARTICLES'} {'GREY_SIZE_SPECTRA_PARTICLES'}};
-                  
+
                   payloadProfile.paramNumberWithSubLevels = [7 8];
                   payloadProfile.paramNumberOfSubLevels = [18 18];
-                  
+
                   %                case g_decArgo_treatAverage
                   %                case g_decArgo_treatMedian
                   %                case g_decArgo_treatMax
@@ -612,9 +584,9 @@ for idP = 1:length(payloadProfiles)
                {'PARAM_1'} {'PARAM_2'} {'PARAM_3'} ...
                {'NB_IMAGE_PARTICLES'} {'TEMP_PARTICLES'} ...
                {'NB_SIZE_SPECTRA_PARTICLES'} {'GREY_SIZE_SPECTRA_PARTICLES'}};
-         end         
+         end
    end
-   
+
    payloadProfiles(idP) = payloadProfile;
 end
 
@@ -633,12 +605,12 @@ tabCycleTimes = create_cycle_times(g_decArgo_trajDataFromApmtTech);
 % process the profiles
 profStructAll = [];
 for idP = 1:length(payloadProfiles)
-   
+
    payloadProfile = payloadProfiles(idP);
-   
+
    % set the phase number of raw data profile
    if (ismember(idP, rawDataId))
-      
+
       % we use other dated measurements to find the phase number of the raw data
       rawDataDates = payloadProfile.juld + double(payloadProfile.data(:, 1))/86400;
 
@@ -650,7 +622,7 @@ for idP = 1:length(payloadProfiles)
             break
          end
       end
-      
+
       % if needed, use the payload sensor measurement times
       if (isempty(payloadProfile.phaseNum))
          for idProfPayload = 1:length(profStructAll)
@@ -661,12 +633,12 @@ for idP = 1:length(payloadProfiles)
             end
          end
       end
-      
+
       % if needed, use the cycle timings
       if (isempty(payloadProfile.phaseNum))
          payloadProfile.phaseNum = set_phase_of_raw_data(payloadProfile, a_timeInformation);
       end
-      
+
       if (isempty(payloadProfile.phaseNum))
          fprintf('DEC_ERROR: Float #%d Cycle #%d: (Cy,Ptn)=(%d,%d): Unable to determine phase of raw data for sensor #%d - raw data ignored\n', ...
             g_decArgo_floatNum, ...
@@ -677,7 +649,7 @@ for idP = 1:length(payloadProfiles)
          continue
       end
    end
-      
+
    profStruct = get_profile_init_struct( ...
       g_decArgo_cycleNumFloat, g_decArgo_patternNumFloat, payloadProfile.phaseNum, 0);
    profStruct.outputCycleNumber = g_decArgo_cycleNum;
@@ -686,7 +658,7 @@ for idP = 1:length(payloadProfiles)
    %    if (profStruct.sensorNumber == 1)
    %       profStruct.primarySamplingProfileFlag = -1;
    %    end
-   
+
    % The following code is removed (set as comment) to be compliant with the
    % following decision:
    % From "Minutes of the 6th BGC-Argo meeting 27, 28 November 2017, Hamburg"
@@ -727,30 +699,30 @@ for idP = 1:length(payloadProfiles)
    %          end
    %       end
    %    end
-   
+
    % store data measurements
    data = payloadProfile.data;
    if (~isempty(data))
-      
+
       paramList = [];
       paramNameList = payloadProfile.paramNameDecArgo;
       for idParam = 2:length(paramNameList)
          paramList = [paramList get_netcdf_param_attributes(paramNameList{idParam}{:})];
       end
       profStruct.paramList = paramList;
-      
+
       profStruct.paramNumberWithSubLevels = payloadProfile.paramNumberWithSubLevels;
       profStruct.paramNumberOfSubLevels = payloadProfile.paramNumberOfSubLevels;
-      
+
       profStruct.treatType = payloadProfile.subSamplingNum;
-      
+
       profStruct.dateList = get_netcdf_param_attributes('JULD');
 
-      if ((payloadProfile.sensorNum == 4) && (~FITLM_MATLAB_FUNCTION_NOT_AVAILABLE))
+      if (payloadProfile.sensorNum == 4)
          % remove MOLAR_NITRATE data
          data(:, 11) = [];
       end
-      
+
       % convert decoder default values (which is Nan value set when decoded data
       % equal inf('single')) to netCDF fill values
       idData = 2;
@@ -773,7 +745,7 @@ for idP = 1:length(payloadProfiles)
          end
          idData = idData + 1;
       end
-      
+
       profStruct.data = data(:, 2:end);
       profStruct.dates = payloadProfile.juld + double(data(:, 1))/86400;
       profStruct.datesAdj = adjust_time_cts5(profStruct.dates);
@@ -781,10 +753,10 @@ for idP = 1:length(payloadProfiles)
       % measurement dates
       profStruct.minMeasDate = min(profStruct.datesAdj);
       profStruct.maxMeasDate = max(profStruct.datesAdj);
-      
+
       % due to payload issue, the measured data could be from a previous cycle
       profStruct = check_payload_profile_cycle_number(profStruct, tabCycleTimes);
-      
+
       % TEMPORARY
       % specific
       if (g_decArgo_floatNum == 6902968)
@@ -822,14 +794,14 @@ for idP = 1:length(payloadProfiles)
       end
    end
    profStructAll = [profStructAll profStruct]; % use to determine the phase of raw data
-   
+
    % move PTS of the SUNA profile to a new profile
    profStruct = split_profile_suna(profStruct);
-   
+
    for idProf = 1:length(profStruct)
 
       switch (profStruct(idProf).phaseNumber)
-         
+
          case {g_decArgo_phaseBuoyRed, g_decArgo_phaseSatTrans}
             if (~ismember(idP, rawDataId))
                o_tabSurf = [o_tabSurf profStruct(idProf)];
@@ -837,7 +809,7 @@ for idP = 1:length(payloadProfiles)
                profStruct(idProf).sensorNumber = profStruct(idProf).sensorNumber + 1000;
                o_tabSurfRaw = [o_tabSurfRaw profStruct(idProf)];
             end
-            
+
          case g_decArgo_phaseParkDrift
             if (~ismember(idP, rawDataId))
                o_tabDrift = [o_tabDrift profStruct(idProf)];
@@ -845,19 +817,19 @@ for idP = 1:length(payloadProfiles)
                profStruct(idProf).sensorNumber = profStruct(idProf).sensorNumber + 1000;
                o_tabDriftRaw = [o_tabDriftRaw profStruct(idProf)];
             end
-            
+
          case {g_decArgo_phaseDsc2Prk, g_decArgo_phaseAscProf}
-            
+
             % profile direction
             if (profStruct(idProf).phaseNumber == g_decArgo_phaseDsc2Prk)
                profStruct(idProf).direction = 'D';
             end
-            
+
             % positioning system
             profStruct(idProf).posSystem = 'GPS';
-            
+
             % profile date and location information
-            
+
             % look for the time data set to use (remember that some payload
             % profiles may have been affected to a previous cycle)
             idF = find( ...
@@ -873,14 +845,14 @@ for idP = 1:length(payloadProfiles)
                   profStruct(idProf).outputCycleNumber, ...
                   profStruct(idProf).sensorNumber);
             end
-            
+
             if (~ismember(idP, rawDataId))
                o_tabProfiles = [o_tabProfiles profStruct(idProf)];
             else
                profStruct(idProf).sensorNumber = profStruct(idProf).sensorNumber + 1000;
                o_tabProfilesRaw = [o_tabProfilesRaw profStruct(idProf)];
             end
-            
+
          otherwise
             if (profStruct(idProf).phaseNumber == g_decArgo_phaseDsc2Prof)
                fprintf('WARNING: Float #%d Cycle #%d: (Cy,Ptn)=(%d,%d): Data from sensor #%d sampled during ''descent from parking depth to profile depth'' phase have been received - data ignored\n', ...
@@ -965,11 +937,11 @@ if (~isempty(idF))
    % Ex: 6902969 (84, 1) firts meas date: 2019-06-14T05:49:28.593292
    % whereas AST: 2019/06/14 05:50:02 (adj: 2019/06/14 05:50:02)
    if (o_profStruct.maxMeasDate < a_tabCycleTimes(idF, 4))
-      
+
       % the cycle number is erroneous
       idF = find(o_profStruct.maxMeasDate > a_tabCycleTimes(:, 4), 1, 'last');
       if (~isempty(idF))
-         
+
          fprintf('DEC_INFO: Float #%d Cycle #%d: (Cy,Ptn)=(%d,%d): Payload data of sensor #%d and phase #%d moved to Cycle #%d: (Cy,Ptn)=(%d,%d)\n', ...
             g_decArgo_floatNum, ...
             g_decArgo_cycleNum, ...
@@ -979,11 +951,11 @@ if (~isempty(idF))
             a_tabCycleTimes(idF, 3), ...
             a_tabCycleTimes(idF, 1), ...
             a_tabCycleTimes(idF, 2));
-         
+
          o_profStruct.cycleNumber = a_tabCycleTimes(idF, 1);
          o_profStruct.profileNumber = a_tabCycleTimes(idF, 2);
          o_profStruct.outputCycleNumber = a_tabCycleTimes(idF, 3);
-         
+
          g_decArgo_dataPayloadCorrectedCycle = 1;
       end
    end
@@ -1036,21 +1008,21 @@ global g_decArgo_phaseSatTrans;
 
 payloadProfileDates = a_payloadProfile.juld + double(a_payloadProfile.data(:, 1))/86400;
 for idL = 1:size(a_timeInformation, 1)
-   
+
    timedata = a_timeInformation{idL, 4};
    timedata = [timedata{:}];
    idJuld = find(strcmp({timedata.paramName}, 'JULD'));
-   
+
    measCodeList = [timedata(idJuld).measCode];
    timeList = [timedata(idJuld).value];
-   
+
    timeDST = get_time(g_MC_DST, measCodeList, timeList);
    timePST = get_time(g_MC_PST, measCodeList, timeList);
    timePET = get_time(g_MC_PET, measCodeList, timeList);
    timeDPST = get_time(g_MC_DPST, measCodeList, timeList);
    timeAST = get_time(g_MC_AST, measCodeList, timeList);
    timeAET = get_time(g_MC_AET, measCodeList, timeList);
-   
+
    if ((~isempty(timeDST)&& ~isempty(timePST)) && ...
          (any((payloadProfileDates >= timeDST) & (payloadProfileDates <= timePST))))
       o_phaseNum = g_decArgo_phaseDsc2Prk;
@@ -1107,13 +1079,13 @@ if (a_tabProfiles.sensorNumber == 6)
    idFTemp2 = find(strcmp('TEMP_2', {a_tabProfiles.paramList.name}));
    idFPsal2 = find(strcmp('PSAL_2', {a_tabProfiles.paramList.name}));
    if (~isempty(idFPres2) && ~isempty(idFTemp2) && ~isempty(idFPsal2))
-      
+
       % a profile with SUNA data excluding PRES_2, TEMP_2 and PSAL_2
       profile1 = a_tabProfiles;
       profile1.paramList([idFPres2 idFTemp2 idFPsal2]) = [];
       profile1.paramNumberWithSubLevels = profile1.paramNumberWithSubLevels - 3;
       profile1.data(:, [idFPres2 idFTemp2 idFPsal2]) = [];
-      
+
       % a profile with only PRES_2, TEMP_2 and PSAL_2
       profile2 = a_tabProfiles;
       profile2.paramList = a_tabProfiles.paramList([idFPres2 idFTemp2 idFPsal2]);
@@ -1128,7 +1100,7 @@ if (a_tabProfiles.sensorNumber == 6)
       profile2.datesAdj = ones(size(profile2.data, 1), 1)*paramJuld.fillValue;
       profile2.minMeasDate = [];
       profile2.maxMeasDate = [];
-      
+
       % output parameters initialization
       o_tabProfiles = [profile1 profile2];
    end
@@ -1172,14 +1144,14 @@ global g_MC_AST;
 
 
 for idL = 1:size(a_allTrajDataFromApmtTech, 1)
-   
+
    timedata = a_allTrajDataFromApmtTech{idL, 4};
    timedata = [timedata{:}];
    idJuld = find(strcmp({timedata.paramName}, 'JULD'));
-   
+
    measCodeList = [timedata(idJuld).measCode];
    timeList = [timedata(idJuld).value];
-   
+
    timeStart = get_time(g_MC_AST, measCodeList, timeList);
    if (isempty(timeStart))
       timeStart = get_time(g_MC_DPST, measCodeList, timeList);
@@ -1199,7 +1171,7 @@ for idL = 1:size(a_allTrajDataFromApmtTech, 1)
    if (isempty(timeStart))
       timeStart = get_time(g_MC_CycleStart, measCodeList, timeList);
    end
-   
+
    if (~isempty(timeStart))
       o_tabCycleTimes = [o_tabCycleTimes;
          a_allTrajDataFromApmtTech{idL, 1} ...

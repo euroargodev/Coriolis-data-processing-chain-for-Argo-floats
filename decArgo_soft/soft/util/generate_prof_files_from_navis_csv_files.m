@@ -39,18 +39,18 @@ DIR_LOG_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\log\';
 % list of concerned floats
 floatList = [
    % {5902460} {'n0572'}; ...
-   {5902461} {'n0573'}; ...
-   {5902462} {'n0574'}; ...
-   {5903100} {'n0646'}; ...
-   {5903101} {'n0647'}; ...
-   {5903102} {'n0648'}; ...
+   % {5902461} {'n0573'}; ...
+   % {5902462} {'n0574'}; ...
+   % {5903100} {'n0646'}; ...
+   % {5903101} {'n0647'}; ...
+   % {5903102} {'n0648'}; ...
    {5903103} {'n0846'}; ...
-   {5903104} {'n0847'}; ...
-   {5903105} {'n0848'}; ...
-   {5903106} {'n0849'}; ...
-   {5903107} {'n0850'}; ...
-   {5903108} {'n0851'}; ...
-   {5903109} {'n0852'} ...
+   % {5903104} {'n0847'}; ...
+   % {5903105} {'n0848'}; ...
+   % {5903106} {'n0849'}; ...
+   % {5903107} {'n0850'}; ...
+   % {5903108} {'n0851'}; ...
+   % {5903109} {'n0852'} ...
    ];
 
 global g_decArgo_floatNum;
@@ -1044,6 +1044,8 @@ if (~isempty(idDim))
          end
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;
@@ -1227,6 +1229,7 @@ if (~isnan(a_ncDataStruct.SURFACE_PRESSURE_OFFSET))
    presAdj = pres - a_ncDataStruct.SURFACE_PRESSURE_OFFSET;
 
    o_profStruct.dataAdj(:, 1) = presAdj;
+   o_profStruct.presOffset = a_ncDataStruct.SURFACE_PRESSURE_OFFSET;
 end
 
 
@@ -2406,11 +2409,14 @@ for idProf = 1:length(tabProfiles)
             % create global attributes
             globalVarId = netcdf.getConstant('NC_GLOBAL');
             netcdf.putAtt(fCdf, globalVarId, 'title', 'Argo float vertical profile');
-            institution = 'CORIOLIS';
+            institution = '';
             idVal = find(strcmp('DATA_CENTRE', a_metaDataFromJson) == 1);
             if (~isempty(idVal))
                dataCentre = char(a_metaDataFromJson{idVal+1});
-               [institution] = get_institution_from_data_centre(dataCentre, 1);
+               institution = get_institution_from_data_centre(dataCentre, 1);
+            end
+            if (isempty(institution))
+               institution = 'CORIOLIS';
             end
             netcdf.putAtt(fCdf, globalVarId, 'institution', institution);
             netcdf.putAtt(fCdf, globalVarId, 'source', 'Argo float');
@@ -3945,20 +3951,9 @@ for idProf = 1:length(tabProfiles)
                                        idNoDefAll = [idNoDefAll idNoDef'];
                                     else
                                        % some profile parameters have sublevels
+                                       
                                        % retrieve the column(s) associated with the parameter data
-                                       idF = find(prof.paramNumberWithSubLevels < idParam);
-                                       if (isempty(idF))
-                                          firstCol = idParam;
-                                       else
-                                          firstCol = idParam + sum(prof.paramNumberOfSubLevels(idF)) - length(idF);
-                                       end
-
-                                       idF = find(prof.paramNumberWithSubLevels == idParam);
-                                       if (isempty(idF))
-                                          lastCol = firstCol;
-                                       else
-                                          lastCol = firstCol + prof.paramNumberOfSubLevels(idF) - 1;
-                                       end
+                                       [~, firstCol, lastCol] = get_param_data_index(prof, profParamName);
 
                                        paramData = profData(:, firstCol:lastCol);
                                        if (size(paramData, 2) == 1)
@@ -4218,11 +4213,14 @@ for idProf = 1:length(tabProfiles)
             % create global attributes
             globalVarId = netcdf.getConstant('NC_GLOBAL');
             netcdf.putAtt(fCdf, globalVarId, 'title', 'Argo float vertical profile');
-            institution = 'CORIOLIS';
+            institution = '';
             idVal = find(strcmp('DATA_CENTRE', a_metaDataFromJson) == 1);
             if (~isempty(idVal))
                dataCentre = char(a_metaDataFromJson{idVal+1});
-               [institution] = get_institution_from_data_centre(dataCentre, 1);
+               institution = get_institution_from_data_centre(dataCentre, 1);
+            end
+            if (isempty(institution))
+               institution = 'CORIOLIS';
             end
             netcdf.putAtt(fCdf, globalVarId, 'institution', institution);
             netcdf.putAtt(fCdf, globalVarId, 'source', 'Argo float');
@@ -5026,19 +5024,7 @@ for idProf = 1:length(tabProfiles)
                            % some profile parameters have sublevels
 
                            % retrieve the column(s) associated with the parameter data
-                           idF = find(prof.paramNumberWithSubLevels < idParam);
-                           if (isempty(idF))
-                              firstCol = idParam;
-                           else
-                              firstCol = idParam + sum(prof.paramNumberOfSubLevels(idF)) - length(idF);
-                           end
-
-                           idF = find(prof.paramNumberWithSubLevels == idParam);
-                           if (isempty(idF))
-                              lastCol = firstCol;
-                           else
-                              lastCol = firstCol + prof.paramNumberOfSubLevels(idF) - 1;
-                           end
+                           [~, firstCol, lastCol] = get_param_data_index(prof, profParamName);
 
                            paramData = prof.data(:, firstCol:lastCol);
                            if (isempty(prof.dataQc))

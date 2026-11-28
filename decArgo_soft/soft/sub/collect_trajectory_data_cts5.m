@@ -315,7 +315,8 @@ for idProf = 1:length(a_tabProfiles)
       datedMeasStruct.ptsForDoxy = profile.ptsForDoxy(idDated, :);
    end
    datedMeasStruct.sensorNumber = profile.sensorNumber;
-   
+   datedMeasStruct.profNumForReport = profile.profNumForReport;
+
    o_tabTrajIndex = [o_tabTrajIndex;
       measCode profile.cycleNumber profile.profileNumber profile.phaseNumber];
    o_tabTrajData = [o_tabTrajData; {{datedMeasStruct}}];
@@ -350,15 +351,8 @@ for idProf = 1:length(a_tabProfiles)
    
    profile = a_tabProfiles(idProf);
    
-   idPres = find(strcmp({profile.paramList.name}, 'PRES') == 1);
-   if (~isempty(idPres))
-      if (~isempty(profile.paramNumberWithSubLevels))
-         idSub = find(profile.paramNumberWithSubLevels < idPres);
-         if (~isempty(idSub))
-            idPres = idPres + sum(profile.paramNumberOfSubLevels(idSub)) - length(idSub);
-         end
-      end
-      
+   [~, idPres, ~] = get_param_data_index(profile, 'PRES');
+   if (~isempty(idPres))     
       direction = 2;
       if (profile.direction == 'D')
          direction = 1;
@@ -368,7 +362,7 @@ for idProf = 1:length(a_tabProfiles)
       [~, idMax] = max(pres);
       
       profInfo = [profInfo;
-         profile.cycleNumber profile.profileNumber direction max(pres) idMax idProf];
+         profile.cycleNumber profile.profileNumber direction max(pres) idMax idProf profile.profNumForReport];
    end
 end
 
@@ -408,7 +402,8 @@ if (~isempty(profInfo))
             datedMeasStruct.ptsForDoxy = profile.ptsForDoxy(profInfo(idProfMax, 5), :);
          end
          datedMeasStruct.sensorNumber = profile.sensorNumber;
-         
+         datedMeasStruct.profNumForReport = profInfo(idProfMax, 7);
+
          o_tabTrajIndex = [o_tabTrajIndex;
             measCode cyNum profNum profile.phaseNumber];
          o_tabTrajData = [o_tabTrajData; {{datedMeasStruct}}];

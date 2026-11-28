@@ -164,10 +164,10 @@ if (isfield(a_metaData, 'RT_OFFSET'))
             else
                fieldNames3 = [{'SLOPE'}, {'VALUE'}, {'DRIFT'}, {'INCLINE'}];
                for id = 1:length(fieldNames3)
-                  idF = cellfun(@(x) strfind(struct2cell(a_metaData.CALIB_RT_COEFFICIENT), x), {rtData.(fieldNames3{id}).([fieldNames3{id} '_' paramNum])}, 'UniformOutput', 0);
-                  idF = find(~cellfun(@isempty, idF{:}) == 1);
-                  if (length(idF) == 1)
-                     paramNum2 = idF;
+                  idF2 = cellfun(@(x) strfind(struct2cell(a_metaData.CALIB_RT_COEFFICIENT), x), {rtData.(fieldNames3{id}).([fieldNames3{id} '_' paramNum])}, 'UniformOutput', 0);
+                  idF2 = find(~cellfun(@isempty, idF2{:}) == 1);
+                  if (length(idF2) == 1)
+                     paramNum2 = idF2;
                      break
                   end
                end

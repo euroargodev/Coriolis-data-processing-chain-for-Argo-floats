@@ -75,7 +75,8 @@ if (isempty(a_UV_INTENSITY_NITRATE) || isempty(a_UV_INTENSITY_DARK_NITRATE))
 end
 
 % check that the 'fitlm' function is available in the Matlab configuration
-if (isempty(which('fitlm')))
+% (Statistics and Machine Learning Toolbox)
+if (~license('test', 'statistics_toolbox'))
    fprintf('WARNING: Float #%d Cycle #%d Profile #%d: the ''fitlm'' function is not available in your Matlab configuration - NITRATE data set to fill value in ''%c'' profile of SUNA sensor\n', ...
       g_decArgo_floatNum, ...
       a_profSuna.cycleNumber, ...
@@ -218,6 +219,7 @@ if (~isempty(idNoDef))
    % Equation #2
    tCorrCoef = [g_decArgo_nitrate_a g_decArgo_nitrate_b g_decArgo_nitrate_c g_decArgo_nitrate_d g_decArgo_nitrate_e];
    tCorr = polyval(tCorrCoef, (tabOpticalWavelengthUv - g_decArgo_nitrate_opticalWavelengthOffset)) .* (ctdData(:, 2) - tempCalNitrate);
+   tCorr(:, tabOpticalWavelengthUv > 240) = 0;
    eSwaInsitu = tabESwaNitrate .* exp(tCorr);
    
    % Equation #4 (with the pressure effect taken into account)

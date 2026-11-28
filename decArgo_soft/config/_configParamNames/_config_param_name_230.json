@@ -148,8 +148,8 @@
       "CONF_PARAM_DEC_ID" : "PM18",
       "CONF_PARAM_LABEL" : "Bottom zone thickness in case of grounding",
       "CONF_PARAM_DEFINITION" : "In case of grounding, PM18 defines a new deep zone (between PM9 and PM9-PM18) for the purpose of data reduction. The thickness of the slices is 1 dbar in this zone. Should be set to 0 to disable this function.",
-      "CONF_PARAM_NAME" : "CONFIG_AUX_ProfileDeepZoneThicknessWhenGrounded_dbar",
-      "CONF_PARAM_DESCRIPTION" : "In case of grounding, PM18 defines the thickness a new deep zone (from profile start pressure) for the purpose of data reduction. The thickness of the slices is 1 dbar in this zone. Should be set to 0 to disable this function."
+      "CONF_PARAM_NAME" : "CONFIG_GroundingModeDeepZoneThickness_dbar",
+      "CONF_PARAM_DESCRIPTION" : "In case of grounding during the descent to profile depth phase, this parameter (PM18 in float user manual) defines the thickness of a new deep zone (from profile start pressure) for the purpose of data reduction. The thickness of the slices is 1 dbar in this zone. Should be set to 0 to disable this function."
    },
    "CONF_PARAM_20" :
    {
@@ -476,7 +476,7 @@
       "CONF_PARAM_DEC_ID" : "PG07",
       "CONF_PARAM_LABEL" : "Pressure acquisition period during ascent (slow speed), once P < IC6",
       "CONF_PARAM_DEFINITION" : "TBD",
-      "CONF_PARAM_NAME" : "CONFIG_IceDetectionPressureInterval_dbar",
+      "CONF_PARAM_NAME" : "CONFIG_IceDetectionPressureInterval_minutes",
       "CONF_PARAM_DESCRIPTION" : "Period of the ice detection algorithm. It is the pressure interval used by the float to collect T and S samples between CONFIG_IceDetectionMixedLayerPMax_dbar and CONFIG_IceDetectionMixedLayerPMin_dbar for the TEMP comparison. Origjnal proposed name was : CONFIG_IceDetectionPeriod_dbar"
    },
    "CONF_PARAM_61" :

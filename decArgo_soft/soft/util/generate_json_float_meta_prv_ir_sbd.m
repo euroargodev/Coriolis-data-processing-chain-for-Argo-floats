@@ -37,8 +37,8 @@ if (CORIOLIS_CONFIGURATION_FLAG)
    % list of concerned floats
    FLOAT_LIST_FILE_NAME = '/home/idmtmp7/vincent/matlab/list/new_iridium.txt';
 
-   % directory of RBR CTD metadata files
-   RBR_META_DATA_DIR_NAME = '/home/coriolis_dev/gestion/exploitation/argo/flotteurs-coriolis/RBR_metadata';
+   % directory of CTD calibration files
+   CTD_CONFIG_DIR_NAME = 'TBD';
 
    % directory of NKE JSON metadata files
    NKE_META_DATA_DIR_NAME = 'TBD';
@@ -58,22 +58,20 @@ else
    % JPR CONFIGURATION - START
 
    % meta-data file exported from Coriolis data base
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\DBexport_4903886_5.54.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\DBexport_Deep_2DO_Rinko.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbExport_BSH_META_NKE.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\dbexport_6904078_7902194_program_name.txt';
+   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\DBexport_4903886_5.54.txt';
+   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\3902583_RBR_5.52.txt';
+   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\6901758_db_export.txt';
 
    % list of sensors mounted on floats
-   SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\float_sensor_list.txt';
+   % SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\float_sensor_list.txt';
    SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_info\_float_sensor_list\float_sensor_list.txt';
 
    % list of concerned floats
-   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\tmp.txt';
-   % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\arvor_232_ukraine.txt';
-   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
+   % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\tmp.txt';
+   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp_3902583.txt';
 
-   % directory of RBR CTD metadata files
-   RBR_META_DATA_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_WITH_RBR\RBR_META_DATA_FILES\';
+   % directory of CTD calibration files
+   CTD_CONFIG_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_WITH_RBR\RBR_META_DATA_FILES\';
 
    % directory of NKE JSON metadata files
    NKE_META_DATA_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\NKE_META_JSON_FILES\';
@@ -104,7 +102,7 @@ generate_json_float_meta_prv_ir_sbd_(...
    FLOAT_META_FILE_NAME, ...
    SENSOR_LIST_FILE_NAME, ...
    FLOAT_LIST_FILE_NAME, ...
-   RBR_META_DATA_DIR_NAME, ...
+   CTD_CONFIG_DIR_NAME, ...
    NKE_META_DATA_DIR_NAME, ...
    OUTPUT_DIR_NAME, ...
    rtVersionFlag);

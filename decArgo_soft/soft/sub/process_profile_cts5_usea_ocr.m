@@ -52,15 +52,15 @@ if (isempty(a_ocrData))
 end
 
 switch (a_decoderId)
-   case {126, 127, 128, 129, 131, 132, 135, 136, 137, 141}
+   case {126, 127, 128, 129, 131, 132, 135, 136, 137, 141, 142, 143}
       [o_tabProfiles, o_tabDrift, o_tabDesc2Prof, o_tabDeepDrift, o_tabSurf] = ...
-         process_profile_cts5_ocr_126_to_129_131_132_135_to_137_141(a_ocrData, a_timeData, a_gpsData);
+         process_profile_cts5_ocr_1xx_26_to_29_31_32_35_to_37_41_42_43(a_ocrData, a_timeData, a_gpsData);
    case {130}
       [o_tabProfiles, o_tabDrift, o_tabDesc2Prof, o_tabDeepDrift, o_tabSurf] = ...
          process_profile_cts5_usea_ocr_130(a_ocrData, a_timeData, a_gpsData);
-   case {133, 138, 139, 140}
+   case {133, 138, 139, 140, 144}
       [o_tabProfiles, o_tabDrift, o_tabDesc2Prof, o_tabDeepDrift, o_tabSurf] = ...
-         process_profile_cts5_usea_ocr_133_138_to_140(a_ocrData, a_timeData, a_gpsData);
+         process_profile_cts5_usea_ocr_133_138_to_140_144(a_ocrData, a_timeData, a_gpsData);
    case {134}
       [o_tabProfiles, o_tabDrift, o_tabDesc2Prof, o_tabDeepDrift, o_tabSurf] = ...
          process_profile_cts5_usea_ocr_134(a_ocrData, a_timeData, a_gpsData);

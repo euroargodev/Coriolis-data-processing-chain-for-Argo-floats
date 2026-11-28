@@ -79,6 +79,15 @@ global g_decArgo_paramProfAdjInfo;
 % max length allowed for VERTICAL_SAMPLING_SCHEME
 global g_decArgo_vssMaxLength;
 
+% generate NetCDF-4 flag for C-PROF file
+global g_decArgo_netCDF4FlagForCProf;
+
+% deflate level to use
+global g_decArgo_netCDFDeflateLevel;
+
+% estimated default chunk size
+global g_decArgo_defaultChunkSize;
+
 % json meta-data
 global g_decArgo_jsonMetaData;
 
@@ -101,7 +110,7 @@ if (isempty(a_tabProfiles))
    return
 end
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -680,7 +689,12 @@ for idProf = 1:length(tabProfiles)
          currentDate = datestr(now_utc, 'yyyymmddHHMMSS');
 
          % create and open NetCDF file
-         fCdf = netcdf.create(tmpNcPathFileName, 'NC_CLOBBER');
+         mode = netcdf.getConstant('NC_CLOBBER');
+         if (g_decArgo_netCDF4FlagForCProf)
+            mode = bitor(mode, netcdf.getConstant('NETCDF4'));
+            mode = bitor(mode, netcdf.getConstant('CLASSIC_MODEL'));
+         end
+         fCdf = netcdf.create(tmpNcPathFileName, mode');
          if (isempty(fCdf))
             fprintf('ERROR: Unable to create NetCDF output file: %s\n', tmpNcPathFileName);
             return
@@ -1119,6 +1133,28 @@ for idProf = 1:length(tabProfiles)
             netcdf.putAtt(fCdf, historyQcTestVarId, 'long_name', 'Documentation of tests performed, tests failed (in hex form)');
             netcdf.putAtt(fCdf, historyQcTestVarId, 'conventions', 'Write tests performed when ACTION=QCP$; tests failed when ACTION=QCF$');
             netcdf.putAtt(fCdf, historyQcTestVarId, '_FillValue', ' ');
+
+            % set deflate mechanism to selected parameters
+            if (g_decArgo_netCDF4FlagForCProf)
+
+               % estimate default chunk size
+               if (isnan(g_decArgo_defaultChunkSize))
+                  if (g_decArgo_realtimeFlag == 1)
+                     tmpDirPathName= g_decArgo_ncTempDir;
+                  else
+                     tmpDirPathName = outputDirName;
+                  end
+                  g_decArgo_defaultChunkSize = estimate_default_chunk_size(tmpDirPathName, 'tmp');
+               end
+
+               % list of dimensions to deflate
+               deflateDimIdList = [nParamDimId nLevelsDimId nHistoryDimId];
+
+               % assign a deflate function to the variables indexed by dimensions of the
+               % deflateDimList
+               fCdf = set_deflate_to_vars(fCdf, deflateDimIdList, ...
+                  g_decArgo_netCDFDeflateLevel, g_decArgo_defaultChunkSize, tmpNcPathFileName);
+            end
 
             %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
             % DEFINE MODE END

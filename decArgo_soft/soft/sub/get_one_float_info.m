@@ -83,7 +83,15 @@ if (~isempty(a_floatNum))
    end
    
 elseif (~isempty(a_floatArgosId))
-   floatInfoFileNames = dir([g_decArgo_dirInputJsonFloatDecodingParametersFile '/' sprintf('*_%d_info.json', a_floatArgosId)]);
+
+   % specific
+   if (a_floatArgosId ~= 44297)
+      floatInfoFileNames = dir([g_decArgo_dirInputJsonFloatDecodingParametersFile '/' sprintf('*_%d_info.json', a_floatArgosId)]);
+   else
+      % ArgosId of float 1902809 is 044297
+      floatInfoFileNames = dir([g_decArgo_dirInputJsonFloatDecodingParametersFile '/' sprintf('*_0%d_info.json', a_floatArgosId)]);
+   end
+   
    if (length(floatInfoFileNames) == 1)
       floatInfoFileName = [g_decArgo_dirInputJsonFloatDecodingParametersFile '/' floatInfoFileNames(1).name];
    elseif (isempty(floatInfoFileNames))

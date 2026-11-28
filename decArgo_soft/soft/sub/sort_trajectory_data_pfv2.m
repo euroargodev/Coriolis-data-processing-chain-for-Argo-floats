@@ -80,11 +80,17 @@ for idC = 1:length(cycleNumList)
          case 100
             after = 0;
             mcList = 150;
+         case 150
+            after = 0;
+            mcList = 239;
          case 198
             after = 0;
             mcList = 250;
          case 203
             after = 0;
+            mcList = 198;
+         case 250
+            after = 1;
             mcList = 198;
          case 297
             after = 1;
@@ -95,18 +101,30 @@ for idC = 1:length(cycleNumList)
          case 298
             after = 1;
             mcList = 297;
+         case 300
+            after = 1;
+            mcList = 290;
          case 398
             after = 0;
             mcList = 450;
-         case 497
+         case 450
             after = 1;
+            mcList = 398;
+         case 497
+            after = 0;
             mcList = 500;
          case 498
             after = 1;
             mcList = 497;
+         case 500
+            after = 0;
+            mcList = 589;
          case 599
             after = 0;
             mcList = 600;
+         case 600
+            after = 1;
+            mcList = 590;
          case 700
             after = 0;
             mcList = 702;

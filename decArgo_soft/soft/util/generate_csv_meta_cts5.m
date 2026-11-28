@@ -49,24 +49,16 @@ else
    % JPR CONFIGURATION - START
 
    % SUNA output pixel numbers decoded from data
+   % OUTPUT_PIXEL_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\output_pixel.txt';
    OUTPUT_PIXEL_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS5\CTS5_float_config\DataFromFloatToMeta\SunaOutputPixel\output_pixel.txt';
 
    % list of sensors mounted on floats
-   % SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB_new\float_sensor_list.txt';
+   % SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\float_sensor_list.txt';
    SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_info\_float_sensor_list\float_sensor_list.txt';
 
    % meta-data file exported from Coriolis data base
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB_new\new_rem_meta.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\7902195_7.20_dbexport.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\CTS5_nitrate_bisulfide.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\CTS5_138.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_cts5_7.24_4903881.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_CTS5_7.25_7901133.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\\db_export_CTS5_7.24_OGS_tridente_pal.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\DBexport_CTS5_USEA_HB_6904117_v2.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_CTS5_7902334_tridente.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_7.26_1902660.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbExport_CTS5_BODC_2901931_2901932_ECO_FLNTU.txt';
+   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\new_rem_meta.txt';
+   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbexport_CTS5_1902901_2904096.txt';
 
    % directory to store the log and csv files
    DIR_LOG_CSV_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\csv\';
@@ -334,27 +326,27 @@ switch a_inputSensorName
             o_sensorName = [{'RADIOMETER_DOWN_IRR412'} {'RADIOMETER_DOWN_IRR443'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_DOWN_IRR665'}];
             o_sensorDimLevel = [202 205 203 206];
             o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-            o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];
-         case {133, 138, 139, 140}
+            o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];
+         case {133, 138, 139, 140, 144}
             o_sensorName = [{'RADIOMETER_DOWN_IRR380'} {'RADIOMETER_DOWN_IRR443'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_DOWN_IRR555'}];
             o_sensorDimLevel = [201 205 203 207];
             o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-            o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];
+            o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];
          case {134}
             o_sensorName = [{'RADIOMETER_DOWN_IRR443'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_DOWN_IRR555'} {'RADIOMETER_PAR'}];
             o_sensorDimLevel = [205 203 207 204];
             o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-            o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];
+            o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];
          otherwise
             o_sensorName = [{'RADIOMETER_DOWN_IRR380'} {'RADIOMETER_DOWN_IRR412'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_PAR'}];
             o_sensorDimLevel = [201 202 203 204];
             o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-            o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];
+            o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];
       end
       
    case 'ECO3'
       switch a_decId
-         case {131, 132, 137, 140}
+         case {131, 132, 137, 140, 142}
             o_sensorName = [{'FLUOROMETER_CHLA'} {'BACKSCATTERINGMETER_BBP700'} {'AUX_FLUOROMETER_CHLA435'}];
             o_sensorDimLevel = [301 302 304];
             o_sensorMaker = [{'SBE'} {'SBE'} {'SBE'}];
@@ -411,7 +403,7 @@ switch a_inputSensorName
    case 'RAMSES'
       o_sensorName = {'AUX_RADIOMETER_DOWN_IRR'};
       o_sensorDimLevel = [1201];
-      o_sensorMaker = {'TRIOS'};
+      o_sensorMaker = {'TriOS'};
       o_sensorModel = {'RAMSES_ACC'};
       
    case 'MPE'
@@ -455,6 +447,12 @@ switch a_inputSensorName
       o_sensorDimLevel = [1801];
       o_sensorMaker = {'High Tech Inc'};
       o_sensorModel = {'HTI_96_MIN'};
+
+   case 'FLOATRIDER'
+      o_sensorName = {'AUX_FLOATRIDER'};
+      o_sensorDimLevel = [1901];
+      o_sensorMaker = {'ROCKLAND_SCIENTIFIC'};
+      o_sensorModel = {'MICRORIDER_G'};
 
    otherwise
       fprintf('ERROR: No sensor name for %s\n', a_inputSensorName);
@@ -514,7 +512,7 @@ for idSensor = 1:length(a_sensorList)
                   ];
                [techParId, techParDimLev, techParCode, techParValue] = ...
                   get_data(codeList, ifEmptyList, techParIdList, a_floatNum, a_metaWmoList, a_metaData);
-            case {133, 138, 139, 140}
+            case {133, 138, 139, 140, 144}
                codeList = [ ...
                   {'OCR_DOWN_IRR_BANDWIDTH'}; ...
                   {'OCR_DOWN_IRR_WAVELENGTH'}; ...
@@ -572,7 +570,7 @@ for idSensor = 1:length(a_sensorList)
          
       case 'ECO3'
          switch a_decId
-            case {131, 132, 137, 140}
+            case {131, 132, 137, 140, 142}
                codeList = [ ...
                   {'ECO_BETA_ANGLE'}; ...
                   {'ECO_BETA_BANDWIDTH'}; ...
@@ -1129,7 +1127,7 @@ switch a_inputSensorName
                {'count'} {'count'} {'count'} {'count'} ...
                {'W/m^2/nm'} {'W/m^2/nm'} {'W/m^2/nm'} {'W/m^2/nm'} ...
                ];
-         case {133, 138, 139, 140}
+         case {133, 138, 139, 140, 144}
             o_paramName = [ ...
                {'RAW_DOWNWELLING_IRRADIANCE380'} {'RAW_DOWNWELLING_IRRADIANCE443'} ...
                {'RAW_DOWNWELLING_IRRADIANCE490'} {'RAW_DOWNWELLING_IRRADIANCE555'} ...
@@ -1187,7 +1185,7 @@ switch a_inputSensorName
       
    case 'ECO3'
       switch a_decId
-         case {131, 132, 137, 140}
+         case {131, 132, 137, 140, 142}
             o_paramName = [ ...
                {'FLUORESCENCE_CHLA'} {'BETA_BACKSCATTERING700'} {'FLUORESCENCE_CHLA435'} ...
                {'CHLA'} {'CHLA_FLUORESCENCE'} {'BBP700'} {'CHLA435'} ...
@@ -1263,7 +1261,7 @@ switch a_inputSensorName
       
    case 'SUNA'
       switch a_decId
-         case {126, 128, 129, 130, 132, 133, 135, 138, 139, 140}
+         case {126, 128, 129, 130, 132, 133, 135, 138, 139, 140, 142, 143}
             o_paramName = [ ...
                {'TEMP_NITRATE'} ...
                {'TEMP_SPECTROPHOTOMETER_NITRATE'} ...
@@ -1399,7 +1397,7 @@ switch a_inputSensorName
                {'count'} ...
                {'#/l'} ...
                ];
-         case {129, 130, 131, 132, 133, 135, 137, 138, 139, 140, 141}
+         case {129, 130, 131, 132, 133, 135, 137, 138, 139, 140, 141, 142}
             o_paramName = [ ...
                {'NB_IMAGE_PARTICLES'} ... % LPM_V2
                {'TEMP_PARTICLES'} ... % LPM_V2
@@ -1507,12 +1505,12 @@ switch a_inputSensorName
    case 'RAMSES'
       o_paramName = [ ...
          {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'} ...
-         {'RADIOMETER_DOWN_IRR_PRE_PRES'} ...
-         {'RADIOMETER_DOWN_IRR_POST_PRES'} ...
-         {'RADIOMETER_DOWN_IRR_PRE_INCLINATION'} ...
-         {'RADIOMETER_DOWN_IRR_POST_INCLINATION'} ...
+         {'RADIOMETER_DOWN_IRR_BEFORE_PRES'} ...
+         {'RADIOMETER_DOWN_IRR_AFTER_PRES'} ...
+         {'RADIOMETER_DOWN_IRR_BEFORE_INCLINATION'} ...
+         {'RADIOMETER_DOWN_IRR_AFTER_INCLINATION'} ...
          {'RADIOMETER_DOWN_IRR_DARK_AVERAGE'} ...
-         {'RAW_DOWNWELLING_IRRADIANCE'} ...
+         {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'} ...
          ];
       o_paramDimLevel = 1201:1207;
       o_paramSensor = [ ...
@@ -1722,7 +1720,16 @@ switch a_inputSensorName
          ];
 
    case 'PAL'
-      % not defined yet
+      o_paramName = [ ...
+         {'PASSIVE_ACOUSTICS_THIRD_OCTAVE_LEVEL_SPECTRUM'} ...
+         ];
+      o_paramDimLevel = [1801];
+      o_paramSensor = [ ...
+         {'AUX_HYDROPHONE'} ...
+         ];
+      o_paramUnits = [ ...
+         {'dB'} ...
+         ];
 
    otherwise
       fprintf('ERROR: No sensor parameters for sensor %s\n', a_inputSensorName);
@@ -1812,6 +1819,9 @@ if (length(idF1) == 1)
          fprintf('INFO: ''%s'' PARAMETER_RESOLUTION is missing - set to ''%s''\n', a_paramName, o_paramResolution);
       elseif (strcmp(a_paramName, 'PH_IN_SITU_FREE'))
          o_paramResolution = '0.0004';
+         fprintf('INFO: ''%s'' PARAMETER_RESOLUTION is missing - set to ''%s''\n', a_paramName, o_paramResolution);
+      elseif (strcmp(a_paramName, 'PASSIVE_ACOUSTICS_THIRD_OCTAVE_LEVEL_SPECTRUM'))
+         o_paramResolution = '0.5';
          fprintf('INFO: ''%s'' PARAMETER_RESOLUTION is missing - set to ''%s''\n', a_paramName, o_paramResolution);
       end
    end

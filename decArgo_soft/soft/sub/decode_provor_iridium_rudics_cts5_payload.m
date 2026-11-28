@@ -192,8 +192,8 @@ g_decArgo_fileTypeListCts5 = g_decArgo_provorCts5OseanFileTypeListAll;
 % float configuration
 global g_decArgo_floatConfig;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % to store ICE data used to simulate ICE algorithm
 global g_decArgo_iceData;
@@ -294,10 +294,10 @@ if (g_decArgo_realtimeFlag)
    
    fprintf('RSYNC_INFO: Duplicated %d files from rsync dir to float archive dir\n', ...
       nbFilesTot);
-
-   % set file prefix
-   g_decArgo_filePrefixCts5 = get_file_prefix_cts5(g_decArgo_archiveDirectory);
 end
+
+% set file prefix
+g_decArgo_filePrefixCts5 = get_file_prefix_cts5(g_decArgo_archiveDirectory);
 
 % initialize float configuration
 init_float_config_prv_ir_rudics_cts5(a_decoderId);
@@ -364,6 +364,7 @@ end
 % process available files
 tabCyclesToProcessAgain = [];
 stop = 0;
+g_decArgo_cycleNum = nan;
 for idFlCy = 1:length(floatCycleList)
    floatCyNum = floatCycleList(idFlCy);
    
@@ -373,6 +374,11 @@ for idFlCy = 1:length(floatCycleList)
    
    if (floatCyNum == g_decArgo_firstCycleNumFloat)
       g_decArgo_cycleNum = 0;
+   end
+
+   if (isnan(g_decArgo_cycleNum))
+      fprintf('ERROR: Float #%d: Cycle number not initialized - check that FIRST_CYCLE_TO_PROCESS is set to a received cycle number\n', ...
+         g_decArgo_floatNum);
    end
       
    % get files to process
@@ -718,10 +724,10 @@ if (isempty(g_decArgo_outputCsvFileId))
    [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
       compute_rt_adjusted_param(o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle, a_launchDate, 1, a_decoderId);
 
-   if (g_decArgo_generateNcTraj32 ~= 0)
+   if (g_decArgo_generateNcTraj ~= 0)
       % report profile PARAMETER adjustments in TRAJ data
       [o_tabTrajNMeas, o_tabTrajNCycle] = report_rt_adjusted_profile_data_in_trajectory( ...
-         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles);
+         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles, a_decoderId);
    end
    
    if (g_decArgo_realtimeFlag == 1)

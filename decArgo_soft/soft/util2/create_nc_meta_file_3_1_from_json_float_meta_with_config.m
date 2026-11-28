@@ -336,11 +336,12 @@ for idFloat = 1:length(floatList)
       globalVarId = netcdf.getConstant('NC_GLOBAL');
       netcdf.putAtt(fCdf, globalVarId, 'title', 'Argo float metadata file');
 
-      institution = 'CORIOLIS';
-      inputElt = getfield(metaData, 'DATA_CENTRE');
-      if (~isempty(inputElt))
-         dataCentre = getfield(metaData, 'DATA_CENTRE');
-         [institution] = get_institution_from_data_centre(dataCentre, 1);
+      institution = '';
+      if (isfield(metaData, 'DATA_CENTRE'))
+         institution = get_institution_from_data_centre(metaData.DATA_CENTRE, 1);
+      end
+      if (isempty(institution))
+         institution = 'CORIOLIS';
       end
       netcdf.putAtt(fCdf, globalVarId, 'institution', institution);
       netcdf.putAtt(fCdf, globalVarId, 'source', 'Argo float');

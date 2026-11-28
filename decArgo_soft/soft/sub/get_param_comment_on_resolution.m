@@ -429,7 +429,7 @@ switch (a_decoderId)
             
       end
       
-   case {126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144}
       % PROVOR CTS5-USEA
       switch (a_paramName)
          case {'PRES', 'PRES_ADJUSTED'}
@@ -783,7 +783,7 @@ switch (a_decoderId)
             
       end
       
-   case {401, 402}
+   case {401, 402, 403, 404}
       % ARVOR PFV2
       switch (a_paramName)
          case {'PRES', 'PRES_ADJUSTED'}

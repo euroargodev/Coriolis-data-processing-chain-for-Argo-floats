@@ -58,14 +58,14 @@ for idProf = 1:length(a_tabProfiles)
       (g_decArgo_floatConfig.USE.PROFILE == a_tabProfiles(idProf).profileNumber));
    if (~isempty(idConf))
       a_tabProfiles(idProf).configMissionNumber = g_decArgo_floatConfig.USE.CONFIG(idConf);
-      
+
       if ((g_decArgo_realtimeFlag == 1) || (g_decArgo_delayedModeFlag == 1))
          if (a_tabProfiles(idProf).outputCycleNumber == -1)
             % update the reports structure cycle list
             g_decArgo_reportStruct = add_cycle_number_in_report_struct(g_decArgo_reportStruct, g_decArgo_floatConfig.USE.CYCLE_OUT(idConf));
          end
       end
-      
+
       a_tabProfiles(idProf).outputCycleNumber = g_decArgo_floatConfig.USE.CYCLE_OUT(idConf);
    end
 end
@@ -122,19 +122,17 @@ for idC = 1:length(idEol)
    end
 end
 
-% specific
+% specific CTS5 reset at sea
 % assign remaining unassigned cycle numbers (after a study of each float
 % case)
-if (ismember(g_decArgo_floatNum, [6902896]))
+if (ismember(g_decArgo_floatNum, [6902896, 2903797]))
    outputCycleNumberList = [a_tabTrajNMeas.outputCycleNumber];
    idEol = find((outputCycleNumberList == -1));
    idEol = idEol(find(idEol > 1));
    for idC = 1:length(idEol)
       cyPrev = outputCycleNumberList(idEol(idC)-1);
-      if (g_decArgo_floatNum == 6902896)
-         a_tabTrajNMeas(idEol(idC)).outputCycleNumber = cyPrev;
-         outputCycleNumberList(idEol(idC)) = cyPrev;
-      end
+      a_tabTrajNMeas(idEol(idC)).outputCycleNumber = cyPrev;
+      outputCycleNumberList(idEol(idC)) = cyPrev;
    end
 end
 
@@ -201,19 +199,17 @@ for idC = 1:length(idEol)
    end
 end
 
-% specific
+% specific CTS5 reset at sea
 % assign remaining unassigned cycle numbers (after a study of each float
 % case)
-if (ismember(g_decArgo_floatNum, [6902896]))
+if (ismember(g_decArgo_floatNum, [6902896, 2903797]))
    outputCycleNumberList = [a_tabTrajNCycle.outputCycleNumber];
    idEol = find((outputCycleNumberList == -1));
    idEol = idEol(find(idEol > 1));
    for idC = 1:length(idEol)
       cyPrev = outputCycleNumberList(idEol(idC)-1);
-      if (g_decArgo_floatNum == 6902896)
-         a_tabTrajNCycle(idEol(idC)).outputCycleNumber = cyPrev;
-         outputCycleNumberList(idEol(idC)) = cyPrev;
-      end
+      a_tabTrajNCycle(idEol(idC)).outputCycleNumber = cyPrev;
+      outputCycleNumberList(idEol(idC)) = cyPrev;
    end
 end
 
@@ -256,19 +252,17 @@ if (~isempty(a_tabTechNMeas))
       end
    end
 end
-% specific
+% specific CTS5 reset at sea
 % assign remaining unassigned cycle numbers (after a study of each float
 % case)
-if (ismember(g_decArgo_floatNum, [6902896]))
+if (ismember(g_decArgo_floatNum, [6902896, 2903797]))
    outputCycleNumberList = [a_tabTechNMeas.outputCycleNumber];
    idEol = find((outputCycleNumberList == -1));
    idEol = idEol(find(idEol > 1));
    for idC = 1:length(idEol)
       cyPrev = outputCycleNumberList(idEol(idC)-1);
-      if (g_decArgo_floatNum == 6902896)
-         a_tabTechNMeas(idEol(idC)).outputCycleNumber = cyPrev;
-         outputCycleNumberList(idEol(idC)) = cyPrev;
-      end
+      a_tabTechNMeas(idEol(idC)).outputCycleNumber = cyPrev;
+      outputCycleNumberList(idEol(idC)) = cyPrev;
    end
 end
 

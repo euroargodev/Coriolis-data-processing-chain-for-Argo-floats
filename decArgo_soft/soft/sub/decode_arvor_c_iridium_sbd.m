@@ -316,7 +316,7 @@ end
 fprintf('\nDEC_INFO: creating buffers\n');
 
 % create decoding buffers
-decodedDataTab = create_decoding_buffers_arvor_c(decodedDataTab);
+decodedDataTab = create_decoding_buffers_arvor_c(decodedDataTab, a_launchDate);
 
 if (isempty(decodedDataTab))
    fprintf('DEC_INFO: Float #%d: No data\n', ...

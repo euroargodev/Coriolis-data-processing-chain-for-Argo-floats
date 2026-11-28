@@ -55,6 +55,8 @@ function synthfull=ARGO_simplified_profile(varargin)
 % 12.05.2025, allow multiple occurences of the same sensor type in the
 %             launch configuration's list of VerticalPressureOffset_dbar in
 %             the meta file, e.g., DOXY as well as DOXY2 or DOXY_2
+% 03.09.2026, fix PRES_QC for case with only one good PTSO level in 2nd
+%             sampling scheme together with vertical offset (BR2903928)
 
 % output CSV file information
 global g_cocs_fidCsvFile;
@@ -1180,6 +1182,11 @@ for i=1:length(ubgcparams)
                 synth.(ubgcparams{i}).value(ifill)=y(uind);
             end
             synth.([ubgcparams{i} '_QC']).value(ifill)=yqc(uind);
+            if addTSeverywhere && ismember(ubgcparams{i},{'PRES'})
+                % PRES already filled by merged presaxis - make sure unique
+                % PRES_QC value gets replicated, no limit on extrapolation 
+                synth.([ubgcparams{i} '_QC']).value(:)=yqc(uind);
+            end
             if addTSeverywhere && ismember(ubgcparams{i},{'TEMP';'PSAL'})
                 % extrapolate T and S context by replication, no limit on extrapolation
                 synth.(ubgcparams{i}).value(:)=y(uind);

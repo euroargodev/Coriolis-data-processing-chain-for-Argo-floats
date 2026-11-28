@@ -49,7 +49,7 @@ global g_cocm_netCDF4FlagForMultiProf;
 g_cocm_netCDF4FlagForMultiProf = 1;
 
 % deflate level to use (0 to 9)
-% a deflate level of 1 is recomended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
+% a deflate level of 1 is recommended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
 % MODEL AND INTERFACE FOR SCIENTIFIC DATA ACCESS" where we can read "In our
 % tests we notice that setting the deflate higher than one takes more time, but
 % has little benefit."

@@ -79,6 +79,7 @@ global g_decArgo_iridiumDataDirectory;
 
 % SBD sub-directories
 global g_decArgo_archiveDirectory;
+global g_decArgo_unusedDirectory;
 global g_decArgo_historyDirectory;
 
 % arrays to store decoded calibration coefficient
@@ -133,8 +134,8 @@ g_decArgo_floatProgTab = [];
 % float configuration
 global g_decArgo_floatConfig;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 
 % create the float directory
@@ -151,6 +152,10 @@ end
 g_decArgo_archiveDirectory = [floatIriDirName 'archive/'];
 if ~(exist(g_decArgo_archiveDirectory, 'dir') == 7)
    mkdir(g_decArgo_archiveDirectory);
+end
+g_decArgo_unusedDirectory = [g_decArgo_archiveDirectory '/unused_files/']; % to store files that shold not be used (they need to be deleted from the rudics server)
+if ~(exist(g_decArgo_unusedDirectory, 'dir') == 7)
+   mkdir(g_decArgo_unusedDirectory);
 end
 if (g_decArgo_realtimeFlag)
    g_decArgo_historyDirectory = [floatIriDirName 'history_of_processed_data/'];
@@ -241,8 +246,7 @@ else
    fprintf('RSYNC_INFO: Duplicating %d input files from rsync dir to float archive dir\n', ...
       length(fileIdList));
    
-   for idF = 1:length(fileIdList)
-      
+   for idF = 1:length(fileIdList)      
       sbdFilePathName = [g_decArgo_dirInputRsyncData '/' ...
          g_decArgo_rsyncFloatSbdFileList{fileIdList(idF)}];
       [pathstr, sbdFileName, ext] = fileparts(sbdFilePathName);
@@ -405,10 +409,10 @@ if (isempty(g_decArgo_outputCsvFileId))
    [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
       compute_rt_adjusted_param(o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle, a_launchDate, 1, a_decoderId);
 
-   if (g_decArgo_generateNcTraj32 ~= 0)
+   if (g_decArgo_generateNcTraj ~= 0)
       % report profile PARAMETER adjustments in TRAJ data
       [o_tabTrajNMeas, o_tabTrajNCycle] = report_rt_adjusted_profile_data_in_trajectory( ...
-         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles);
+         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles, a_decoderId);
    end
    
    if (g_decArgo_realtimeFlag == 1)

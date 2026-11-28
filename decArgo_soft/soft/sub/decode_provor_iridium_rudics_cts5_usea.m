@@ -72,7 +72,7 @@ global g_decArgo_outputNcParamValue;
 % decoder configuration values
 global g_decArgo_iridiumDataDirectory;
 
-% SBD sub-directories
+% float IRIDIUM_DATA sub-directories
 global g_decArgo_archiveDirectory;
 global g_decArgo_historyDirectory;
 global g_decArgo_updatedDirectory;
@@ -169,8 +169,8 @@ global g_decArgo_provorCts5UseaFileTypeListAll;
 global g_decArgo_fileTypeListCts5;
 g_decArgo_fileTypeListCts5 = g_decArgo_provorCts5UseaFileTypeListAll;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % to store ICE data used to simulate ICE algorithm
 global g_decArgo_iceData;
@@ -181,6 +181,10 @@ global g_decArgo_jsonMetaData;
 
 % decoder Id check flag
 global g_decArgo_decIdCheckFlag;
+
+% to store FLOATRIDER data
+global g_decArgo_floatriderData;
+g_decArgo_floatriderData = [];
 
 
 % check decoder Id
@@ -195,7 +199,7 @@ if ~(exist(floatIriDirName, 'dir') == 7)
 end
 
 % create sub-directories:
-% - a 'archive' directory used to store the received SBD files
+% - a 'archive' directory used to store the received files
 % - a 'updated_files' directory used to store old versions of files that have been updated in the rudics server
 % - a 'unused_files' directory used to store files that shold not be used (they need to be deleted from the rudics server)
 % IN RT MODE:
@@ -205,11 +209,11 @@ g_decArgo_archiveDirectory = [floatIriDirName 'archive/'];
 if ~(exist(g_decArgo_archiveDirectory, 'dir') == 7)
    mkdir(g_decArgo_archiveDirectory);
 end
-g_decArgo_updatedDirectory = [g_decArgo_archiveDirectory '/updated_files/']; % to store old versions of files that have been updated in the rudics server
+g_decArgo_updatedDirectory = [g_decArgo_archiveDirectory 'updated_files/']; % to store old versions of files that have been updated in the rudics server
 if ~(exist(g_decArgo_updatedDirectory, 'dir') == 7)
    mkdir(g_decArgo_updatedDirectory);
 end
-g_decArgo_unusedDirectory = [g_decArgo_archiveDirectory '/unused_files/']; % to store files that shold not be used (they need to be deleted from the rudics server)
+g_decArgo_unusedDirectory = [g_decArgo_archiveDirectory 'unused_files/']; % to store files that shold not be used (they need to be deleted from the rudics server)
 if ~(exist(g_decArgo_unusedDirectory, 'dir') == 7)
    mkdir(g_decArgo_unusedDirectory);
 end
@@ -221,7 +225,7 @@ if (g_decArgo_realtimeFlag)
 end
 
 % create temporary directory to store concatenated files
-floatTmpDirName = [g_decArgo_archiveDirectory '/tmp/'];
+floatTmpDirName = [g_decArgo_archiveDirectory 'tmp/'];
 if (exist(floatTmpDirName, 'dir') == 7)
    rmdir(floatTmpDirName, 's');
 end
@@ -279,10 +283,10 @@ if (g_decArgo_realtimeFlag)
 
    fprintf('RSYNC_INFO: Duplicated %d files from rsync dir to float archive dir\n', ...
       nbFilesTot);
-
-   % set file prefix
-   g_decArgo_filePrefixCts5 = get_file_prefix_cts5(g_decArgo_archiveDirectory);
 end
+
+% set file prefix
+g_decArgo_filePrefixCts5 = get_file_prefix_cts5(g_decArgo_archiveDirectory);
 
 % initialize float configuration
 init_float_config_prv_ir_rudics_cts5_usea(a_decoderId);
@@ -308,7 +312,7 @@ end
 
 % find cycle and (cycle,ptn) from available files
 % get payload configuration files
-[floatCycleList, g_decArgo_cyclePatternNumFloat] = get_cycle_ptn_cts5_usea;
+[floatCycleList, g_decArgo_cyclePatternNumFloat] = get_cycle_ptn_cts5_usea(a_decoderId);
 
 % read and store clock offset information from technical data (in g_decArgo_useaTechData)
 read_apmt_technical_data(floatCycleList, g_decArgo_cyclePatternNumFloat, g_decArgo_filePrefixCts5, a_decoderId, 1);
@@ -349,7 +353,9 @@ if (ismember(g_decArgo_floatNum, [ ...
 end
 
 % process available files
-stop = 0;
+g_decArgo_cycleNum = nan;
+floatCyNumPrev = nan;
+floatPtnNumPrev = nan;
 for idFlCy = 1:length(floatCycleList)
    floatCyNum = floatCycleList(idFlCy);
 
@@ -359,6 +365,11 @@ for idFlCy = 1:length(floatCycleList)
 
    if (floatCyNum == g_decArgo_firstCycleNumFloat)
       g_decArgo_cycleNum = 0;
+   end
+
+   if (isnan(g_decArgo_cycleNum))
+      fprintf('ERROR: Float #%d: Cycle number not initialized - check that FIRST_CYCLE_TO_PROCESS is set to a received cycle number\n', ...
+         g_decArgo_floatNum);
    end
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -376,30 +387,143 @@ for idFlCy = 1:length(floatCycleList)
       end
    end
 
-   if (~stop)
+   g_decArgo_eventDataTech = [];
+   g_decArgo_eventDataParamTech = [];
+   g_decArgo_eventDataTraj = [];
+   g_decArgo_eventDataMeta = [];
+   g_decArgo_eventDataTime = [];
 
-      g_decArgo_eventDataTech = [];
-      g_decArgo_eventDataParamTech = [];
-      g_decArgo_eventDataTraj = [];
-      g_decArgo_eventDataMeta = [];
-      g_decArgo_eventDataTime = [];
+   g_decArgo_cycleNumFloat = floatCyNum;
+   g_decArgo_cycleNumFloatStr = num2str(floatCyNum);
+   g_decArgo_patternNumFloat = [];
+   g_decArgo_patternNumFloatStr = '-';
 
-      g_decArgo_cycleNumFloat = floatCyNum;
-      g_decArgo_cycleNumFloatStr = num2str(floatCyNum);
-      g_decArgo_patternNumFloat = [];
-      g_decArgo_patternNumFloatStr = '-';
+   [tabProfiles, ...
+      tabDrift, tabDesc2Prof, tabDeepDrift, tabSurf, subSurfaceMeas, trajDataFromApmtTech, ...
+      tabNcTechIndex, tabNcTechVal, tabTechNMeas] = ...
+      decode_files(fileToProcess, a_decoderId);
+
+   if (isempty(g_decArgo_outputCsvFileId))
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % ADJUST BGC TIMES
+
+      if (ismember(a_decoderId, [126, 127, 128, 136])) % not done for tabDeepDrift (firt data of this phase with decId #129)
+         [tabProfiles, tabDrift, tabSurf, tabNcTechIndex2, tabNcTechVal2] = ...
+            adjust_bgc_time_cts5_usea(tabProfiles, tabDrift, tabSurf, trajDataFromApmtTech);
+         if (~isempty(tabNcTechIndex2))
+            tabNcTechIndex = [tabNcTechIndex; tabNcTechIndex2];
+            tabNcTechVal = [tabNcTechVal; tabNcTechVal2];
+         end
+      end
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % ADJUST BGC PRES
+
+      % adjust BGC pressures sampled during drift phase and SUNA profile pressures
+      if (ismember(a_decoderId, [126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144]))
+         [tabProfiles, tabDrift, tabDeepDrift] = adjust_bgc_pres_cts5_usea(tabProfiles, tabDrift, tabDeepDrift);
+      end
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      % TRAJ NetCDF file
+
+      % collect trajectory data for TRAJ NetCDF file
+      [tabTrajIndex, tabTrajData] = collect_trajectory_data_cts5_usea( ...
+         tabProfiles, tabDrift, tabDesc2Prof, tabDeepDrift, tabSurf, trajDataFromApmtTech, subSurfaceMeas);
+
+      % process trajectory data for TRAJ NetCDF file
+      [tabTrajNMeas, tabTrajNCycle] = process_trajectory_data_cts5_usea( ...
+         tabTrajIndex, tabTrajData, g_decArgo_firstCycleNumFloat);
+
+      % sort trajectory data structures according to the predefined
+      % measurement code order
+      %    [tabTrajNMeas] = sort_trajectory_data_cyprofnum(tabTrajNMeas, a_decoderId);
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+      if (~isempty(tabProfiles))
+         o_tabProfiles = [o_tabProfiles tabProfiles];
+      end
+      if (~isempty(tabTrajNMeas))
+         o_tabTrajNMeas = [o_tabTrajNMeas tabTrajNMeas];
+      end
+      if (~isempty(tabTrajNCycle))
+         o_tabTrajNCycle = [o_tabTrajNCycle tabTrajNCycle];
+      end
+      if (~isempty(tabNcTechIndex))
+         o_tabNcTechIndex = [o_tabNcTechIndex; tabNcTechIndex];
+         o_tabNcTechVal = [o_tabNcTechVal; tabNcTechVal];
+      end
+      if (~isempty(tabTechNMeas))
+         o_tabTechNMeas = [o_tabTechNMeas tabTechNMeas];
+      end
+   end
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % get files (with pattern #) to process
+   idF = find(g_decArgo_cyclePatternNumFloat(:, 1) == floatCyNum);
+   for idFlCyPtn = 1:length(idF)
+      floatPtnNum = g_decArgo_cyclePatternNumFloat(idF(idFlCyPtn), 2);
+
+      % retrieve useful information from event data
+      decode_event_data_cts5(floatCyNum, floatPtnNum);
+
+      % get files to process
+      fileToProcess = get_received_file_list_usea(floatCyNum, floatPtnNum, g_decArgo_filePrefixCts5);
+
+      if (floatPtnNum > 0)
+         
+         g_decArgo_cycleNum = g_decArgo_cycleNum + 1;
+
+         fprintf('\nDEC_INFO: Float #%d: Processing cycle #%d (float cycle #%d)\n', ...
+            g_decArgo_floatNum, g_decArgo_cycleNum, floatCyNum);
+
+         if (g_decArgo_realtimeFlag == 1)
+            % update the reports structure cycle list
+            g_decArgo_reportStruct = add_cycle_number_in_report_struct(g_decArgo_reportStruct, g_decArgo_cycleNum);
+         end
+      end
+      g_decArgo_patternNumFloat = floatPtnNum;
+      g_decArgo_patternNumFloatStr = num2str(floatPtnNum);
 
       [tabProfiles, ...
          tabDrift, tabDesc2Prof, tabDeepDrift, tabSurf, subSurfaceMeas, trajDataFromApmtTech, ...
          tabNcTechIndex, tabNcTechVal, tabTechNMeas] = ...
          decode_files(fileToProcess, a_decoderId);
 
+      % store PRES vs Time info for FLOATRIDER data
+      if (~isempty(g_decArgo_floatriderData) && any([g_decArgo_floatriderData{:, 1}] == g_decArgo_cycleNum))
+         idCy = find([g_decArgo_floatriderData{:, 1}] == g_decArgo_cycleNum);
+         for idP = 1:length(tabProfiles)
+            if (~isempty(tabProfiles(idP).data))
+               g_decArgo_floatriderData{idCy, 3} = [g_decArgo_floatriderData{idCy, 3}; tabProfiles(idP).dates];
+               g_decArgo_floatriderData{idCy, 4} = [g_decArgo_floatriderData{idCy, 4}; tabProfiles(idP).data(:, 1)];
+            end
+         end
+         for idP = 1:length(tabDrift)
+            g_decArgo_floatriderData{idCy, 3} = [g_decArgo_floatriderData{idCy, 3}; tabDrift(idP).dates];
+            g_decArgo_floatriderData{idCy, 4} = [g_decArgo_floatriderData{idCy, 4}; tabDrift(idP).data(:, 1)];
+         end
+         for idP = 1:length(tabDesc2Prof)
+            g_decArgo_floatriderData{idCy, 3} = [g_decArgo_floatriderData{idCy, 3}; tabDesc2Prof(idP).dates];
+            g_decArgo_floatriderData{idCy, 4} = [g_decArgo_floatriderData{idCy, 4}; tabDesc2Prof(idP).data(:, 1)];
+         end
+         for idP = 1:length(tabDeepDrift)
+            g_decArgo_floatriderData{idCy, 3} = [g_decArgo_floatriderData{idCy, 3}; tabDeepDrift(idP).dates];
+            g_decArgo_floatriderData{idCy, 4} = [g_decArgo_floatriderData{idCy, 4}; tabDeepDrift(idP).data(:, 1)];
+         end
+         for idP = 1:length(tabSurf)
+            g_decArgo_floatriderData{idCy, 3} = [g_decArgo_floatriderData{idCy, 3}; tabSurf(idP).dates];
+            g_decArgo_floatriderData{idCy, 4} = [g_decArgo_floatriderData{idCy, 4}; tabSurf(idP).data(:, 1)];
+         end
+      end
+
       if (isempty(g_decArgo_outputCsvFileId))
 
-         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
          % ADJUST BGC TIMES
 
-         if (ismember(a_decoderId, [126, 127, 128, 136])) % not done for tabDeepDrift (firt data of this phase with decId #129)
+         if (ismember(a_decoderId, [126, 127, 128, 136])) % not done for tabDeepDrift (firts data of this phase with decId #129)
             [tabProfiles, tabDrift, tabSurf, tabNcTechIndex2, tabNcTechVal2] = ...
                adjust_bgc_time_cts5_usea(tabProfiles, tabDrift, tabSurf, trajDataFromApmtTech);
             if (~isempty(tabNcTechIndex2))
@@ -408,15 +532,16 @@ for idFlCy = 1:length(floatCycleList)
             end
          end
 
-         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
          % ADJUST BGC PRES
 
-         % adjust BGC pressures sampled during drift phase and SUNA profile pressures
-         if (ismember(a_decoderId, [126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141]))
+         % adjust BGC pressures sampled during drift phase
+         % and SUNA profile pressures
+         if (ismember(a_decoderId, [126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144]))
             [tabProfiles, tabDrift, tabDeepDrift] = adjust_bgc_pres_cts5_usea(tabProfiles, tabDrift, tabDeepDrift);
          end
 
-         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
          % TRAJ NetCDF file
 
          % collect trajectory data for TRAJ NetCDF file
@@ -430,7 +555,7 @@ for idFlCy = 1:length(floatCycleList)
          % sort trajectory data structures according to the predefined
          % measurement code order
          %    [tabTrajNMeas] = sort_trajectory_data_cyprofnum(tabTrajNMeas, a_decoderId);
-         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+         %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
          if (~isempty(tabProfiles))
             o_tabProfiles = [o_tabProfiles tabProfiles];
@@ -448,100 +573,17 @@ for idFlCy = 1:length(floatCycleList)
          if (~isempty(tabTechNMeas))
             o_tabTechNMeas = [o_tabTechNMeas tabTechNMeas];
          end
+
       end
-
-      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      % get files (with pattern #) to process
-      idF = find(g_decArgo_cyclePatternNumFloat(:, 1) == floatCyNum);
-      for idFlCyPtn = 1:length(idF)
-         floatPtnNum = g_decArgo_cyclePatternNumFloat(idF(idFlCyPtn), 2);
-
-         % retrieve useful information from event data
-         decode_event_data_cts5(floatCyNum, floatPtnNum);
-
-         % get files to process
-         fileToProcess = get_received_file_list_usea(floatCyNum, floatPtnNum, g_decArgo_filePrefixCts5);
-
-         if (~stop)
-
-            if (floatPtnNum > 0)
-               g_decArgo_cycleNum = g_decArgo_cycleNum + 1;
-
-               fprintf('\nDEC_INFO: Float #%d: Processing cycle #%d (float cycle #%d)\n', ...
-                  g_decArgo_floatNum, g_decArgo_cycleNum, floatCyNum);
-
-               if (g_decArgo_realtimeFlag == 1)
-                  % update the reports structure cycle list
-                  g_decArgo_reportStruct = add_cycle_number_in_report_struct(g_decArgo_reportStruct, g_decArgo_cycleNum);
-               end
-            end
-            g_decArgo_patternNumFloat = floatPtnNum;
-            g_decArgo_patternNumFloatStr = num2str(floatPtnNum);
-
-            [tabProfiles, ...
-               tabDrift, tabDesc2Prof, tabDeepDrift, tabSurf, subSurfaceMeas, trajDataFromApmtTech, ...
-               tabNcTechIndex, tabNcTechVal, tabTechNMeas] = ...
-               decode_files(fileToProcess, a_decoderId);
-
-            if (isempty(g_decArgo_outputCsvFileId))
-
-               %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-               % ADJUST BGC TIMES
-
-               if (ismember(a_decoderId, [126, 127, 128, 136])) % not done for tabDeepDrift (firts data of this phase with decId #129)
-                  [tabProfiles, tabDrift, tabSurf, tabNcTechIndex2, tabNcTechVal2] = ...
-                     adjust_bgc_time_cts5_usea(tabProfiles, tabDrift, tabSurf, trajDataFromApmtTech);
-                  if (~isempty(tabNcTechIndex2))
-                     tabNcTechIndex = [tabNcTechIndex; tabNcTechIndex2];
-                     tabNcTechVal = [tabNcTechVal; tabNcTechVal2];
-                  end
-               end
-
-               %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-               % ADJUST BGC PRES
-
-               % adjust BGC pressures sampled during drift phase
-               % and SUNA profile pressures
-               if (ismember(a_decoderId, [126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141]))
-                  [tabProfiles, tabDrift, tabDeepDrift] = adjust_bgc_pres_cts5_usea(tabProfiles, tabDrift, tabDeepDrift);
-               end
-
-               %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-               % TRAJ NetCDF file
-
-               % collect trajectory data for TRAJ NetCDF file
-               [tabTrajIndex, tabTrajData] = collect_trajectory_data_cts5_usea( ...
-                  tabProfiles, tabDrift, tabDesc2Prof, tabDeepDrift, tabSurf, trajDataFromApmtTech, subSurfaceMeas);
-
-               % process trajectory data for TRAJ NetCDF file
-               [tabTrajNMeas, tabTrajNCycle] = process_trajectory_data_cts5_usea( ...
-                  tabTrajIndex, tabTrajData, g_decArgo_firstCycleNumFloat);
-
-               % sort trajectory data structures according to the predefined
-               % measurement code order
-               %    [tabTrajNMeas] = sort_trajectory_data_cyprofnum(tabTrajNMeas, a_decoderId);
-               %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-               if (~isempty(tabProfiles))
-                  o_tabProfiles = [o_tabProfiles tabProfiles];
-               end
-               if (~isempty(tabTrajNMeas))
-                  o_tabTrajNMeas = [o_tabTrajNMeas tabTrajNMeas];
-               end
-               if (~isempty(tabTrajNCycle))
-                  o_tabTrajNCycle = [o_tabTrajNCycle tabTrajNCycle];
-               end
-               if (~isempty(tabNcTechIndex))
-                  o_tabNcTechIndex = [o_tabNcTechIndex; tabNcTechIndex];
-                  o_tabNcTechVal = [o_tabNcTechVal; tabNcTechVal];
-               end
-               if (~isempty(tabTechNMeas))
-                  o_tabTechNMeas = [o_tabTechNMeas tabTechNMeas];
-               end
-            end
-         end
-      end
+      floatCyNumPrev = floatCyNum;
+      floatPtnNumPrev = floatPtnNum;
    end
+   floatCyNumPrev = floatCyNum;
+end
+
+% save FLOATRIDER data (.eng and .csv or .nc depending of decoder used)
+if (~isempty(g_decArgo_floatriderData))
+   create_floatrider_files;
 end
 
 if (isempty(g_decArgo_outputCsvFileId))
@@ -583,10 +625,10 @@ if (isempty(g_decArgo_outputCsvFileId))
    [o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle] = ...
       compute_rt_adjusted_param(o_tabProfiles, o_tabTrajNMeas, o_tabTrajNCycle, a_launchDate, 1, a_decoderId);
 
-   if (g_decArgo_generateNcTraj32 ~= 0)
+   if (g_decArgo_generateNcTraj ~= 0)
       % report profile PARAMETER adjustments in TRAJ data
       [o_tabTrajNMeas, o_tabTrajNCycle] = report_rt_adjusted_profile_data_in_trajectory( ...
-         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles);
+         o_tabTrajNMeas, o_tabTrajNCycle, o_tabProfiles, a_decoderId);
    end
 
    if (g_decArgo_realtimeFlag == 1)
@@ -717,7 +759,7 @@ fileTypes = zeros(size(fileNames));
 for idF = 1:length(fileNames)
    fileName = fileNames{idF};
    if (~isempty(g_decArgo_patternNumFloat))
-      typeList = fliplr([1 2 4:26]); % types with pattern # (fliplr so that ramses2 is checked before ramses)
+      typeList = fliplr([1 2 4:27]); % types with pattern # (fliplr so that ramses2 is checked before ramses)
       for idType = typeList
          idFL = find([g_decArgo_fileTypeListCts5{:, 1}] == idType);
          if (length(fileName) > g_decArgo_fileTypeListCts5{idFL, 4})
@@ -764,8 +806,8 @@ if (~isempty(intersect(fileTypes, 6:24)))
 end
 
 % the files should be processed in the following order
-typeOrderList = [3 4 6:26 5 1];
-% 3, 4, 6 to 26, 5: usual order i.e. tech first, data after and EOL at the end
+typeOrderList = [3 4 6:27 5 1];
+% 3, 4, 6 to 27, 5: usual order i.e. tech first, data after and EOL at the end
 % 1: last the apmt configuration because it concerns the next cycle and pattern
 
 % process the files
@@ -798,6 +840,8 @@ apmtHydrocC = [];
 apmtImuRaw = [];
 apmtImuTiltHeading = [];
 apmtImuWave = [];
+apmtPalHighDynamicRange = [];
+apmtPalFullSpectrum = [];
 apmtTridente3 = [];
 apmtTridente9 = [];
 
@@ -1320,6 +1364,28 @@ for typeNum = typeOrderList
                   print_data_in_csv_file_ir_rudics_cts5_TRIDENTE(apmtTridente3,  apmtTridente9);
                end
 
+               %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+            case 27
+               % '*_fltrider*.hex'
+
+               fprintf('   - %s (%d)\n', fileNamesForType{idFile}, length(fileNameInfo{2}));
+               apmtFloatriderSize = decode_apmt_floatrider(fileNameInfo);
+               if (isempty(apmtFloatriderSize))
+                  continue
+               end
+
+               if (~isempty(g_decArgo_outputCsvFileId))
+
+                  for idFile2 = 1:length(fileNameInfo{2})
+                     fprintf(g_decArgo_outputCsvFileId, '%d; %s; %s; File name; -; %s\n', ...
+                        g_decArgo_floatNum, g_decArgo_cycleNumFloatStr, g_decArgo_patternNumFloatStr, ...
+                        fileNameInfo{2}{idFile2});
+                  end
+                  fprintf(g_decArgo_outputCsvFileId, '%d; %s; %s; Data_apmt; -; SENSOR_22; Fltrider; FLOATRIDER archive size (bytes); %d\n', ...
+                     g_decArgo_floatNum, g_decArgo_cycleNumFloatStr, g_decArgo_patternNumFloatStr, ...
+                     apmtFloatriderSize);
+               end
+               
             otherwise
                fprintf('WARNING: Nothing define yet to process file: %s\n', ...
                   fileNamesForType{idFile});
@@ -1361,6 +1427,7 @@ if (~isempty(g_decArgo_outputCsvFileId))
       apmtRamses, apmtRamses2, apmtRamsesV2, apmtRamses2V2, apmtMpe, ...
       apmtHydrocM, apmtHydrocC, ...
       apmtImuRaw, apmtImuTiltHeading, apmtImuWave, ...
+      apmtPalHighDynamicRange, apmtPalFullSpectrum, ...
       apmtTridente3, apmtTridente9);
 end
 
@@ -1868,6 +1935,46 @@ if (isempty(g_decArgo_outputCsvFileId))
    end
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   if (~isempty(apmtPalHighDynamicRange))
+
+      % create profiles (as they are transmitted)
+      [tabProfilesPalHdr, tabDriftPalHdr, tabDesc2ProfPalHdr, tabDeepDriftPalHdr, tabSurfPalHdr] = ...
+         process_profile_cts5_usea_pal_hdr(apmtPalHighDynamicRange, apmtTimeFromTech, g_decArgo_gpsData);
+
+      % merge profiles (all data from a given sensor together)
+      [tabProfilesPalHdr] = merge_profile_cts5_usea_pal_hdr(tabProfilesPalHdr);
+
+      % add the vertical sampling scheme from configuration information
+      [tabProfilesPalHdr] = add_vertical_sampling_scheme_ir_rudics_cts5_usea_bgc(tabProfilesPalHdr);
+
+      o_tabProfiles = [o_tabProfiles tabProfilesPalHdr];
+      o_tabDrift = [o_tabDrift tabDriftPalHdr];
+      o_tabDesc2Prof = [o_tabDesc2Prof tabDesc2ProfPalHdr];
+      o_tabDeepDrift = [o_tabDeepDrift tabDeepDriftPalHdr];
+      o_tabSurf = [o_tabSurf tabSurfPalHdr];
+   end
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   if (~isempty(apmtPalFullSpectrum))
+
+      % create profiles (as they are transmitted)
+      [tabProfilesPalFs, tabDriftPalFs, tabDesc2ProfPalFs, tabDeepDriftPalFs, tabSurfPalFs] = ...
+         process_profile_cts5_usea_pal_fs(apmtPalFullSpectrum, apmtTimeFromTech, g_decArgo_gpsData);
+
+      % merge profiles (all data from a given sensor together)
+      [tabProfilesPalFs] = merge_profile_cts5_usea_pal_fs(tabProfilesPalFs);
+
+      % add the vertical sampling scheme from configuration information
+      [tabProfilesPalFs] = add_vertical_sampling_scheme_ir_rudics_cts5_usea_bgc(tabProfilesPalFs);
+
+      o_tabProfiles = [o_tabProfiles tabProfilesPalFs];
+      o_tabDrift = [o_tabDrift tabDriftPalFs];
+      o_tabDesc2Prof = [o_tabDesc2Prof tabDesc2ProfPalFs];
+      o_tabDeepDrift = [o_tabDeepDrift tabDeepDriftPalFs];
+      o_tabSurf = [o_tabSurf tabSurfPalFs];
+   end
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    if (~isempty(apmtTridente3))
 
       % create profiles (as they are transmitted)
@@ -1960,3 +2067,30 @@ if (~isempty(o_tabProfiles) || ~isempty(o_tabDrift) || ~isempty(o_tabDesc2Prof) 
 end
 
 return
+
+% ------------------------------------------------------------------------------
+% UNUSED CODE
+% ------------------------------------------------------------------------------
+
+% if (isempty(g_decArgo_cts5ExpectedCyclePtnList))
+%    offset = 1;
+% else
+%    if (isnan(floatCyNumPrev) && isnan(floatPtnNumPrev))
+%       offset = 1;
+%    elseif (isnan(floatPtnNumPrev))
+%       idPrev = find((g_decArgo_cts5ExpectedCyclePtnList(:, 1) == floatCyNumPrev) & ...
+%          (g_decArgo_cts5ExpectedCyclePtnList(:, 2) == floatPtnNum));
+%       idCur = find((g_decArgo_cts5ExpectedCyclePtnList(:, 1) == floatCyNum) & ...
+%          (g_decArgo_cts5ExpectedCyclePtnList(:, 2) == floatPtnNum));
+%       offset = g_decArgo_cts5ExpectedCyclePtnList(idCur, 3) - ...
+%          g_decArgo_cts5ExpectedCyclePtnList(idPrev, 3);
+%    else
+%       idPrev = find((g_decArgo_cts5ExpectedCyclePtnList(:, 1) == floatCyNumPrev) & ...
+%          (g_decArgo_cts5ExpectedCyclePtnList(:, 2) == floatPtnNumPrev));
+%       idCur = find((g_decArgo_cts5ExpectedCyclePtnList(:, 1) == floatCyNum) & ...
+%          (g_decArgo_cts5ExpectedCyclePtnList(:, 2) == floatPtnNum));
+%       offset = g_decArgo_cts5ExpectedCyclePtnList(idCur, 3) - ...
+%          g_decArgo_cts5ExpectedCyclePtnList(idPrev, 3);
+%    end
+% end
+

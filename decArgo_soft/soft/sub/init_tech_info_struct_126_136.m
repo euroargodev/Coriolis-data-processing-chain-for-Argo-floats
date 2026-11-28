@@ -1975,7 +1975,7 @@ alarmGroundingParkDrift = init_basic_struct;
 alarmGroundingParkDrift.pattern = 'Grounding Park %u (%u dbar)';
 alarmGroundingParkDrift.count = 2;
 alarmGroundingParkDrift.id{end+1} = 1;
-alarmGroundingParkDrift.name{end+1} = 'grounding (during park drift) alarm received number';
+alarmGroundingParkDrift.name{end+1} = 'grounding (during park drift) alarm received (parking number)';
 alarmGroundingParkDrift.fmt{end+1} = '%d';
 alarmGroundingParkDrift.traj{end+1} = [];
 alarmGroundingParkDrift.id{end+1} = 2;
@@ -2001,14 +2001,15 @@ alarmGroundingProfDrift = init_basic_struct;
 alarmGroundingProfDrift.pattern = 'Grounding Short park %u (%u dbar)';
 alarmGroundingProfDrift.count = 2;
 alarmGroundingProfDrift.id{end+1} = 1;
+alarmGroundingProfDrift.name{end+1} = 'grounding (during prof drift) alarm received (parking number)';
+alarmGroundingProfDrift.fmt{end+1} = '%d';
+alarmGroundingProfDrift.traj{end+1} = [];
+alarmGroundingProfDrift.id{end+1} = 2;
 alarmGroundingProfDrift.name{end+1} = 'grounding (during prof drift) alarm received (dbar)';
 alarmGroundingProfDrift.fmt{end+1} = '%d';
 alarmGroundingProfDrift.traj{end+1} = get_cts5_traj_data_init_struct(...
    g_MC_Grounded, 'PRES', ...
-   'Grounding (during park drift) alarm received (dbar)');
-alarmGroundingProfDrift.id{end+1} = 2;
-alarmGroundingProfDrift.name{end+1} = 'grounding (during prof drift) alarm received number';
-alarmGroundingProfDrift.fmt{end+1} = '%d';
+   'Grounding (during prof drift) alarm received (dbar)');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 alarmHanging = init_basic_struct;

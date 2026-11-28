@@ -3,11 +3,10 @@
 %
 % SYNTAX :
 %  [o_ncParamIds, o_ncParamNames, o_ncParamDescription] = ...
-%    get_nc_tech_parameters_json(a_ncTechParamListDir, a_decoderId)
+%    get_nc_tech_parameters_json(a_decoderId)
 % 
 % INPUT PARAMETERS :
-%   a_ncTechParamListDir : directory of parameter list files
-%   a_decoderId          : float decoder Id
+%   a_decoderId : float decoder Id
 % 
 % OUTPUT PARAMETERS :
 %   o_ncParamIds         : NetCDF technical parameter numbers
@@ -23,7 +22,7 @@
 %   05/09/2013 - RNU - creation
 % ------------------------------------------------------------------------------
 function [o_ncParamIds, o_ncParamNames, o_ncParamDescription] = ...
-   get_nc_tech_parameters_json(a_ncTechParamListDir, a_decoderId)
+   get_nc_tech_parameters_json(a_decoderId)
 
 % output parameters initialization
 o_ncParamIds = [];
@@ -36,7 +35,7 @@ global g_decArgo_decoderIdListNkePfv2Iridium;
 
 
 % technical parameter list file name
-jsonInputFileName = [a_ncTechParamListDir '/' sprintf('_tech_param_name_%d.json', a_decoderId)];
+jsonInputFileName = sprintf('_tech_param_name_%d.json', a_decoderId);
 if ~(exist(jsonInputFileName, 'file') == 2)
    fprintf('ERROR: Technical parameter information file not found: %s\n', jsonInputFileName);
    return

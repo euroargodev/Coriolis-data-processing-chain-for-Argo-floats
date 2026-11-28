@@ -75,8 +75,10 @@ else
    % '_%03d_%02d_wave*.hex'
    % '_%03d_%02d_pal*.hex'
    % '_%03d_%02d_tridente*.hex'
+   % '_%03d_%02d_fltrider*.hex'
 
-   for idType = [1 4 6:26]
+   for idType = [1 4 6:27] % *_default_* files ignored
+      % for idType = [1 4:26] % *_default_* files considered
       idFL = find([g_decArgo_fileTypeListCts5{:, 1}] == idType);
       pattern = g_decArgo_fileTypeListCts5{idFL, 5};
       inputFiles = dir([g_decArgo_archiveDirectory '/' a_filePrefix sprintf(pattern, a_cyNum, a_ptnNum)]);

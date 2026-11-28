@@ -56,7 +56,7 @@ switch (a_decoderId)
    case {228, 229}
       o_statNcTechParamList = 1001:1009;
 
-   case {401, 402}
+   case {401, 402, 403, 404}
       o_statNcTechParamList = 1000:1003;
 
    case {1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, ...

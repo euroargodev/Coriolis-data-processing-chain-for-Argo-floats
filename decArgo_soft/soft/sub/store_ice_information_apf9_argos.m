@@ -37,22 +37,22 @@ end
 % TECH
 
 iceEvasionRecord = nan;
-idF = contains({cell2mat(a_miscInfo).label}, 'Ice evasion record');
+idF = find(contains({cell2mat(a_miscInfo).label}, 'Ice evasion record'));
 if (~isempty(idF))
    iceEvasionRecord = bin2dec(a_miscInfo{idF}.value);
 end
 nbSamples = nan;
-idF = contains({cell2mat(a_miscInfo).label}, 'Number of mixed-layer samples taken');
+idF = find(contains({cell2mat(a_miscInfo).label}, 'Number of mixed-layer samples taken'));
 if (~isempty(idF))
    nbSamples = a_miscInfo{idF}.value;
 end
 medianTemp = nan;
-idF = contains({cell2mat(a_miscInfo).label}, 'Median of the mixed-layer temperature');
+idF = find(contains({cell2mat(a_miscInfo).label}, 'Median of the mixed-layer temperature'));
 if (~isempty(idF))
    medianTemp = a_miscInfo{idF}.value;
 end
 infimumTemp = nan;
-idF = contains({cell2mat(a_miscInfo).label}, 'Infimum of the mixed-layer median temperature since the last successful telemetry');
+idF = find(contains({cell2mat(a_miscInfo).label}, 'Infimum of the mixed-layer median temperature since the last successful telemetry'));
 if (~isempty(idF))
    infimumTemp = a_miscInfo{idF}.value;
 end

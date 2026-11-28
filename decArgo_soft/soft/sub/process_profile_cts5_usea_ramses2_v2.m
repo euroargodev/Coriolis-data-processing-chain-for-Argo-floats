@@ -69,6 +69,9 @@ global g_decArgo_cts5PhaseSurface;
 global g_decArgo_cts5Treat_RW;
 global g_decArgo_cts5Treat_DW;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 if (isempty(a_ramses2V2Data))
    return
@@ -107,6 +110,9 @@ for idP = 1:length(a_ramses2V2Data)
       g_decArgo_cycleNumFloat, g_decArgo_patternNumFloat, phaseNum, 0);
    profStruct.outputCycleNumber = g_decArgo_cycleNum;
    profStruct.sensorNumber = 112;
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    profStruct.sensorNumber = 12;
+   % end
    profStruct.payloadSensorNumber = 21;
 
    % store data measurements

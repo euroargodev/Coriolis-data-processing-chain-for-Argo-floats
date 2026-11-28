@@ -71,6 +71,9 @@ global g_decArgo_cts5Treat_RW;
 global g_decArgo_cts5Treat_AM;
 global g_decArgo_cts5Treat_DW;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 if (isempty(a_uvpTaxoDataV2))
    return
@@ -109,6 +112,9 @@ for idP = 1:length(a_uvpTaxoDataV2)
       g_decArgo_cycleNumFloat, g_decArgo_patternNumFloat, phaseNum, 0);
    profStruct.outputCycleNumber = g_decArgo_cycleNum;
    profStruct.sensorNumber = 107;
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    profStruct.sensorNumber = 7;
+   % end
    profStruct.payloadSensorNumber = 8;
 
    % store data measurements

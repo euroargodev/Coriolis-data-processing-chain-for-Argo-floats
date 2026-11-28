@@ -42,13 +42,21 @@ if (exist(a_ncPathFileName, 'file') == 2)
          varName = a_wantedVarAtts{idVar};
          attName = a_wantedVarAtts{idVar+1};
 
-         if (var_is_present_dec_argo(fCdf, varName) && att_is_present_dec_argo(fCdf, varName, attName))
-            attValue = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, varName), attName);
-            o_ncDataAtt = [o_ncDataAtt {varName} {attName} {attValue}];
+         if (strcmp(varName, 'NC_GLOBAL'))
+            if (global_att_is_present_dec_argo(fCdf, attName))
+               attValue = netcdf.getAtt(fCdf, netcdf.getConstant('NC_GLOBAL'), attName);
+               o_ncDataAtt = [o_ncDataAtt {varName} {attName} {attValue}];
+            else
+               o_ncDataAtt = [o_ncDataAtt {varName} {attName} {''}];
+            end
          else
-            o_ncDataAtt = [o_ncDataAtt {varName} {attName} {''}];
+            if (var_is_present_dec_argo(fCdf, varName) && att_is_present_dec_argo(fCdf, varName, attName))
+               attValue = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, varName), attName);
+               o_ncDataAtt = [o_ncDataAtt {varName} {attName} {attValue}];
+            else
+               o_ncDataAtt = [o_ncDataAtt {varName} {attName} {''}];
+            end
          end
-
       end
 
       netcdf.close(fCdf);

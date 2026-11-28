@@ -53,7 +53,10 @@ if (~ismember('CTD_RBR', g_decArgo_sensorMountedOnFloat))
    subSurfacePres = '';
    if (~isempty(a_tech2))
       tech2TrajData = a_tech2{3}; % tabTechTraj
-      idSubsurface = find([tech2TrajData.techId] == 500000);
+      idSubsurface = find([tech2TrajData.techId] == 500000); % SBE41
+      if (isempty(idSubsurface))
+         idSubsurface = find([tech2TrajData.techId] == 500700); % SBE61
+      end
       if (~isempty(idSubsurface))
          % last pumped PRES measurement
          % A specific bin is created after the pressure of the ‘subsurface point’
@@ -65,13 +68,20 @@ if (~ismember('CTD_RBR', g_decArgo_sensorMountedOnFloat))
    end
    if (isempty(subSurfacePres))
       % retrieve the CTD pump cut-off pressure from the configuration
-      configName = 'SENSORS-SENSOR01-SPECIFIC.P0';
+      configName = 'SENSORS-SENSOR01-SPECIFIC.P0'; % for SBE41
       ctpPumpSwitchOffPres = get_config_value_pfv2_2(configName, a_cycleTimeData.cycleNum);
       if (~isempty(ctpPumpSwitchOffPres))
-         % SENSORS-SENSOR01-SPECIFIC_SBE41.P0 is CTD pump cut-off pressure we should add Poverlap = 0.5 dbar
+         % SENSORS-SENSOR01-SPECIFIC.P0 is CTD pump cut-off pressure we should add Poverlap = 0.5 dbar
          presCutOffProfConfig = ctpPumpSwitchOffPres + 0.5;
       else
-         presCutOffProfConfig = 5 + 0.5;
+         configName = 'SENSORS-SENSOR04-SPECIFIC.P0'; % for SBE61
+         ctpPumpSwitchOffPres = get_config_value_pfv2_2(configName, a_cycleTimeData.cycleNum);
+         if (~isempty(ctpPumpSwitchOffPres))
+            % SENSORS-SENSOR04-SPECIFIC.P0 is CTD pump cut-off pressure we should add Poverlap = 0.5 dbar
+            presCutOffProfConfig = ctpPumpSwitchOffPres + 0.5;
+         else
+            presCutOffProfConfig = 5 + 0.5;
+         end
       end
       presCutOffProf = presCutOffProfConfig;
    end
@@ -137,7 +147,7 @@ if (~isempty(a_ascProf))
          prof.configMissionNumber = configMissionNumber;
       end
 
-      if (prof.payloadSensorNumber == 1)
+      if (ismember(prof.payloadSensorNumber, [1 4]))
          % primary profile
          if (~isempty(subSurfacePres))
             idLev = find((prof.data(:, 1) ~= paramPres.fillValue) & (prof.data(:, 1) >= subSurfacePres));

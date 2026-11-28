@@ -19,6 +19,8 @@
 % ------------------------------------------------------------------------------
 function init_xml_report(a_time)
 
+import matlab.io.xml.dom.*
+
 % DOM node of XML report
 global g_decArgo_xmlReportDOMNode;
 
@@ -27,24 +29,28 @@ global g_decArgo_decoderVersion;
 
 
 % initialize XML report
-docNode = com.mathworks.xml.XMLUtils.createDocument('coriolis_function_report');
-docRootNode = docNode.getDocumentElement;
+docNode = Document('coriolis_function_report');
+docRootNode = getDocumentElement(docNode);
 
-newChild = docNode.createElement('function');
-newChild.appendChild(docNode.createTextNode('co041404'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'function');
+textNode = 'co041404';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('comment');
-newChild.appendChild(docNode.createTextNode('Argo Coriolis Matlab decoder'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'comment');
+textNode = 'Argo Coriolis Matlab decoder';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('decoder_version');
-newChild.appendChild(docNode.createTextNode(g_decArgo_decoderVersion));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'decoder_version');
+textNode = g_decArgo_decoderVersion;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('date');
-newChild.appendChild(docNode.createTextNode(datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS')));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'date');
+textNode = datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS');
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 g_decArgo_xmlReportDOMNode = docNode;
 

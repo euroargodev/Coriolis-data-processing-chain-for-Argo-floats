@@ -11,10 +11,13 @@
 %         - 'param_name' value is not case sensitive
 %         - all parameters are optional
 %      expected parameters:
-%         floatWmo      : WMO number of concerned float
-%         inputDirName  : name of the input directory
-%         outputDirName : name of the output directory
-%         addPresCore   : flag to add PRES_CORE parameter in output file
+%         floatWmo              : WMO number of concerned float
+%         inputDirName          : name of the input directory
+%         outputDirName         : name of the output directory
+%         addPresCore           : should be set to '1' if another S-PROF with
+%                                 the PRES_CORE parameter should be generated,
+%                                 '0' otherwise
+%         outputPresCoreDirName : name of the output directory (of the PRES_CORE file)
 %      if input parameters are not provided:
 %         floatWmo      => floats of the FLOAT_LIST_FILE_NAME list are processed
 %         inputDirName  => DIR_INPUT_NC_FILES is used
@@ -72,6 +75,13 @@
 %                              get_netcdf_param_attributes_extended to manage
 %                              parameter names still like <PARAM>N (instead of 
 %                              <PARAM>_N) coming from other DACs.
+%   03/27/2026 - RNU - V 1.21: if 'addPresCore' input parameter is set to '1',
+%                              another S-PROF file (containing PRES_CORE
+%                              parameter) is generated in the directory
+%                              specified by 'outputPresCoreDirName' input
+%                              parameter.
+%   06/15/2026 - RNU - V 1.22: bug in SCIENTIFIC_CALIB_* management.
+%   09/04/2026 - RNU - V 1.23: includes version 03.09.2026 of ARGO_simplified_profile
 % ------------------------------------------------------------------------------
 function nc_create_synthetic_profile(varargin)
 
@@ -84,7 +94,7 @@ global g_cocs_netCDF4FlagForMultiProf;
 g_cocs_netCDF4FlagForMultiProf = 1;
 
 % deflate level to use (0 to 9)
-% a deflate level of 1 is recomended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
+% a deflate level of 1 is recommended in "EXPERIENCE WITH AN ENHANCED NETCDF DATA
 % MODEL AND INTERFACE FOR SCIENTIFIC DATA ACCESS" where we can read "In our
 % tests we notice that setting the deflate higher than one takes more time, but
 % has little benefit."
@@ -102,12 +112,15 @@ DIR_INPUT_NC_FILES = 'H:\archive_201801\aoml\';
 DIR_INPUT_NC_FILES = 'H:\archive_201801\CSIRO\';
 DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\SYNTHETIC_PROFILE\';
 DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
-DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\NAVIS_US_BGC\DATA\NAVIS_US_BGC_DATA\OUT\';
+DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\TEST_CHLA_ADJ\';
 
 % top directory of output NetCDF files
 % DIR_OUTPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
 DIR_OUTPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\TEST_S-PROF\';
-DIR_OUTPUT_NC_FILES = 'C:\Users\jprannou\_DATA\NAVIS_US_BGC\DATA\NAVIS_US_BGC_DATA\OUT\';
+% DIR_OUTPUT_NC_FILES = 'C:\Users\jprannou\_DATA\NAVIS_US_BGC\DATA\NAVIS_US_BGC_DATA\OUT\';
+
+% top directory of output PRES_CORE NetCDF files
+DIR_OUTPUT_PRES_CORE_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\TEST_S-PROF_PRES_CORE\';
 
 % directory to store the log file
 DIR_LOG_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\log\';
@@ -140,7 +153,7 @@ CREATE_MULTI_PROF_FLAG = 0;
 
 % program version
 global g_cocs_ncCreateSyntheticProfileVersion;
-g_cocs_ncCreateSyntheticProfileVersion = '1.20 (version 12.05.2025 for ARGO_simplified_profile)';
+g_cocs_ncCreateSyntheticProfileVersion = '1.23 (version 03.09.2026 for ARGO_simplified_profile)';
 
 % current float identification
 global g_cocs_floatNum;
@@ -166,7 +179,7 @@ currentTime = datestr(now, 'yyyymmddTHHMMSSZ');
 errorFlag = 0;
 
 % get input parameters
-[inputError, floatWmo, inputDirName, outputDirName] = parse_input_param(varargin);
+[inputError, floatWmo, inputDirName, outputDirName, outputPresCoreDirName] = parse_input_param(varargin);
 if (inputError == 1)
    return
 end
@@ -193,9 +206,11 @@ end
 if (~isempty(inputDirName))
    DIR_INPUT_NC_FILES = inputDirName;
 end
-
 if (~isempty(outputDirName))
    DIR_OUTPUT_NC_FILES = outputDirName;
+end
+if (~isempty(outputPresCoreDirName))
+   DIR_OUTPUT_PRES_CORE_NC_FILES = outputPresCoreDirName;
 end
 
 % create and start log file recording
@@ -211,6 +226,13 @@ end
 if ~(exist(DIR_OUTPUT_NC_FILES, 'dir') == 7)
    fprintf('ERROR: Output directory not found: %s\n', DIR_OUTPUT_NC_FILES);
    errorFlag = 1;
+end
+
+if (g_cocs_addPresCoreFlag == 1)
+   if ~(exist(DIR_OUTPUT_PRES_CORE_NC_FILES, 'dir') == 7)
+      fprintf('ERROR: Output directory not found: %s\n', DIR_OUTPUT_PRES_CORE_NC_FILES);
+      errorFlag = 1;
+   end
 end
 
 if ~(exist(MONO_PROF_REF_PROFILE_FILE, 'file') == 2)
@@ -265,7 +287,7 @@ if (errorFlag == 0)
 
             fprintf('%03d/%03d %d\n', idFloat, length(floatList), g_cocs_floatNum);
 
-            process_one_float(floatDirPathName, DIR_OUTPUT_NC_FILES, ...
+            process_one_float(floatDirPathName, DIR_OUTPUT_NC_FILES, DIR_OUTPUT_PRES_CORE_NC_FILES, ...
                CREATE_MULTI_PROF_FLAG, MONO_PROF_REF_PROFILE_FILE, MULTI_PROF_REF_PROFILE_FILE, DIR_TMP);
 
             floatNum = floatNum + 1;
@@ -290,7 +312,7 @@ if (errorFlag == 0)
 
                fprintf('%03d/%03d %d\n', floatNum, length(floatDirs)-2, g_cocs_floatNum);
 
-               process_one_float(floatDirPathName, DIR_OUTPUT_NC_FILES, ...
+               process_one_float(floatDirPathName, DIR_OUTPUT_NC_FILES, DIR_OUTPUT_PRES_CORE_NC_FILES, ...
                   CREATE_MULTI_PROF_FLAG, MONO_PROF_REF_PROFILE_FILE, MULTI_PROF_REF_PROFILE_FILE, DIR_TMP);
 
                floatNum = floatNum + 1;
@@ -315,12 +337,13 @@ return
 % Generate a synthetic profile for a given float.
 %
 % SYNTAX :
-%  process_one_float(a_floatDir, a_outputDir, ...
+%  process_one_float(a_floatDir, a_outputDir, a_outputPresCoreDir, ...
 %    a_createMultiProfFlag, a_monoProfRefFile, a_multiProfRefFile, a_tmpDir)
 %
 % INPUT PARAMETERS :
 %   a_floatDir            : float input data directory
 %   a_outputDir           : top directory of synthetic profile
+%   a_outputPresCoreDir   : top directory of PRES_CORE synthetic profile
 %   a_createMultiProfFlag : flag to generate multi-prof netCDF synthetic file
 %   a_monoProfRefFile     : netCDF synthetic mono-profile file schema
 %   a_multiProfRefFile    : netCDF synthetic multi-profile file schema
@@ -336,7 +359,7 @@ return
 % RELEASES :
 %   06/08/2018 - RNU - creation
 % ------------------------------------------------------------------------------
-function process_one_float(a_floatDir, a_outputDir, ...
+function process_one_float(a_floatDir, a_outputDir, a_outputPresCoreDir, ...
    a_createMultiProfFlag, a_monoProfRefFile, a_multiProfRefFile, a_tmpDir)
 
 % current float and cycle identification
@@ -447,7 +470,7 @@ for idCy = 1:length(cyNumList)
             0, ...
             cProfFileName, bProfFileName, metaFileName, ...
             createMultiProfFlag, ...
-            a_outputDir, ...
+            a_outputDir, a_outputPresCoreDir, ...
             a_monoProfRefFile, a_multiProfRefFile, ...
             a_tmpDir, bgcFloatFlag);
 
@@ -461,17 +484,18 @@ return
 % Parse input parameters.
 %
 % SYNTAX :
-%  [o_inputError, o_floatWmo, o_inputDirName, o_outputDirName] = ...
+%  [o_inputError, o_floatWmo, o_inputDirName, o_outputDirName, o_outputPresCoreDirName] = ...
 %    parse_input_param(varargin)
 %
 % INPUT PARAMETERS :
 %   a_varargin : input parameters
 %
 % OUTPUT PARAMETERS :
-%   o_inputError    : input error flag
-%   o_floatWmo      : float WMO number
-%   o_inputDirName  : name of the input directory
-%   o_outputDirName : name of the output directory
+%   o_inputError            : input error flag
+%   o_floatWmo              : float WMO number
+%   o_inputDirName          : name of the input directory
+%   o_outputDirName         : name of the output directory
+%   o_outputPresCoreDirName : name of the output directory (of the PRES_CORE file)
 %
 % EXAMPLES :
 %
@@ -481,7 +505,7 @@ return
 % RELEASES :
 %   09/25/2018 - RNU - creation
 % ------------------------------------------------------------------------------
-function [o_inputError, o_floatWmo, o_inputDirName, o_outputDirName] = ...
+function [o_inputError, o_floatWmo, o_inputDirName, o_outputDirName, o_outputPresCoreDirName] = ...
    parse_input_param(a_varargin)
 
 % to add PRES_CORE variable in the generated S-PROF file
@@ -492,6 +516,7 @@ o_inputError = 0;
 o_floatWmo = [];
 o_inputDirName = '';
 o_outputDirName = '';
+o_outputPresCoreDirName = '';
 addPresCore = '';
 
 
@@ -518,12 +543,24 @@ if (~isempty(a_varargin))
             o_inputDirName = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'outputDirName'))
             o_outputDirName = a_varargin{id+1};
+         elseif (strcmpi(a_varargin{id}, 'outputPresCoreDirName'))
+            o_outputPresCoreDirName = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'addPresCore'))
             addPresCore = a_varargin{id+1};
          else
             fprintf('WARNING: unexpected input argument (''%s'') - ignored\n', a_varargin{id});
          end
       end
+   end
+end
+
+% set addPresCore value
+if (~isempty(addPresCore))
+   if ((addPresCore ~= '0') && (addPresCore ~= '1'))
+      fprintf('ERROR: Inconsistent ''addPresCore'' value (%s) (expected ''0'' or ''1'')\n', addPresCore);
+      o_inputError = 1;
+   else
+      g_cocs_addPresCoreFlag = str2double(addPresCore);
    end
 end
 
@@ -540,18 +577,19 @@ if (~isempty(o_outputDirName))
       o_inputError = 1;
    end
 end
+if (g_cocs_addPresCoreFlag == 1)
+   if (~isempty(o_outputPresCoreDirName))
+      if ~(exist(o_outputPresCoreDirName, 'dir') == 7)
+         fprintf('ERROR: Output directory not found: %s\n', o_outputPresCoreDirName);
+         o_inputError = 1;
+      end
+   end
+end
+
 if (~isempty(o_inputDirName) && ~isempty(o_floatWmo))
    if ~(exist([o_inputDirName '/' o_floatWmo], 'dir') == 7)
       fprintf('ERROR: Float input directory not found: %s\n', [o_inputDirName '/' o_floatWmo]);
       o_inputError = 1;
-   end
-end
-if (~isempty(addPresCore))
-   if ((addPresCore ~= '0') && (addPresCore ~= '1'))
-      fprintf('ERROR: Inconsistent ''addPresCore'' value (%s) (expected ''0'' or ''1'')\n', addPresCore);
-      o_inputError = 1;
-   else
-      g_cocs_addPresCoreFlag = str2double(addPresCore);
    end
 end
 

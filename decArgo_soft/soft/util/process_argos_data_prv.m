@@ -27,24 +27,10 @@
 function process_argos_data_prv(varargin)
 
 % directory of input Argos files (all the files in only one directory)
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\_DATA\IN\tmp_process_prv\IN\';
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\_DATA\IN\test_20160225\argos\';
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\Desktop\reprocess_argos_error_cls_header\DATA\IN\';
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\tmp\ori\';
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\TEMP3\ori\';
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\SOS_VB_20170627\IN\';
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\Desktop\TMP\IN\';
-DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\TEMPO\IN\';
 DIR_INPUT_ARGOS_FILES = 'C:\Users\jprannou\_DATA\IN\ARGOS\IN\';
 
 % output directory (at the end of the process, it will contain one directory for
 % each step of the process and a 'FINAL' directory for the final step)
-DIR_OUTPUT = 'C:\Users\jprannou\_DATA\IN\tmp_process_prv\OUT\';
-DIR_OUTPUT = 'C:\Users\jprannou\_DATA\IN\test_20160225\argos_out\';
-DIR_OUTPUT = 'C:\Users\jprannou\Desktop\reprocess_argos_error_cls_header\DATA\OUT\';
-DIR_OUTPUT = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\TEMP3\ori_out\';
-DIR_OUTPUT = 'C:\Users\jprannou\Desktop\TMP\OUT\';
-DIR_OUTPUT = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\TEMPO\OUT\';
 DIR_OUTPUT = 'C:\Users\jprannou\_DATA\IN\ARGOS\OUT\';
 
 % directory to store the log files
@@ -1143,6 +1129,9 @@ global g_util_lastMsgDate;
 global g_decArgo_realtimeFlag;
 global g_decArgo_delayedModeFlag;
 
+% json meta-data
+global g_decArgo_jsonMetaData;
+
 
 % configuration parameters
 configVar = [];
@@ -1176,7 +1165,6 @@ for idFloat = 1:nbFloats
    g_util_lastMsgDate = [];
    
    floatNum = floatList(idFloat);
-   g_decArgo_floatNum = floatNum;
    floatNumStr = num2str(floatNum);
    fprintf('%03d/%03d %s\n', idFloat, nbFloats, floatNumStr);
    
@@ -1189,7 +1177,18 @@ for idFloat = 1:nbFloats
    end
    floatArgosId = str2num(listArgosId{idF});
    floatEndDate = listEndDate(idF);
-   
+
+   % read the json meta-data file for this float
+   jsonInputFileName = [g_decArgo_dirInputJsonFloatMetaDataFile '/' sprintf('%d_meta.json', floatNum)];
+
+   if ~(exist(jsonInputFileName, 'file') == 2)
+      fprintf('ERROR: Json meta-data file not found: %s - nothing done\n', jsonInputFileName);
+      continue
+   end
+
+   % read meta-data file
+   g_decArgo_jsonMetaData = loadjson(jsonInputFileName);
+
    % select and sort the Argos files of the float
    argosFileNames = [];
    argosFileFirstMsgDate = [];

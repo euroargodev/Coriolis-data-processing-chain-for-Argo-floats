@@ -43,6 +43,9 @@ if (CORIOLIS_CONFIGURATION_FLAG)
    % directory of launch configuration for each float
    CONFIG_DIR_NAME = '/home/coriolis_dev/gestion/exploitation/argo/flotteurs-coriolis/Bgc-Argo/CTS5/ConfigAtLaunch';
 
+   % directory of CTD calibration files
+   CTD_CONFIG_DIR_NAME = 'TBD';
+
    % directory of SUNA calibration files
    SUNA_CALIB_DIR_NAME = '/home/coriolis_dev/gestion/exploitation/argo/flotteurs-coriolis/Bgc-Argo/CTS5/meta_remocean_www/suna_calibration_file';
 
@@ -64,36 +67,36 @@ else
    % JPR CONFIGURATION - START
 
    % meta-data file exported from Coriolis data base
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\dbexport.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_CTS5_7.24_OGS_tridente_pal.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\DBexport_CTS5_USEA_HB_6904117_v2.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_CTS5_7.25_7901133.txt';
-   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_CTS5_7902334_tridente.txt';
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\db_export_7.26_1902660.txt';
+   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\new_rem_meta.txt';
+   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\dbexport_CTS5_1902901_2904096.txt';
 
    % list of sensors mounted on floats
-   SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\float_sensor_list.txt';
+   % SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\float_sensor_list.txt';
    SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_info\_float_sensor_list\float_sensor_list.txt';
 
    % list of concerned floats
-   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\new_rem.txt';
+   % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\new_rem.txt';
    FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
-   % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_cts57.24_OGS_tridente_pal.txt';
+   % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp_floatrider.txt';
 
    % calibration coefficient file decoded from data
-   CALIB_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\calib_coef.txt';
+   % CALIB_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\calib_coef.txt';
    CALIB_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS5\CTS5_float_config\DataFromFloatToMeta\CalibCoef\calib_coef.txt';
 
    % directory of launch configuration for each float
-   CONFIG_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
+   % CONFIG_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
    CONFIG_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS5\CTS5_float_config\ConfigAtLaunch\';
 
+   % directory of CTD calibration files
+   % CTD_CONFIG_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
+   CTD_CONFIG_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS5\CTS5_float_config\meta_CTS5_www\ctd_calibration_file\';
+   
    % directory of SUNA calibration files
-   SUNA_CALIB_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
+   % SUNA_CALIB_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
    SUNA_CALIB_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS5\CTS5_float_config\meta_CTS5_www\suna_calibration_file\';
 
    % directory of RAMSES calibration files
-   RAMSES_CALIB_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
+   % RAMSES_CALIB_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
    RAMSES_CALIB_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_CTS5\CTS5_float_config\meta_CTS5_www\ramses_calibration_file\';
 
    % directory of individual json float meta-data files
@@ -109,7 +112,6 @@ end
 
 % default values initialization
 init_default_values;
-
 
 % store the start time of the run
 currentTime = datestr(now, 'yyyymmddTHHMMSSZ');
@@ -128,6 +130,7 @@ generate_json_float_meta_prv_cts5_ir_rudics_(...
    FLOAT_LIST_FILE_NAME, ...
    CALIB_FILE_NAME, ...
    CONFIG_DIR_NAME, ...
+   CTD_CONFIG_DIR_NAME, ...
    SUNA_CALIB_DIR_NAME, ...
    RAMSES_CALIB_DIR_NAME, ...
    OUTPUT_DIR_NAME, ...

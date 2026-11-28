@@ -112,6 +112,7 @@ notWantedStaticConfigNames{end+1} = 'CONFIG_APMT_SENSOR_17_P00';
 notWantedStaticConfigNames{end+1} = 'CONFIG_APMT_SENSOR_18_P00';
 notWantedStaticConfigNames{end+1} = 'CONFIG_APMT_SENSOR_20_P00';
 notWantedStaticConfigNames{end+1} = 'CONFIG_APMT_SENSOR_21_P00';
+notWantedStaticConfigNames{end+1} = 'CONFIG_APMT_SENSOR_22_P00';
 notWantedStaticConfigNames{end+1} = 'CONFIG_APMT_SENSOR_23_P00';
 notWantedStaticConfigNames{end+1} = 'CONFIG_APMT_SENSOR_24_P00';
 

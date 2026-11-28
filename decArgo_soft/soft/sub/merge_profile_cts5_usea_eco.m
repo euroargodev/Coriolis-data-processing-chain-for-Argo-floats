@@ -40,10 +40,10 @@ if (isempty(a_tabProfiles))
 end
 
 switch (a_decoderId)
-   case {126, 127, 128, 129, 130, 133, 134, 135, 136, 138, 139, 141}
-      [o_tabProfiles] = merge_profile_cts5_usea_eco_126_to_130_133_to_136_138_139_141(a_tabProfiles);
-   case {131, 132, 137, 140}
-      [o_tabProfiles] = merge_profile_cts5_usea_eco_131_132_137_140(a_tabProfiles);
+   case {126, 127, 128, 129, 130, 133, 134, 135, 136, 138, 139, 141, 143, 144}
+      [o_tabProfiles] = merge_profile_cts5_usea_eco_1xx_26_to_30_33_to_36_38_39_41_43_44(a_tabProfiles);
+   case {131, 132, 137, 140, 142}
+      [o_tabProfiles] = merge_profile_cts5_usea_eco_131_132_137_140_142(a_tabProfiles);
    otherwise
       fprintf('ERROR: Float #%d Cycle #%d: (Cy,Ptn)=(%d,%d): Nothing done yet to merge ECO profiles for decoderId #%d\n', ...
          g_decArgo_floatNum, ...

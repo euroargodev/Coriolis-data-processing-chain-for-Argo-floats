@@ -79,6 +79,24 @@ if (~isempty(a_tabTech))
                gpsValidFlagFromTech = a_tabTech(idPos(idP), 62);
                eolFlag = min(eolFlag, a_tabTech(idPos(idP), 67));
 
+               % specific
+               if (ismember(g_decArgo_floatNum, [5907141, 2903955]))
+                  switch g_decArgo_floatNum
+                     case 5907141
+                        % erroneous GPS location that cannot be detected by
+                        % JAMSTEC QC
+                        if (strcmp(julian_2_gregorian_dec_argo(a_tabTech(idPos(idP), end-3)), '2026/05/22 13:38:56'))
+                           gpsValidFlagFromTech = 0;
+                        end
+                     case 2903955
+                        % erroneous GPS location that cannot be detected by
+                        % JAMSTEC QC
+                        if (strcmp(julian_2_gregorian_dec_argo(a_tabTech(idPos(idP), end-3)), '2026/06/02 08:49:39'))
+                           gpsValidFlagFromTech = 0;
+                        end
+                  end
+               end
+
             case {219, 220}
                gpsValidFlagFromTech = a_tabTech(idPos(idP), end-5);
                % no EOL FLAG for these firmware versions

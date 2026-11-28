@@ -54,7 +54,7 @@ for idBSN = 1:length(metaStructNames)
                fprintf(fidOut, '         {\n');
                fieldSubVal2 = fieldnames(fieldVal.(fieldSubVal{idDim1}));
                for idDim2 = 1:size(fieldSubVal2, 1)
-                  if (~ismember(fieldSubVal{idDim1}, [{'RAMSES'} {'RAMSES_ARC'}]))
+                  if (~ismember(fieldSubVal{idDim1}, [{'RAMSES'} {'RAMSES_ARC'} {'CTD'}]))
                      fprintf(fidOut, '            "%s" : %s', ...
                         fieldSubVal2{idDim2}, ...
                         fieldVal.(fieldSubVal{idDim1}).(fieldSubVal2{idDim2}));

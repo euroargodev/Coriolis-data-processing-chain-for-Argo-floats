@@ -45,7 +45,7 @@ if (~isempty(profInfo))
       cycleNum = sensorCycleProfPhaseList(idSenCyPrPh, 2);
       profileNum = sensorCycleProfPhaseList(idSenCyPrPh, 3);
       phaseNum = sensorCycleProfPhaseList(idSenCyPrPh, 4);
-      
+
       idF = find((profInfo(:, 2) == sensorNum) & ...
          (profInfo(:, 3) == cycleNum) & ...
          (profInfo(:, 4) == profileNum) & ...
@@ -103,8 +103,6 @@ global g_decArgo_treatAverageAndStDev;
 global g_decArgo_treatAverageAndMedian;
 global g_decArgo_treatAverageAndStDevAndMedian;
 
-FITLM_MATLAB_FUNCTION_NOT_AVAILABLE = 0;
-
 
 % collect information on profiles to be merged
 direction = repmat(' ', length(a_tabProfiles), 1);
@@ -125,9 +123,6 @@ paramTempSpectrophotometerNitrate = get_netcdf_param_attributes('TEMP_SPECTROPHO
 paramHumidityNitrate = get_netcdf_param_attributes('HUMIDITY_NITRATE');
 paramUvIntensityDarkNitrate = get_netcdf_param_attributes('UV_INTENSITY_DARK_NITRATE');
 paramUvIntensityDarkNitrateStd = get_netcdf_param_attributes('UV_INTENSITY_DARK_NITRATE_STD');
-if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-   paramMolarNitrate = get_netcdf_param_attributes('MOLAR_NITRATE');
-end
 paramFitErrorNitrate = get_netcdf_param_attributes('FIT_ERROR_NITRATE');
 paramUvIntensityNitrate = get_netcdf_param_attributes('UV_INTENSITY_NITRATE');
 
@@ -137,62 +132,54 @@ for idDir = 1:length(uDir)
    idProfForDir = find(direction == uDir(idDir));
    [~, idSort] = sort(minDate);
    idProfForDir = idProfForDir(idSort);
-   
+
    % create data array and parameter list
    finalDates = [];
    finalDatesAdj = [];
    finalData = [];
    for idP = 1:length(idProfForDir)
       idProf = idProfForDir(idP);
-      
+
       dates = a_tabProfiles(idProf).dates;
       datesAdj = a_tabProfiles(idProf).datesAdj;
       data = a_tabProfiles(idProf).data;
-      
+
       finalDates = [finalDates; dates];
       finalDatesAdj = [finalDatesAdj; datesAdj];
-      
+
       switch (a_tabProfiles(idProf).treatType)
          case {g_decArgo_treatRaw, g_decArgo_treatDecimatedRaw}
             % SUNA (raw)(decimated raw)
-            
+
             finalData = [finalData; ...
                data];
       end
    end
-   
-   if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-      paramList = [ ...
-         paramPres paramTemp paramPsal ...
-         paramTempNitrate paramTempSpectrophotometerNitrate paramHumidityNitrate ...
-         paramUvIntensityDarkNitrate paramUvIntensityDarkNitrateStd paramMolarNitrate ...
-         paramFitErrorNitrate paramUvIntensityNitrate];
-   else
-      paramList = [ ...
-         paramPres paramTemp paramPsal ...
-         paramTempNitrate paramTempSpectrophotometerNitrate paramHumidityNitrate ...
-         paramUvIntensityDarkNitrate paramUvIntensityDarkNitrateStd ...
-         paramFitErrorNitrate paramUvIntensityNitrate];
-   end
-      
+
+   paramList = [ ...
+      paramPres paramTemp paramPsal ...
+      paramTempNitrate paramTempSpectrophotometerNitrate paramHumidityNitrate ...
+      paramUvIntensityDarkNitrate paramUvIntensityDarkNitrateStd ...
+      paramFitErrorNitrate paramUvIntensityNitrate];
+
    newProfile = a_tabProfiles(idProfForDir(1));
-   
+
    newProfile.paramList = paramList;
    newProfile.treatType = '';
    newProfile.dateList = paramJuld;
-   
+
    newProfile.data = finalData;
    newProfile.dates = finalDates;
    newProfile.datesAdj = finalDatesAdj;
-   
+
    newProfile.merged = 1;
-   
+
    % measurement dates
    newProfile.minMeasDate = min(newProfile.datesAdj);
    newProfile.maxMeasDate = max(newProfile.datesAdj);
-   
+
    o_tabProfiles = [o_tabProfiles newProfile];
-   
+
 end
 
 return

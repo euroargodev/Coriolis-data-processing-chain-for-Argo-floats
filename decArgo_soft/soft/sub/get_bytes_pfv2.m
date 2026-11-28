@@ -37,7 +37,8 @@ switch (a_Nbytes)
       o_curByte = a_curByte + 2;
    case -2
       rawData = get_bits(1, 16, a_data(a_curByte:a_curByte+1));
-      o_data = double(swapbytes(int16(rawData)));
+      o_data = double(typecast(swapbytes(uint16(rawData)), 'int16'));
+      % o_data = double(swapbytes(int16(rawData)));
       o_curByte = a_curByte + 2;
    case 4
       rawData = get_bits(1, 32, a_data(a_curByte:a_curByte+3));

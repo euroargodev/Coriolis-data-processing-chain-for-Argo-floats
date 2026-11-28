@@ -65,8 +65,10 @@ global g_decArgo_eventDataTraj;
 COMPARISON_FLAG = 0;
 
 % array to store traj data from APMT technical data and from event data
-tabTrajIndexAll = [];
-tabTrajDataAll = [];
+NB_LINES = 10000;
+tabTrajIndexAll = nan(NB_LINES, 4);
+tabTrajDataAll = cell(NB_LINES, 1);
+lineNum = 1;
 
 % retrieve trajectory information from APMT technical data
 for idPack = 1:size(a_tabTech, 1)
@@ -81,15 +83,23 @@ for idPack = 1:size(a_tabTech, 1)
    uGroupList = unique(groupList(find(groupList > 0)));
    for idG = 1:length(uGroupList)
       idF = find(groupList == uGroupList(idG));
-      tabTrajIndexAll = [tabTrajIndexAll;
-         techData{idF(1)}.measCode cycleNumber profileNumber phaseNumber];
-      tabTrajDataAll = [tabTrajDataAll; {techData(idF)}];
+      tabTrajIndexAll(lineNum, :) = [techData{idF(1)}.measCode cycleNumber profileNumber phaseNumber];
+      tabTrajDataAll(lineNum) = {techData(idF)};
+      lineNum = lineNum + 1;
+      if (lineNum > size(tabTrajIndexAll, 1))
+         tabTrajIndexAll = cat(1, tabTrajIndexAll, nan(NB_LINES, 4));
+         tabTrajDataAll = cat(1, tabTrajDataAll, cell(NB_LINES, 1));
+      end
    end
    idF = find(groupList == 0);
    for idG = idF
-      tabTrajIndexAll = [tabTrajIndexAll;
-         techData{idG}.measCode cycleNumber profileNumber phaseNumber];
-      tabTrajDataAll = [tabTrajDataAll; {techData(idG)}];
+      tabTrajIndexAll(lineNum, :) = [techData{idG}.measCode cycleNumber profileNumber phaseNumber];
+      tabTrajDataAll(lineNum) = {techData(idG)};
+      lineNum = lineNum + 1;
+      if (lineNum > size(tabTrajIndexAll, 1))
+         tabTrajIndexAll = cat(1, tabTrajIndexAll, nan(NB_LINES, 4));
+         tabTrajDataAll = cat(1, tabTrajDataAll, cell(NB_LINES, 1));
+      end
    end
 end
 
@@ -101,17 +111,27 @@ if (~isempty(g_decArgo_eventDataTraj))
    uGroupList = unique(groupList(find(groupList > 0)));
    for idG = 1:length(uGroupList)
       idF = find(groupList == uGroupList(idG));
-      tabTrajIndexAll = [tabTrajIndexAll;
-         g_decArgo_eventDataTraj{idF(1)}.measCode g_decArgo_eventDataTraj{idF(1)}.cycleNumber g_decArgo_eventDataTraj{idF(1)}.patternNumber -1];
-      tabTrajDataAll = [tabTrajDataAll; {g_decArgo_eventDataTraj(idF)}];
+      tabTrajIndexAll(lineNum, :) = [g_decArgo_eventDataTraj{idF(1)}.measCode g_decArgo_eventDataTraj{idF(1)}.cycleNumber g_decArgo_eventDataTraj{idF(1)}.patternNumber -1];
+      tabTrajDataAll(lineNum) = {g_decArgo_eventDataTraj(idF)};
+      lineNum = lineNum + 1;
+      if (lineNum > size(tabTrajIndexAll, 1))
+         tabTrajIndexAll = cat(1, tabTrajIndexAll, nan(NB_LINES, 4));
+         tabTrajDataAll = cat(1, tabTrajDataAll, cell(NB_LINES, 1));
+      end
    end
    idF = find(groupList == 0);
    for idG = idF
-      tabTrajIndexAll = [tabTrajIndexAll;
-         g_decArgo_eventDataTraj{idG}.measCode g_decArgo_eventDataTraj{idG}.cycleNumber g_decArgo_eventDataTraj{idG}.patternNumber -1];
-      tabTrajDataAll = [tabTrajDataAll; {g_decArgo_eventDataTraj(idG)}];
+      tabTrajIndexAll(lineNum, :) = [g_decArgo_eventDataTraj{idG}.measCode g_decArgo_eventDataTraj{idG}.cycleNumber g_decArgo_eventDataTraj{idG}.patternNumber -1];
+      tabTrajDataAll(lineNum) = {g_decArgo_eventDataTraj(idG)};
+      lineNum = lineNum + 1;
+      if (lineNum > size(tabTrajIndexAll, 1))
+         tabTrajIndexAll = cat(1, tabTrajIndexAll, nan(NB_LINES, 4));
+         tabTrajDataAll = cat(1, tabTrajDataAll, cell(NB_LINES, 1));
+      end
    end
 end
+tabTrajIndexAll(lineNum:end, :) = [];
+tabTrajDataAll(lineNum:end, :) = [];
 
 if (~isempty(tabTrajIndexAll))
    
@@ -300,6 +320,8 @@ for idProf = 1:length(a_tabProfiles)
    datedMeasStruct.paramList = profile.paramList;
    datedMeasStruct.paramNumberWithSubLevels = profile.paramNumberWithSubLevels;
    datedMeasStruct.paramNumberOfSubLevels = profile.paramNumberOfSubLevels;
+   datedMeasStruct.paramQcNumberWithSubLevels = profile.paramQcNumberWithSubLevels;
+   datedMeasStruct.paramQcNumberOfSubLevels = profile.paramQcNumberOfSubLevels;
    datedMeasStruct.dateList = profile.dateList;
    
    dates = profile.dates;
@@ -312,7 +334,8 @@ for idProf = 1:length(a_tabProfiles)
       datedMeasStruct.ptsForDoxy = profile.ptsForDoxy(idDated, :);
    end
    datedMeasStruct.sensorNumber = profile.sensorNumber;
-   
+   datedMeasStruct.profNumForReport = profile.profNumForReport;
+
    o_tabTrajIndex = [o_tabTrajIndex;
       measCode  profile.cycleNumber profile.profileNumber profile.phaseNumber];
    o_tabTrajData = [o_tabTrajData; {{datedMeasStruct}}];
@@ -329,6 +352,8 @@ for idDrift = 1:length(a_tabDrift)
    datedMeasStruct.paramDataMode = drift.paramDataMode;
    datedMeasStruct.paramNumberWithSubLevels = drift.paramNumberWithSubLevels;
    datedMeasStruct.paramNumberOfSubLevels = drift.paramNumberOfSubLevels;
+   datedMeasStruct.paramQcNumberWithSubLevels = drift.paramQcNumberWithSubLevels;
+   datedMeasStruct.paramQcNumberOfSubLevels = drift.paramQcNumberOfSubLevels;
    datedMeasStruct.dateList = drift.dateList;
    datedMeasStruct.dates = drift.dates;
    datedMeasStruct.datesAdj = drift.datesAdj;
@@ -353,6 +378,8 @@ for idDesc2P = 1:length(a_tabDesc2Prof)
    datedMeasStruct.paramDataMode = desc2P.paramDataMode;
    datedMeasStruct.paramNumberWithSubLevels = desc2P.paramNumberWithSubLevels;
    datedMeasStruct.paramNumberOfSubLevels = desc2P.paramNumberOfSubLevels;
+   datedMeasStruct.paramQcNumberWithSubLevels = desc2P.paramQcNumberWithSubLevels;
+   datedMeasStruct.paramQcNumberOfSubLevels = desc2P.paramQcNumberOfSubLevels;
    datedMeasStruct.dateList = desc2P.dateList;
    datedMeasStruct.dates = desc2P.dates;
    datedMeasStruct.datesAdj = desc2P.datesAdj;
@@ -377,6 +404,8 @@ for idDrift = 1:length(a_tabDeepDrift)
    datedMeasStruct.paramDataMode = drift.paramDataMode;
    datedMeasStruct.paramNumberWithSubLevels = drift.paramNumberWithSubLevels;
    datedMeasStruct.paramNumberOfSubLevels = drift.paramNumberOfSubLevels;
+   datedMeasStruct.paramQcNumberWithSubLevels = drift.paramQcNumberWithSubLevels;
+   datedMeasStruct.paramQcNumberOfSubLevels = drift.paramQcNumberOfSubLevels;
    datedMeasStruct.dateList = drift.dateList;
    datedMeasStruct.dates = drift.dates;
    datedMeasStruct.datesAdj = drift.datesAdj;
@@ -396,15 +425,8 @@ for idProf = 1:length(a_tabProfiles)
    
    profile = a_tabProfiles(idProf);
    
-   idPres = find(strcmp({profile.paramList.name}, 'PRES') == 1);
-   if (~isempty(idPres))
-      if (~isempty(profile.paramNumberWithSubLevels))
-         idSub = find(profile.paramNumberWithSubLevels < idPres);
-         if (~isempty(idSub))
-            idPres = idPres + sum(profile.paramNumberOfSubLevels(idSub)) - length(idSub);
-         end
-      end
-      
+   [~, idPres, ~] = get_param_data_index(profile, 'PRES');
+   if (~isempty(idPres))           
       direction = 2;
       if (profile.direction == 'D')
          direction = 1;
@@ -414,7 +436,7 @@ for idProf = 1:length(a_tabProfiles)
       [~, idMax] = max(pres);
       
       profInfo = [profInfo;
-         profile.cycleNumber profile.profileNumber direction max(pres) idMax idProf];
+         profile.cycleNumber profile.profileNumber direction max(pres) idMax idProf profile.profNumForReport];
    end
 end
 
@@ -439,13 +461,15 @@ if (~isempty(profInfo))
          idProfMax = idProf(idMax);
          
          profile = a_tabProfiles(profInfo(idProfMax, 6));
-         
+
          datedMeasStruct = get_dated_meas_init_struct(cyNum, ...
             profNum, profile.phaseNumber);
-         
+
          datedMeasStruct.paramList = profile.paramList;
          datedMeasStruct.paramNumberWithSubLevels = profile.paramNumberWithSubLevels;
          datedMeasStruct.paramNumberOfSubLevels = profile.paramNumberOfSubLevels;
+         datedMeasStruct.paramQcNumberWithSubLevels = profile.paramQcNumberWithSubLevels;
+         datedMeasStruct.paramQcNumberOfSubLevels = profile.paramQcNumberOfSubLevels;
          datedMeasStruct.dateList = profile.dateList;
          datedMeasStruct.dates = profile.dates(profInfo(idProfMax, 5));
          datedMeasStruct.datesAdj = profile.datesAdj(profInfo(idProfMax, 5));
@@ -454,7 +478,8 @@ if (~isempty(profInfo))
             datedMeasStruct.ptsForDoxy = profile.ptsForDoxy(profInfo(idProfMax, 5), :);
          end
          datedMeasStruct.sensorNumber = profile.sensorNumber;
-         
+         datedMeasStruct.profNumForReport = profInfo(idProfMax, 7);
+
          o_tabTrajIndex = [o_tabTrajIndex;
             measCode cyNum profNum profile.phaseNumber];
          o_tabTrajData = [o_tabTrajData; {{datedMeasStruct}}];
@@ -486,10 +511,12 @@ for idSurf = 1:length(a_tabSurf)
    
    surfMeasStruct = get_dated_meas_init_struct(surf.cycleNumber, ...
       surf.profileNumber, surf.phaseNumber);
-   
+
    surfMeasStruct.paramList = surf.paramList;
    surfMeasStruct.paramNumberWithSubLevels = surf.paramNumberWithSubLevels;
    surfMeasStruct.paramNumberOfSubLevels = surf.paramNumberOfSubLevels;
+   surfMeasStruct.paramQcNumberWithSubLevels = surf.paramQcNumberWithSubLevels;
+   surfMeasStruct.paramQcNumberOfSubLevels = surf.paramQcNumberOfSubLevels;
    surfMeasStruct.dateList = surf.dateList;
    surfMeasStruct.dates = surf.dates;
    surfMeasStruct.datesAdj = surf.datesAdj;

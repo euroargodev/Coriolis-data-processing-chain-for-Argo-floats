@@ -634,6 +634,8 @@ if (~isempty(idDim))
          a_inputSchema.Variables(idVar).Dimensions(idDims(idDim)).Length = dimVal;
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;
@@ -794,7 +796,7 @@ if (~isempty(a_error))
    newChild = docNode.createElement('matlab_error');
 
    newChildBis = docNode.createElement('error_message');
-   textNode = regexprep(a_error.message, char(10), ': ');
+   textNode = regexprep(a_error.message, newline, ': ');
    newChildBis.appendChild(docNode.createTextNode(textNode));
    newChild.appendChild(newChildBis);
 

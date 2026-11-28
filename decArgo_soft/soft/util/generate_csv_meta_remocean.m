@@ -368,7 +368,7 @@ switch a_inputSensorName
       o_sensorName = [{'RADIOMETER_DOWN_IRR380'} {'RADIOMETER_DOWN_IRR412'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_PAR'}];
       o_sensorDimLevel = [201 202 203 204];
       o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-      o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];      
+      o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];      
       
    case 'ECO3'
       

@@ -70,9 +70,6 @@ global g_decArgo_sensorMountedOnFloat;
 % array to store GPS data
 global g_decArgo_gpsData;
 
-% array to store Iridium mail contents
-global g_decArgo_iridiumMailData;
-
 % generate nc flag
 global g_decArgo_generateNcFlag;
 
@@ -104,17 +101,16 @@ if (g_decArgo_realtimeFlag == 1)
    g_decArgo_reportStruct = add_cycle_number_in_report_struct(g_decArgo_reportStruct, g_decArgo_cycleNum);
 end
 
-fprintf('DEC_INFO: Float #%d Cycle #%d\n', ...
-   g_decArgo_floatNum, g_decArgo_cycleNum);
-
 % process decoded data
 
 switch (a_decoderId)
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-   case {401, 402}
-      % Arvor PFV2 8.01
-      % Arvor PFV2 8.02
+   case {401, 402, 403, 404}
+      % Arvor PFV2 8.01.S
+      % Arvor PFV2 8.02.S
+      % Arvor PFV2 8.51.R
+      % Arvor PFV2 8.03.S
 
       % get decoded data
       [tabSelfTest, tabTech1, tabTech2, tabEol, ...
@@ -152,7 +148,7 @@ switch (a_decoderId)
       end
 
       % compute the main dates of the cycle
-      cycleTimeData = compute_prv_dates_40x(tabSelfTest, tabTech1, tabTech2, tabEol, g_decArgo_cycleNum);
+      cycleTimeData = compute_prv_dates_pfv2(tabSelfTest, tabTech1, tabTech2, tabEol, g_decArgo_cycleNum, a_decoderId);
 
       % apply clock offset adjustment
       [desc2ParkProf, parkDriftProf, desc2ProfProf, profDriftProf, ascProf, inAirProf, ...
@@ -205,7 +201,7 @@ switch (a_decoderId)
       % process trajectory data for TRAJ NetCDF file
       [tabTrajNMeas, tabTrajNCycle, tabTechNMeas, tabTechAuxNMeas] = process_trajectory_data_40x( ...
          g_decArgo_cycleNum, a_deepCycleFlag, ...
-         g_decArgo_gpsData, g_decArgo_iridiumMailData, ...
+         g_decArgo_gpsData, ...
          cycleTimeData, ...
          tabSelfTest, tabTech1, tabTech2, tabEol, ...
          tabProfiles, parkDriftProf, desc2ProfProf, profDriftProf, inAirProf);
@@ -214,12 +210,12 @@ switch (a_decoderId)
       % TECH NetCDF file
 
       % store NetCDF technical data
-      [tabNcTechIndex, tabNcTechVal, tabTechNMeas, tabTechAuxNMeas] = store_tech_data_for_nc_pfv2( ...
-         tabSelfTest, tabTech1, tabTech2, tabEol, g_decArgo_cycleNum, tabTechNMeas, tabTechAuxNMeas);
+      [tabNcTechIndex, tabNcTechVal, tabTechNMeas, tabTechAuxNMeas, tabTrajNMeas] = store_tech_data_for_nc_pfv2( ...
+         tabSelfTest, tabTech1, tabTech2, tabEol, g_decArgo_cycleNum, tabTechNMeas, tabTechAuxNMeas, tabTrajNMeas);
 
       % store information on received file types
       [tabNcTechIndex, tabNcTechVal] = store_received_file_type_info_for_nc_pfv2( ...
-         a_deepCycleFlag, tabNcTechIndex, tabNcTechVal);
+         a_decodedDataTab, a_deepCycleFlag, tabNcTechIndex, tabNcTechVal);
 
    otherwise
       fprintf('WARNING: Float #%d: Nothing implemented yet in process_decoded_data_pfv2 for decoderId #%d\n', ...

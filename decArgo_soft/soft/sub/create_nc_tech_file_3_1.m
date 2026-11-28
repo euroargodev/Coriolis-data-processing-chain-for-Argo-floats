@@ -59,6 +59,15 @@ global g_decArgo_delayedModeFlag;
 % report information structure
 global g_decArgo_reportStruct;
 
+% generate NetCDF-4 flag for TECH_AUX file
+global g_decArgo_netCDF4FlagForTech;
+
+% deflate level to use
+global g_decArgo_netCDFDeflateLevel;
+
+% estimated default chunk size
+global g_decArgo_defaultChunkSize;
+
 
 % verbose mode flag
 VERBOSE_MODE = 1;
@@ -139,7 +148,12 @@ end
 currentDate = datestr(now_utc, 'yyyymmddHHMMSS');
 
 % create and open NetCDF file
-fCdf = netcdf.create(tmpNcPathFileName, 'NC_CLOBBER');
+mode = netcdf.getConstant('NC_CLOBBER');
+if (g_decArgo_netCDF4FlagForTech)
+   mode = bitor(mode, netcdf.getConstant('NETCDF4'));
+   mode = bitor(mode, netcdf.getConstant('CLASSIC_MODEL'));
+end
+fCdf = netcdf.create(tmpNcPathFileName, mode);
 if (isempty(fCdf))
    fprintf('ERROR: Unable to create NetCDF output file: %s\n', tmpNcPathFileName);
    return
@@ -162,6 +176,7 @@ try
    string2DimId = netcdf.defDim(fCdf, 'STRING2', 2);
 
    timeseriesFlag = 0;
+   nTechMeasurementDimId = -1;
    if (~isempty(a_tabTechNMeas) && (sum(cellfun(@length, {a_tabTechNMeas.tabMeas})) ~= 0))
       nTechMeasurementDimId = netcdf.defDim(fCdf, 'N_TECH_MEASUREMENT', sum(cellfun(@length, {a_tabTechNMeas.tabMeas})));
       timeseriesFlag = 1;
@@ -308,6 +323,28 @@ try
             end
          end
       end
+   end
+
+   % set deflate mechanism to selected parameters
+   if (g_decArgo_netCDF4FlagForTech)
+
+      % estimate default chunk size
+      if (isnan(g_decArgo_defaultChunkSize))
+         if (g_decArgo_realtimeFlag == 1)
+            tmpDirPathName= g_decArgo_ncTempDir;
+         else
+            tmpDirPathName = outputDirName;
+         end
+         g_decArgo_defaultChunkSize = estimate_default_chunk_size(tmpDirPathName, 'tmp');
+      end
+
+      % list of dimensions to deflate
+      deflateDimIdList = [nTechParamDimId nTechMeasurementDimId];
+
+      % assign a deflate function to the variables indexed by dimensions of the
+      % deflateDimList
+      fCdf = set_deflate_to_vars(fCdf, deflateDimIdList, ...
+         g_decArgo_netCDFDeflateLevel, g_decArgo_defaultChunkSize, tmpNcPathFileName);
    end
 
    % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

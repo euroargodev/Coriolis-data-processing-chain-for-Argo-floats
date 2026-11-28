@@ -54,8 +54,8 @@ global g_decArgo_qcNoQc;
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
 
-% TRAJ 3.2 file generation flag
-global g_decArgo_generateNcTraj32;
+% TRAJ file generation flag
+global g_decArgo_generateNcTraj;
 
 % configuration values
 global g_decArgo_dirOutputCsvFile;
@@ -282,7 +282,7 @@ for id = idCorList
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % adjust trajectory data
 
-   if (g_decArgo_generateNcTraj32 ~= 0)
+   if (g_decArgo_generateNcTraj ~= 0)
 
       adjFlag = 0;
       idNMeasList = find([o_tabTrajNMeas.outputCycleNumber] == cyNum);
@@ -305,24 +305,17 @@ for id = idCorList
                   presAdjValues = round(presAdjValues);
                end
 
-               % create array for adjusted data
+               % store adjusted data
                paramFillValue = get_prof_param_fill_value(tabMeas);
                if (isempty(tabMeas.paramDataAdj))
                   tabMeas.paramDataMode = repmat(' ', 1, length(tabMeas.paramList));
                   tabMeas.paramDataAdj = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
                end
-               if (isempty(tabMeas.paramDataAdjQc))
-                  tabMeas.paramDataAdjQc = ones(size(tabMeas.paramDataAdj, 1), length(tabMeas.paramList))*g_decArgo_qcDef;
-               end
-               if (isempty(tabMeas.paramDataAdjError))
-                  tabMeas.paramDataAdjError = repmat(double(paramFillValue), size(tabMeas.paramData, 1), 1);
-               end
-
-               % store adjusted data
                tabMeas.paramDataMode(idPres) = 'A';
                tabMeas.paramDataAdj(idNoDef, idPres) = presAdjValues;
-
-               tabMeas.paramDataAdjQc(idNoDef, idPres) = g_decArgo_qcNoQc;
+               if (~isempty(tabMeas.paramDataAdjQc))
+                  tabMeas.paramDataAdjQc(idNoDef, idPres) = g_decArgo_qcNoQc;
+               end
 
                nMeas.tabMeas(idMeas) = tabMeas;
                adjFlag = 1;

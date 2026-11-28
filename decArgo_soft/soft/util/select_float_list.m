@@ -22,6 +22,8 @@ function select_float_list
 % float reference file list
 FLOAT_REFERENCE_LIST = 'F:\ICE_check\ICE_check_lists\_tmp_prv_info.txt';
 % FLOAT_REFERENCE_LIST = 'F:\ICE_check\ICE_check_lists\_tmp_apx_info.txt';
+% FLOAT_REFERENCE_LIST = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp_prv_info.txt';
+% FLOAT_REFERENCE_LIST = 'C:\Users\jprannou\_RNU\TRAJ_DM_2026\list\_tmp.txt';
 FLOAT_REFERENCE_LIST = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp_prv_info.txt';
 
 % float file list to select
@@ -41,7 +43,10 @@ FLOAT_LIST = 'F:\ICE_check\ICE_check_lists\config_prv.txt';
 FLOAT_LIST = 'F:\ICE_check\ICE_check_lists\config_apx.txt';
 FLOAT_LIST = 'F:\ICE_check\ICE_check_lists\nke_ice_all_ice_detected.txt';
 FLOAT_LIST = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
-FLOAT_LIST = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_check_ice_floats_BK.txt';
+% FLOAT_LIST = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_check_ice_floats_BK.txt';
+
+% FLOAT_LIST = 'C:\Users\jprannou\_RNU\TRAJ_DM_2026\list\_coriolis_floats_in_ANDRO_2619.txt';
+% FLOAT_LIST = 'C:\Users\jprannou\_RNU\TRAJ_DM_2026\list\_DEP_available_for_first_check.txt';
 
 % directory to store the CSV file
 DIR_CSV_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\csv\';

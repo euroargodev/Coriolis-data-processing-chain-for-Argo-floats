@@ -69,6 +69,9 @@ global g_decArgo_cts5PhaseSurface;
 global g_decArgo_cts5Treat_RW;
 global g_decArgo_cts5Treat_DW;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 if (isempty(a_ramsesData))
    return
@@ -107,6 +110,9 @@ for idP = 1:length(a_ramsesData)
       g_decArgo_cycleNumFloat, g_decArgo_patternNumFloat, phaseNum, 0);
    profStruct.outputCycleNumber = g_decArgo_cycleNum;
    profStruct.sensorNumber = 109;
+   % if (g_decArgo_tempSpectralQc == 1)
+   %    profStruct.sensorNumber = 9;
+   % end
    profStruct.payloadSensorNumber = 14;
 
    % store data measurements
@@ -120,18 +126,18 @@ for idP = 1:length(a_ramsesData)
             paramJuld = get_netcdf_param_attributes('JULD');
             paramPres = get_netcdf_param_attributes('PRES');
             paramRadiometerIntegrationTime = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_INTEGRATION_TIME');
-            paramRadiometerPrePres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRE_PRES');
-            paramRadiometerPostPres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_POST_PRES');
-            paramRadiometerPreInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRE_INCLINATION');
-            paramRadiometerPostInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_POST_INCLINATION');
+            paramRadiometerBeforePres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_PRES');
+            paramRadiometerAfterPres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_AFTER_PRES');
+            paramRadiometerBeforeInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_INCLINATION');
+            paramRadiometerAfterInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_AFTER_INCLINATION');
             paramRadiometerDarkAverage = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_DARK_AVERAGE');
-            paramRawDownwellingIrradiance = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE');
+            paramRawDownwellingIrradianceSpectrum = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM');
 
             profStruct.paramList = [ ...
                paramPres paramRadiometerIntegrationTime ...
-               paramRadiometerPrePres paramRadiometerPostPres ...
-               paramRadiometerPreInclination paramRadiometerPostInclination ...
-               paramRadiometerDarkAverage paramRawDownwellingIrradiance];
+               paramRadiometerBeforePres paramRadiometerAfterPres ...
+               paramRadiometerBeforeInclination paramRadiometerAfterInclination ...
+               paramRadiometerDarkAverage paramRawDownwellingIrradianceSpectrum];
 
             % treatment type
             if (treatId == g_decArgo_cts5Treat_RW)

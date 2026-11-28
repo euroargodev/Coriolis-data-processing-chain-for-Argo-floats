@@ -69,8 +69,6 @@ global g_decArgo_cts5PhaseSurface;
 global g_decArgo_cts5Treat_RW;
 global g_decArgo_cts5Treat_DW;
 
-FITLM_MATLAB_FUNCTION_NOT_AVAILABLE = 0;
-
 
 if (isempty(a_sunaData))
    return
@@ -128,25 +126,14 @@ for idP = 1:length(a_sunaData)
             paramHumidityNitrate = get_netcdf_param_attributes('HUMIDITY_NITRATE');
             paramUvIntensityDarkNitrate = get_netcdf_param_attributes('UV_INTENSITY_DARK_NITRATE');
             paramUvIntensityDarkNitrateStd = get_netcdf_param_attributes('UV_INTENSITY_DARK_NITRATE_STD');
-            if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-               paramMolarNitrate = get_netcdf_param_attributes('MOLAR_NITRATE');
-            end
             paramFitErrorNitrate = get_netcdf_param_attributes('FIT_ERROR_NITRATE');
             paramUvIntensityNitrate = get_netcdf_param_attributes('UV_INTENSITY_NITRATE');
 
-            if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-               profStruct.paramList = [ ...
-                  paramPres paramTemp paramPsal ...
-                  paramTempNitrate paramTempSpectrophotometerNitrate paramHumidityNitrate ...
-                  paramUvIntensityDarkNitrate paramUvIntensityDarkNitrateStd paramMolarNitrate ...
-                  paramFitErrorNitrate paramUvIntensityNitrate];
-            else
-               profStruct.paramList = [ ...
-                  paramPres paramTemp paramPsal ...
-                  paramTempNitrate paramTempSpectrophotometerNitrate paramHumidityNitrate ...
-                  paramUvIntensityDarkNitrate paramUvIntensityDarkNitrateStd ...
-                  paramFitErrorNitrate paramUvIntensityNitrate];
-            end
+            profStruct.paramList = [ ...
+               paramPres paramTemp paramPsal ...
+               paramTempNitrate paramTempSpectrophotometerNitrate paramHumidityNitrate ...
+               paramUvIntensityDarkNitrate paramUvIntensityDarkNitrateStd ...
+               paramFitErrorNitrate paramUvIntensityNitrate];
 
             % treatment type
             if (treatId == g_decArgo_cts5Treat_RW)
@@ -167,17 +154,11 @@ for idP = 1:length(a_sunaData)
 
       profStruct.dateList = paramJuld;
 
-      if (FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-         profStruct.paramNumberWithSubLevels = 11;
-      else
-         profStruct.paramNumberWithSubLevels = 10;
-      end
+      profStruct.paramNumberWithSubLevels = 10;
       nbPix = size(data, 2) - 11;
       profStruct.paramNumberOfSubLevels = nbPix;
 
-      if (~FITLM_MATLAB_FUNCTION_NOT_AVAILABLE)
-         data(:, 10) = [];
-      end
+      data(:, 10) = [];
       profStruct.data = data(:, 2:end);
       profStruct.dates = data(:, 1);
       profStruct.datesAdj = adjust_time_cts5(profStruct.dates);

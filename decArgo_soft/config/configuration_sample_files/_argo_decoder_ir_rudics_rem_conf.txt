@@ -69,18 +69,6 @@ DIR_INPUT_RSYNC_DATA = C:\Users\jprannou\_DATA\IN\collecte_20151006\rsync_rudics
 DIR_INPUT_RSYNC_LOG = unused
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% DIRECTORY OF THE TECHNICAL PARAMETER NAME LISTS
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-DIR_INPUT_JSON_TECH_LABEL_FILE = C:\Users\jprannou\_RNU\DecArgo_info\_techParamNames\
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% DIRECTORY OF THE CONFIGURATION PARAMETER NAME LISTS
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-DIR_INPUT_JSON_CONF_LABEL_FILE = C:\Users\jprannou\_RNU\DecArgo_info\_configParamNames\
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % INPUT JSON META-DATA FILE DIRECTORY
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 

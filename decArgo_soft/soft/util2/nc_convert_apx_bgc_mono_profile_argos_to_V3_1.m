@@ -2033,7 +2033,7 @@ for idOutFile = 1:nbOutPutFile
       % create the parameter variable and attributes
       if (~var_is_present_dec_argo(fCdf, paramName))
          doubleType = 0;
-         if ((strncmp(paramName, 'RAW_DOWNWELLING_IRRADIANCE', length('RAW_DOWNWELLING_IRRADIANCE')) == 1) || ...
+         if ((strncmp(paramName, 'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM', length('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM')) == 1) || ...
                (strncmp(paramName, 'RAW_DOWNWELLING_PAR', length('RAW_DOWNWELLING_PAR')) == 1))
             doubleType = 1;
          end
@@ -3077,6 +3077,8 @@ if (~isempty(idDim))
          a_inputSchema.Variables(idVar).Dimensions(idDims(idDim)).Length = a_dimVal;
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;

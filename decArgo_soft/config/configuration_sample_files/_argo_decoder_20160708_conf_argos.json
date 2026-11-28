@@ -15,9 +15,6 @@
    "DIR_INPUT_RSYNC_DATA" : "",
    "DIR_INPUT_RSYNC_LOG" : "",
 
-   "DIR_INPUT_JSON_TECH_LABEL_FILE" : "/home/coriolis_dev/val/spool/co04/co0414/co041404/decArgo_20160708/decArgo_soft/config/techParamNames/", 
-   "DIR_INPUT_JSON_CONF_LABEL_FILE" : "/home/coriolis_dev/val/spool/co04/co0414/co041404/decArgo_20160708/decArgo_soft/config/configParamNames/",
-
    "DIR_INPUT_JSON_FLOAT_META_DATA_FILE" : "/home/coriolis_dev/val/spool/co04/co0414/co041404/decArgo_config_floats/json_float_meta_argos/",
 
    "IRIDIUM_DATA_DIRECTORY" : "",

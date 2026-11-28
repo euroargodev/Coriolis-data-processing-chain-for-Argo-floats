@@ -27,6 +27,12 @@ global g_decArgo_delayedModeFlag;
 % default values
 global g_decArgo_janFirst1950InMatlab;
 
+% default values
+global g_decArgo_dateDef;
+
+% delay to recover config messages before launch date
+global g_decArgo_maxIntervalToRecoverConfigMessageBeforeLaunchDate;
+
 % default values initialization
 init_default_values;
 
@@ -83,6 +89,14 @@ for idFloat = 1:nbFloats
    if (isempty(floatLoginName))
       return
    end
+
+   % find mission dates
+   idLog = find(numWmo == floatNum);
+   if (isempty(idLog))
+      return
+   end
+   floatLaunchDate = listLaunchDate(idLog);
+   floatEndDate = listEndDate(idLog);
    
    % create the output directory of this float
    floatOutputDirName = [outputDirName '/' floatLoginName '_' floatNumStr];
@@ -97,8 +111,33 @@ for idFloat = 1:nbFloats
    floatFiles = dir([inputDirName '/' floatLoginName '/' sprintf('%s*', floatLoginName)]);
    for idFile = 1:length(floatFiles)
       floatFileName = floatFiles(idFile).name;
-      floatFilePathName = [inputDirName '/' floatLoginName '/' floatFileName];
 
+      % retrieve float file date
+      idF1 = strfind(floatFileName, '.');
+      fileDateStr = floatFileName(idF1(2)+1:idF1(3)-1);
+      fileDate = datenum(fileDateStr, 'yyyymmddTHHMMSS') - g_decArgo_janFirst1950InMatlab;
+
+      if (fileDate < floatLaunchDate - g_decArgo_maxIntervalToRecoverConfigMessageBeforeLaunchDate)
+         fprintf('WARNING: Float #%d: file "%s" ignored because dated before float launch date (%s)\n', ...
+            floatNum, ...
+            floatFileName, julian_2_gregorian_dec_argo(floatLaunchDate));
+         continue
+      elseif (fileDate < floatLaunchDate)
+         fprintf('WARNING: Float #%d: file "%s" processed for configuration data only\n', ...
+            floatNum, ...
+            floatFileName);
+      end
+
+      if (floatEndDate ~= g_decArgo_dateDef)
+         if (fileDate > floatEndDate)
+            fprintf('WARNING: Float #%d: file "%s" ignored because dated after float end date (%s)\n', ...
+               floatNum, ...
+               floatFileName, julian_2_gregorian_dec_argo(floatEndDate));
+            continue
+         end
+      end
+
+      floatFilePathName = [inputDirName '/' floatLoginName '/' floatFileName];
       floatFileNameOut = floatFileName;
 
       % specific

@@ -28,8 +28,8 @@
       "CONF_PARAM_DEC_ID" : "MISSION-PRESSURE_DETECTION.P2",
       "CONF_PARAM_LABEL" : "Maximum number of days before starting mission (days)",
       "CONF_PARAM_DEFINITION" : "Maximum number of days before starting mission (days)",
-      "CONF_PARAM_NAME" : "CONFIG_AUX_PressureActivationTimeout_days",
-      "CONF_PARAM_DESCRIPTION" : "The pressure activation phase starts after the first successfull auto-test and ends (with the start of the float mission) at the end of the CONFIG_AUX_PressureActivationTimeout_days period. During this phase the float checks the external pressure and can start its mission as soon as a CONFIG_PressureActivation_dbar pressure is measured. At the end of this phase the mission will automatically start."
+      "CONF_PARAM_NAME" : "CONFIG_PressureActivationTimeout_days",
+      "CONF_PARAM_DESCRIPTION" : "The pressure activation phase starts after the first successfull auto-test and ends (with the start of the float mission) at the end of the CONFIG_PressureActivationTimeout_seconds period. During this phase the float checks the external pressure and can start its mission as soon as a CONFIG_PressureActivation_dbar pressure is measured."
    },
    "CONF_PARAM_5" :
    {
@@ -1550,5 +1550,37 @@
       "CONF_PARAM_DEFINITION" : "Sensor’s serial number",
       "CONF_PARAM_NAME" : "SENSOR_SERIAL_NO",
       "CONF_PARAM_DESCRIPTION" : "Serial number of the RBRargo3 sensor."
+   },
+   "CONF_PARAM_195" :
+   {
+      "CONF_PARAM_DEC_ID" : "MISC.P0",
+      "CONF_PARAM_LABEL" : "Profiling direction",
+      "CONF_PARAM_DEFINITION" : "Profiling direction",
+      "CONF_PARAM_NAME" : "CONFIG_Direction_NUMBER",
+      "CONF_PARAM_DESCRIPTION" : "Ascending = 1, Descending = 2, Ascending and Descending = 3"
+   },
+   "CONF_PARAM_196" :
+   {
+      "CONF_PARAM_DEC_ID" : "MISC.P1",
+      "CONF_PARAM_LABEL" : "Cut-off pressure of the ascent profile",
+      "CONF_PARAM_DEFINITION" : "Cut-off pressure of the ascent profile",
+      "CONF_PARAM_NAME" : "CONFIG_CTDPumpStopPressurePlusThreshold_dbar",
+      "CONF_PARAM_DESCRIPTION" : "The sum of CONFIG_CTDPumpStopPressure_dbar plus a pressure threshold or overlap (Poverlap). For PROVOR floats, Poverlap is defined as follows:  Poverlap = bin_size/2 for PROVOR floats with software versions < 5816A00 and ARVOR floats with software versions < 5605A00. Poverlap = 0.5 dbar for PROVOR floats with software versions >= 5816A00 and ARVOR floats with software versions >=5605A00."
+   },
+   "CONF_PARAM_197" :
+   {
+      "CONF_PARAM_DEC_ID" : "MISC.P2",
+      "CONF_PARAM_LABEL" : "Pressure offset between CTD and Optode sensors",
+      "CONF_PARAM_DEFINITION" : "Pressure offset between CTD and Optode sensors",
+      "CONF_PARAM_NAME" : "CONFIG_OptodeVerticalPressureOffset_dbar",
+      "CONF_PARAM_DESCRIPTION" : "vertical pressure offset due to the fact that the sensor is not exactly at the Ctd pressure"
+   },
+   "CONF_PARAM_198" :
+   {
+      "CONF_PARAM_DEC_ID" : "MISC.P3",
+      "CONF_PARAM_LABEL" : "Optode is mounted on an additional stick",
+      "CONF_PARAM_DEFINITION" : "Optode is mounted on an additional stick",
+      "CONF_PARAM_NAME" : "CONFIG_OptodeMeasurementsInAir_LOGICAL",
+      "CONF_PARAM_DESCRIPTION" : "Sensors can be mounted on a stick to perform measurements in Air. Values: Yes = 1, No = 0"
    }
 }

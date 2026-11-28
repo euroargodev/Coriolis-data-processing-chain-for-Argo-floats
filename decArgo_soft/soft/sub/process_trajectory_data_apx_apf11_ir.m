@@ -1014,6 +1014,7 @@ if (~isempty(ascentStartDate) && ...
             measStruct.paramList = profMax.paramList;
             measStruct.paramDataMode = profMax.paramDataMode;
             measStruct.paramData = profMax.data(idMax, :);
+            measStruct.profNumForReport = profMax.profNumForReport;
             if (~isempty(profMax.ptsForDoxy))
                measStruct.ptsForDoxy = profMax.ptsForDoxy(idMax, :);
             end
@@ -1042,6 +1043,7 @@ if (~isempty(ascentStartDate) && ...
          measStruct.paramList = profMax.paramList;
          measStruct.paramDataMode = profMax.paramDataMode;
          measStruct.paramData = profMax.data(idMax, :);
+         measStruct.profNumForReport = profMax.profNumForReport;
          if (~isempty(profMax.ptsForDoxy))
             measStruct.ptsForDoxy = profMax.ptsForDoxy(idMax, :);
          end

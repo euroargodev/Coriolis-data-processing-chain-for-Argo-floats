@@ -51,6 +51,10 @@ global g_decArgo_qcStrDef;
 global g_decArgo_qcStrNoQc;
 global g_decArgo_qcStrMissing;
 
+% QC flag values (numerical)
+global g_decArgo_qcDef;           % -1
+global g_decArgo_qcNoQc;          % 0
+
 % configuration values
 global g_decArgo_dirOutputNetcdfFile;
 
@@ -62,7 +66,6 @@ global g_decArgo_filesToMove;
 
 % global default values
 global g_decArgo_dateDef;
-global g_decArgo_qcDef;
 
 % decoder version
 global g_decArgo_decoderVersion;
@@ -78,6 +81,15 @@ global g_decArgo_paramProfAdjInfo;
 
 % max length allowed for VERTICAL_SAMPLING_SCHEME
 global g_decArgo_vssMaxLength;
+
+% generate NetCDF-4 flag for B-PROF file
+global g_decArgo_netCDF4FlagForBProf;
+
+% deflate level to use
+global g_decArgo_netCDFDeflateLevel;
+
+% estimated default chunk size
+global g_decArgo_defaultChunkSize;
 
 % json meta-data
 global g_decArgo_jsonMetaData;
@@ -114,7 +126,7 @@ if (bFileNeeded == 0)
    return
 end
 
-% retrieve histoy institution from META.json file
+% retrieve history institution from META.json file
 histoInstitutionMeta = '';
 if (~isempty(g_decArgo_jsonMetaData))
    if (isfield(g_decArgo_jsonMetaData, 'DATA_CENTRE'))
@@ -258,6 +270,8 @@ for idProf = 1:length(tabProfiles)
       nbProfLevels = 0;
       profSubLevels = [];
       paramNameSubLevels = [];
+      profQcSubLevels = [];
+      paramQcNameSubLevels = [];
       for idP = 1:nbProfToStore
          paramNameOfProf = [];
          prof = tabProfiles(idProfInFile(idP));
@@ -278,6 +292,14 @@ for idProf = 1:length(tabProfiles)
                      paramNameSubLevels = [paramNameSubLevels {parameterList(idParam).name}];
                   end
                end
+
+               if (~isempty(prof.paramQcNumberWithSubLevels))
+                  idF = find(prof.paramQcNumberWithSubLevels == idParam);
+                  if (~isempty(idF))
+                     profQcSubLevels = [profQcSubLevels prof.paramQcNumberOfSubLevels(idF)];
+                     paramQcNameSubLevels = [paramQcNameSubLevels {parameterList(idParam).name}];
+                  end
+               end
             end
          end
          nbProfParam = max(nbProfParam, length(unique(paramNameOfProf)));
@@ -293,6 +315,14 @@ for idProf = 1:length(tabProfiles)
             max(profSubLevels(find(strcmp(paramNameSubLevels, paramSubLevels{idParamSL}))))];
       end
       profSubLevels = sort(unique(dimSubLevels), 'descend');
+
+      paramQcSubLevels = unique(paramQcNameSubLevels, 'stable');
+      dimQcSubLevels = [];
+      for idParamQcSL = 1:length(paramQcSubLevels)
+         dimQcSubLevels = [dimQcSubLevels ...
+            max(profQcSubLevels(find(strcmp(paramQcNameSubLevels, paramQcSubLevels{idParamQcSL}))))];
+      end
+      profQcSubLevels = sort(unique(dimQcSubLevels), 'descend');
 
       if (nbProfParam > 0)
 
@@ -500,19 +530,7 @@ for idProf = 1:length(tabProfiles)
                                     else
                                        % some profile parameters have sublevels
                                        % retrieve the column(s) associated with the parameter data
-                                       idF = find(prof.paramNumberWithSubLevels < idParam);
-                                       if (isempty(idF))
-                                          firstCol = idParam;
-                                       else
-                                          firstCol = idParam + sum(prof.paramNumberOfSubLevels(idF)) - length(idF);
-                                       end
-
-                                       idF = find(prof.paramNumberWithSubLevels == idParam);
-                                       if (isempty(idF))
-                                          lastCol = firstCol;
-                                       else
-                                          lastCol = firstCol + prof.paramNumberOfSubLevels(idF) - 1;
-                                       end
+                                       [~, firstCol, lastCol] = get_param_data_index(prof, profParamName);
 
                                        paramData = profData(:, firstCol:lastCol);
                                        if (size(paramData, 2) == 1)
@@ -745,7 +763,12 @@ for idProf = 1:length(tabProfiles)
          currentDate = datestr(now_utc, 'yyyymmddHHMMSS');
 
          % create and open NetCDF file
-         fCdf = netcdf.create(tmpNcPathFileName, 'NC_CLOBBER');
+         mode = netcdf.getConstant('NC_CLOBBER');
+         if (g_decArgo_netCDF4FlagForBProf)
+            mode = bitor(mode, netcdf.getConstant('NETCDF4'));
+            mode = bitor(mode, netcdf.getConstant('CLASSIC_MODEL'));
+         end
+         fCdf = netcdf.create(tmpNcPathFileName, mode);
          if (isempty(fCdf))
             fprintf('ERROR: Unable to create NetCDF output file: %s\n', tmpNcPathFileName);
             return
@@ -776,9 +799,11 @@ for idProf = 1:length(tabProfiles)
             nProfDimId = netcdf.defDim(fCdf, 'N_PROF', nbProfInFile);
             nParamDimId = netcdf.defDim(fCdf, 'N_PARAM', nbProfParam);
             nLevelsDimId = netcdf.defDim(fCdf, 'N_LEVELS', nbProfLevels);
-            for idSL = 1:length(profSubLevels)
-               netcdf.defDim(fCdf, sprintf('N_VALUES%d', profSubLevels(idSL)), profSubLevels(idSL));
+            profSubLevelsAll = sort(unique([profSubLevels profQcSubLevels]), 'descend');
+            for idSL = 1:length(profSubLevelsAll)
+               netcdf.defDim(fCdf, sprintf('N_VALUES%d', profSubLevelsAll(idSL)), profSubLevelsAll(idSL));
             end
+
             % N_CALIB dimension is processed and created later
             nHistoryDimId = netcdf.defDim(fCdf, 'N_HISTORY', netcdf.getConstant('NC_UNLIMITED'));
 
@@ -786,8 +811,8 @@ for idProf = 1:length(tabProfiles)
                fprintf('N_PROF = %d\n', nbProfInFile);
                fprintf('N_PARAM = %d\n', nbProfParam);
                fprintf('N_LEVELS = %d\n', nbProfLevels);
-               for idSL = 1:length(profSubLevels)
-                  fprintf('N_SUBLEVELS%d = %d\n', profSubLevels(idSL), profSubLevels(idSL));
+               for idSL = 1:length(profSubLevelsAll)
+                  fprintf('N_SUBLEVELS%d = %d\n', profSubLevelsAll(idSL), profSubLevelsAll(idSL));
                end
             end
 
@@ -1016,11 +1041,10 @@ for idProf = 1:length(tabProfiles)
                      % find if this parameter has sublevels
                      paramWithSubLevels = 0;
                      if (~isempty(prof.paramNumberWithSubLevels))
-                        idF = find(prof.paramNumberWithSubLevels == idParam);
+                        idF = find(prof.paramNumberWithSubLevels == idParam, 1);
                         if (~isempty(idF))
                            paramWithSubLevels = 1;
                            paramSubLevelsDim = dimSubLevels(find(strcmp(profParamName, paramSubLevels), 1));
-                           %                            nValuesDimId = netcdf.inqDimID(fCdf, sprintf('N_VALUES%d', prof.paramNumberOfSubLevels(idF)));
                            nValuesDimId = netcdf.inqDimID(fCdf, sprintf('N_VALUES%d', paramSubLevelsDim));
                         end
                      end
@@ -1069,17 +1093,43 @@ for idProf = 1:length(tabProfiles)
                         end
                      end
 
+                     % find if this parameter QC has sublevels
+                     paramQcWithSubLevels = 0;
+                     if (~isempty(prof.paramQcNumberWithSubLevels))
+                        idF = find(prof.paramQcNumberWithSubLevels == idParam, 1);
+                        if (~isempty(idF))
+                           paramQcWithSubLevels = 1;
+                           paramSubLevelsDim = dimQcSubLevels(find(strcmp(profParamName, paramQcSubLevels), 1));
+                           nQcValuesDimId = netcdf.inqDimID(fCdf, sprintf('N_VALUES%d', paramSubLevelsDim));
+                        end
+                     end
+
                      % parameter QC variable and attributes
                      if ((profParam.paramType ~= 'c') && (profParam.paramType ~= 'j'))
 
                         profParamQcName = sprintf('%s_QC', profParam.name);
                         if (~var_is_present_dec_argo(fCdf, profParamQcName))
 
-                           profParamQcVarId = netcdf.defVar(fCdf, profParamQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
+                           if (paramQcWithSubLevels == 0)
+                              profParamQcVarId = netcdf.defVar(fCdf, profParamQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
 
-                           netcdf.putAtt(fCdf, profParamQcVarId, 'long_name', 'quality flag');
-                           netcdf.putAtt(fCdf, profParamQcVarId, 'conventions', 'Argo reference table 2');
-                           netcdf.putAtt(fCdf, profParamQcVarId, '_FillValue', ' ');
+                              netcdf.putAtt(fCdf, profParamQcVarId, 'long_name', 'quality flag');
+                              netcdf.putAtt(fCdf, profParamQcVarId, 'conventions', 'Argo reference table 2');
+                              netcdf.putAtt(fCdf, profParamQcVarId, '_FillValue', ' ');
+                           else
+                              % profParamQcVarId = netcdf.defVar(fCdf, profParamQcName, 'NC_BYTE', fliplr([nProfDimId nLevelsDimId nQcValuesDimId]));
+                              % 
+                              % netcdf.putAtt(fCdf, profParamQcVarId, 'long_name', 'quality flag');
+                              % netcdf.putAtt(fCdf, profParamQcVarId, 'flag_values', '0, 1, 2, 3, 4, 5, 8, 9');
+                              % netcdf.putAtt(fCdf, profParamQcVarId, 'flag_meanings', 'no_qc_performed good_data probably_good_data bad_data_that_are_potentially_correctable bad_data value_changed interpolated_value missing_value');
+                              % netcdf.putAtt(fCdf, profParamQcVarId, '_FillValue', intmin('int8'));
+
+                              profParamQcVarId = netcdf.defVar(fCdf, profParamQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId nQcValuesDimId]));
+
+                              netcdf.putAtt(fCdf, profParamQcVarId, 'long_name', 'quality flag');
+                              netcdf.putAtt(fCdf, profParamQcVarId, 'conventions', 'Argo reference table 2');
+                              netcdf.putAtt(fCdf, profParamQcVarId, '_FillValue', ' ');
+                           end
                         end
                      end
 
@@ -1131,11 +1181,26 @@ for idProf = 1:length(tabProfiles)
                         profParamAdjQcName = sprintf('%s_ADJUSTED_QC', profParam.name);
                         if (~var_is_present_dec_argo(fCdf, profParamAdjQcName))
 
-                           profParamAdjQcVarId = netcdf.defVar(fCdf, profParamAdjQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
+                           if (paramQcWithSubLevels == 0)
+                              profParamAdjQcVarId = netcdf.defVar(fCdf, profParamAdjQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
 
-                           netcdf.putAtt(fCdf, profParamAdjQcVarId, 'long_name', 'quality flag');
-                           netcdf.putAtt(fCdf, profParamAdjQcVarId, 'conventions', 'Argo reference table 2');
-                           netcdf.putAtt(fCdf, profParamAdjQcVarId, '_FillValue', ' ');
+                              netcdf.putAtt(fCdf, profParamAdjQcVarId, 'long_name', 'quality flag');
+                              netcdf.putAtt(fCdf, profParamAdjQcVarId, 'conventions', 'Argo reference table 2');
+                              netcdf.putAtt(fCdf, profParamAdjQcVarId, '_FillValue', ' ');
+                           else
+                              % profParamAdjQcVarId = netcdf.defVar(fCdf, profParamAdjQcName, 'NC_BYTE', fliplr([nProfDimId nLevelsDimId nQcValuesDimId]));
+                              % 
+                              % netcdf.putAtt(fCdf, profParamAdjQcVarId, 'long_name', 'quality flag');
+                              % netcdf.putAtt(fCdf, profParamAdjQcVarId, 'flag_values', '0, 1, 2, 3, 4, 5, 8, 9');
+                              % netcdf.putAtt(fCdf, profParamAdjQcVarId, 'flag_meanings', 'no_qc_performed good_data probably_good_data bad_data_that_are_potentially_correctable bad_data value_changed interpolated_value missing_value');
+                              % netcdf.putAtt(fCdf, profParamAdjQcVarId, '_FillValue', intmin('int8'));
+
+                              profParamAdjQcVarId = netcdf.defVar(fCdf, profParamAdjQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId nQcValuesDimId]));
+
+                              netcdf.putAtt(fCdf, profParamAdjQcVarId, 'long_name', 'quality flag');
+                              netcdf.putAtt(fCdf, profParamAdjQcVarId, 'conventions', 'Argo reference table 2');
+                              netcdf.putAtt(fCdf, profParamAdjQcVarId, '_FillValue', ' ');
+                           end
                         end
 
                         % parameter adjusted error variable and attributes
@@ -1235,6 +1300,28 @@ for idProf = 1:length(tabProfiles)
             netcdf.putAtt(fCdf, historyQcTestVarId, 'long_name', 'Documentation of tests performed, tests failed (in hex form)');
             netcdf.putAtt(fCdf, historyQcTestVarId, 'conventions', 'Write tests performed when ACTION=QCP$; tests failed when ACTION=QCF$');
             netcdf.putAtt(fCdf, historyQcTestVarId, '_FillValue', ' ');
+
+            % set deflate mechanism to selected parameters
+            if (g_decArgo_netCDF4FlagForBProf)
+
+               % estimate default chunk size
+               if (isnan(g_decArgo_defaultChunkSize))
+                  if (g_decArgo_realtimeFlag == 1)
+                     tmpDirPathName= g_decArgo_ncTempDir;
+                  else
+                     tmpDirPathName = outputDirName;
+                  end
+                  g_decArgo_defaultChunkSize = estimate_default_chunk_size(tmpDirPathName, 'tmp');
+               end
+
+               % list of dimensions to deflate
+               deflateDimIdList = [nParamDimId nLevelsDimId nHistoryDimId];
+
+               % assign a deflate function to the variables indexed by dimensions of the
+               % deflateDimList
+               fCdf = set_deflate_to_vars(fCdf, deflateDimIdList, ...
+                  g_decArgo_netCDFDeflateLevel, g_decArgo_defaultChunkSize, tmpNcPathFileName);
+            end
 
             %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
             % DEFINE MODE END
@@ -1538,194 +1625,157 @@ for idProf = 1:length(tabProfiles)
                         profParamAdjErrVarId = netcdf.inqVarID(fCdf, profParamAdjErrName);
                      end
 
-                     % prof.data is empty in 'default' primary profiles
-                     if (~isempty(prof.data))
+                     if (~isempty(prof.data)) % needed because prof.data is empty in 'default' primary profiles
 
-                        % parameter data
+                        % determine in which cas we are concerning PARAM and
+                        % PARAM_QC sublevels
                         if (isempty(prof.paramNumberWithSubLevels))
-
-                           % none of the profile parameters has sublevels
-                           paramData = prof.data(:, idParam);
-                           if (isempty(prof.dataQc))
-                              paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
-                              paramDataQcStr(find(paramData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
+                           dimCase = 1; % PARAM and PARAM_QC without sublevels
+                        else
+                           if (~any(prof.paramNumberWithSubLevels == idParam))
+                              dimCase = 1; % PARAM and PARAM_QC without sublevels
                            else
-                              paramDataQc = prof.dataQc(:, idParam);
-                              if (all(paramDataQc == g_decArgo_qcDef))
-                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
-                                 paramDataQcStr(find(paramData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
+                              if (isempty(prof.paramQcNumberWithSubLevels))
+                                 dimCase = 2; % PARAM with and PARAM_QC without sublevels
                               else
-                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, length(paramDataQc), 1);
-                                 idNoDef = find(paramDataQc ~= g_decArgo_qcDef);
-                                 paramDataQcStr(idNoDef) = num2str(paramDataQc(idNoDef));
-
-                                 if (~strcmp(profParam.name, 'PRES'))
-                                    profQualityFlag = compute_profile_quality_flag(paramDataQcStr);
-                                    profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
-                                    netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
-                                 end
-                              end
-                           end
-
-                           if (prof.direction == 'A')
-                              measIds = fliplr([1:length(paramData)]);
-                           else
-                              measIds = [1:length(paramData)];
-                           end
-                           netcdf.putVar(fCdf, profParamVarId, fliplr([profPos 0]), fliplr([1 length(paramData)]), paramData(measIds));
-
-                           if (~isempty(profParamQcVarId))
-                              netcdf.putVar(fCdf, profParamQcVarId, fliplr([profPos 0]), fliplr([1 length(paramData)]), paramDataQcStr(measIds));
-                           end
-
-                           if (~isempty(parameterDataMode) && (parameterDataMode(idParam) == 'A') && ...
-                                 (profParam.adjAllowed == 1) && (profParam.paramType ~= 'c') && (profParam.paramType ~= 'j'))
-
-                              % parameter adjusted data
-                              paramAdjData = prof.dataAdj(:, idParam);
-                              if (isempty(prof.dataAdjQc))
-                                 paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                                 paramAdjDataQcStr(find(paramAdjData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
-                              else
-                                 paramAdjDataQc = prof.dataAdjQc(:, idParam);
-                                 if (all(paramAdjDataQc == g_decArgo_qcDef))
-                                    paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                                    paramAdjDataQcStr(find(paramAdjData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
+                                 if (~any(prof.paramQcNumberWithSubLevels == idParam))
+                                    dimCase = 2; % PARAM with and PARAM_QC without sublevels
                                  else
-                                    paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, length(paramAdjData), 1);
-                                    idNoDef = find(paramAdjDataQc ~= g_decArgo_qcDef);
-                                    paramAdjDataQcStr(idNoDef) = num2str(paramAdjDataQc(idNoDef));
-
-                                    profQualityFlag = compute_profile_quality_flag(paramAdjDataQcStr);
-                                    profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
-                                    netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
-                                 end
-                              end
-
-                              netcdf.putVar(fCdf, profParamAdjVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjData)]), paramAdjData(measIds));
-
-                              netcdf.putVar(fCdf, profParamAdjQcVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjData)]), paramAdjDataQcStr(measIds));
-
-                              if (~isempty(prof.dataAdjError))
-                                 paramAdjDataError = prof.dataAdjError(:, idParam);
-                                 if (any(paramAdjDataError ~= profParam.fillValue))
-                                    netcdf.putVar(fCdf, profParamAdjErrVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjDataError)]), paramAdjDataError(measIds));
+                                    dimCase = 3; % PARAM and PARAM_QC with sublevels
                                  end
                               end
                            end
+                        end
 
-                        else % of if (isempty(prof.paramNumberWithSubLevels))
+                        % note that prof.dataQc can be empty in all cases
+                        % it can have been removed by the remove_data_qc function
+                        % (when not RTQC is applied)
+                        % it is empty for Apex floats
+                        % in such case we will initialize a new one 
 
-                           % some profile parameters have sublevels
+                        switch (dimCase)
+                           case 1
 
-                           % retrieve the column(s) associated with the parameter data
-                           idF = find(prof.paramNumberWithSubLevels < idParam);
-                           if (isempty(idF))
-                              firstCol = idParam;
-                           else
-                              firstCol = idParam + sum(prof.paramNumberOfSubLevels(idF)) - length(idF);
-                           end
+                              %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                              % PARAM and PARAM_QC without sublevels
 
-                           idF = find(prof.paramNumberWithSubLevels == idParam);
-                           if (isempty(idF))
-                              lastCol = firstCol;
-                           else
-                              lastCol = firstCol + prof.paramNumberOfSubLevels(idF) - 1;
-                           end
+                              [~, paramCol, ~] = get_param_data_index(prof, profParamName);
+                              [~, paramColQc, ~] = get_param_data_qc_index(prof, profParamName);
 
-                           paramData = prof.data(:, firstCol:lastCol);
-                           if (isempty(prof.dataQc))
-                              paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
-                              if (size(paramData, 2) == 1)
-                                 paramDataQcStr(find(paramData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
+                              % parameter and QC data
+                              paramData = prof.data(:, paramCol);
+                              if (isempty(prof.dataQc))
+                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
+                                 paramDataQcStr(paramData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
                               else
+                                 paramDataQc = prof.dataQc(:, paramColQc);
+                                 if (any(paramDataQc ~= g_decArgo_qcDef))
+                                    paramDataQcStr = repmat(g_decArgo_qcStrDef, length(paramDataQc), 1);
+                                    idNoDef = find(paramDataQc ~= g_decArgo_qcDef);
+                                    paramDataQcStr(idNoDef) = num2str(paramDataQc(idNoDef));
+
+                                    if (~strcmp(profParam.name, 'PRES'))
+                                       profQualityFlag = compute_profile_quality_flag(paramDataQcStr);
+                                       profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
+                                       netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
+                                    end
+                                 else
+                                    paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
+                                    paramDataQcStr(paramData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
+                                 end
+                              end
+
+                              if (prof.direction == 'A')
+                                 measIds = fliplr(1:length(paramData));
+                              else
+                                 measIds = 1:length(paramData);
+                              end
+                              netcdf.putVar(fCdf, profParamVarId, fliplr([profPos 0]), fliplr([1 length(paramData)]), paramData(measIds));
+                              if (~isempty(profParamQcVarId))
+                                 netcdf.putVar(fCdf, profParamQcVarId, fliplr([profPos 0]), fliplr([1 length(paramData)]), paramDataQcStr(measIds));
+                              end
+
+                              if (~isempty(parameterDataMode) && (parameterDataMode(idParam) == 'A') && ...
+                                    (profParam.adjAllowed == 1) && (profParam.paramType ~= 'c') && (profParam.paramType ~= 'j'))
+
+                                 % parameter adjusted and QC data
+                                 paramAdjData = prof.dataAdj(:, paramCol);
+                                 if (isempty(prof.dataAdjQc))
+                                    paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
+                                    paramAdjDataQcStr(paramAdjData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
+                                 else
+                                    paramAdjDataQc = prof.dataAdjQc(:, paramColQc);
+                                    if (any(paramAdjDataQc ~= g_decArgo_qcDef))
+                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, length(paramAdjData), 1);
+                                       idNoDef = find(paramAdjDataQc ~= g_decArgo_qcDef);
+                                       paramAdjDataQcStr(idNoDef) = num2str(paramAdjDataQc(idNoDef));
+
+                                       profQualityFlag = compute_profile_quality_flag(paramAdjDataQcStr);
+                                       profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
+                                       netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
+                                    else
+                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
+                                       paramAdjDataQcStr(paramAdjData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
+                                    end
+                                 end
+
+                                 netcdf.putVar(fCdf, profParamAdjVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjData)]), paramAdjData(measIds));
+                                 netcdf.putVar(fCdf, profParamAdjQcVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjData)]), paramAdjDataQcStr(measIds));
+
+                                 if (~isempty(prof.dataAdjError))
+                                    paramAdjDataError = prof.dataAdjError(:, idParam);
+                                    if (any(paramAdjDataError ~= profParam.fillValue))
+                                       netcdf.putVar(fCdf, profParamAdjErrVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjDataError)]), paramAdjDataError(measIds));
+                                    end
+                                 end
+                              end
+                              %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+                           case 2
+
+                              %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                              % PARAM with and PARAM_QC without sublevels
+
+                              [~, firstCol, lastCol] = get_param_data_index(prof, profParamName);
+                              [~, paramColQc, ~] = get_param_data_qc_index(prof, profParamName);
+
+                              % parameter and QC data
+                              paramData = prof.data(:, firstCol:lastCol);
+                              if (isempty(prof.dataQc))
+                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
                                  for idL = 1: size(paramData, 1)
                                     if (any(paramData(idL, :) ~= profParam.fillValue))
                                        paramDataQcStr(idL) = g_decArgo_qcStrNoQc;
                                     end
                                  end
-                              end
-                           else
-                              paramDataQc = prof.dataQc(:, idParam);
-                              if (all(paramDataQc == g_decArgo_qcDef))
-                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
-                                 if (size(paramData, 2) == 1)
-                                    paramDataQcStr(find(paramData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
+                              else
+                                 paramDataQc = prof.dataQc(:, paramColQc);
+                                 if (any(paramDataQc ~= g_decArgo_qcDef))
+                                    paramDataQcStr = repmat(g_decArgo_qcStrDef, length(paramDataQc), 1);
+                                    idNoDef = find(paramDataQc ~= g_decArgo_qcDef);
+                                    paramDataQcStr(idNoDef) = num2str(paramDataQc(idNoDef));
+
+                                    if (~strcmp(profParam.name, 'PRES'))
+                                       profQualityFlag = compute_profile_quality_flag(paramDataQcStr);
+                                       profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
+                                       netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
+                                    end
                                  else
+                                    paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
                                     for idL = 1: size(paramData, 1)
                                        if (any(paramData(idL, :) ~= profParam.fillValue))
                                           paramDataQcStr(idL) = g_decArgo_qcStrNoQc;
                                        end
                                     end
                                  end
+                              end
+
+                              if (prof.direction == 'A')
+                                 measIds = fliplr(1:size(paramData, 1));
                               else
-                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData, 1), 1);
-                                 idNoDef = find(paramDataQc ~= g_decArgo_qcDef);
-                                 paramDataQcStr(idNoDef) = num2str(paramDataQc(idNoDef));
-
-                                 if (~strcmp(profParam.name, 'PRES'))
-                                    profQualityFlag = compute_profile_quality_flag(paramDataQcStr);
-                                    profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
-                                    netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
-                                 end
+                                 measIds = 1:size(paramData, 1);
                               end
-                           end
-
-                           if (prof.direction == 'A')
-                              measIds = fliplr([1:size(paramData, 1)]);
-                           else
-                              measIds = [1:size(paramData, 1)];
-                           end
-                           if (size(paramData, 2) == 1)
-
-                              netcdf.putVar(fCdf, profParamVarId, fliplr([profPos 0]), fliplr([1 length(paramData)]), paramData(measIds));
-
-                              if (~isempty(profParamQcVarId))
-                                 netcdf.putVar(fCdf, profParamQcVarId, fliplr([profPos 0]), fliplr([1 length(paramDataQcStr)]), paramDataQcStr(measIds));
-                              end
-
-                              if (~isempty(parameterDataMode) && (parameterDataMode(idParam) == 'A') && ...
-                                    (profParam.adjAllowed == 1) && (profParam.paramType ~= 'c') && (profParam.paramType ~= 'j'))
-
-                                 % parameter adjusted data
-                                 paramAdjData = prof.dataAdj(:, firstCol:lastCol);
-                                 if (isempty(prof.dataAdjQc))
-                                    paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                                    paramAdjDataQcStr(find(paramAdjData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
-                                 else
-                                    paramAdjDataQc = prof.dataAdjQc(:, idParam);
-                                    if (all(paramAdjDataQc == g_decArgo_qcDef))
-                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                                       paramAdjDataQcStr(find(paramAdjData ~= profParam.fillValue)) = g_decArgo_qcStrNoQc;
-                                    else
-                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                                       idNoDef = find(paramAdjDataQc ~= g_decArgo_qcDef);
-                                       paramAdjDataQcStr(idNoDef) = num2str(paramAdjDataQc(idNoDef));
-
-                                       if (~strcmp(profParam.name, 'PRES'))
-                                          profQualityFlag = compute_profile_quality_flag(paramAdjDataQcStr);
-                                          profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
-                                          netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
-                                       end
-                                    end
-                                 end
-
-                                 netcdf.putVar(fCdf, profParamAdjVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjData)]), paramAdjData(measIds));
-
-                                 netcdf.putVar(fCdf, profParamAdjQcVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjData)]), paramAdjDataQcStr(measIds));
-
-                                 if (~isempty(prof.dataAdjError))
-                                    paramAdjDataError = prof.dataAdjError(:, firstCol:lastCol);
-                                    if (any(paramAdjDataError ~= profParam.fillValue))
-                                       netcdf.putVar(fCdf, profParamAdjErrVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjDataError)]), paramAdjDataError(measIds));
-                                    end
-                                 end
-                              end
-
-                           else % of if (size(paramData, 2) == 1)
-
                               netcdf.putVar(fCdf, profParamVarId, fliplr([profPos 0 0]), fliplr([1 size(paramData)]), paramData(measIds, :)');
-
                               if (~isempty(profParamQcVarId))
                                  netcdf.putVar(fCdf, profParamQcVarId, fliplr([profPos 0]), fliplr([1 length(paramDataQcStr)]), paramDataQcStr(measIds));
                               end
@@ -1733,7 +1783,7 @@ for idProf = 1:length(tabProfiles)
                               if (~isempty(parameterDataMode) && (parameterDataMode(idParam) == 'A') && ...
                                     (profParam.adjAllowed == 1) && (profParam.paramType ~= 'c') && (profParam.paramType ~= 'j'))
 
-                                 % parameter adjusted data
+                                 % parameter adjusted and QC data
                                  paramAdjData = prof.dataAdj(:, firstCol:lastCol);
                                  if (isempty(prof.dataAdjQc))
                                     paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
@@ -1743,29 +1793,22 @@ for idProf = 1:length(tabProfiles)
                                        end
                                     end
                                  else
-                                    paramAdjDataQc = prof.dataAdjQc(:, idParam);
-                                    if (all(paramAdjDataQc == g_decArgo_qcDef))
-                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
-                                       for idL = 1: size(paramAdjData, 1)
-                                          if (any(paramAdjData(idL, :) ~= profParam.fillValue))
-                                             paramAdjDataQcStr(idL) = g_decArgo_qcStrNoQc;
-                                          end
-                                       end
-                                    else
-                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
+                                    paramAdjDataQc = prof.dataAdjQc(:, paramColQc);
+                                    if (any(paramAdjDataQc ~= g_decArgo_qcDef))
+                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, length(paramAdjData), 1);
                                        idNoDef = find(paramAdjDataQc ~= g_decArgo_qcDef);
                                        paramAdjDataQcStr(idNoDef) = num2str(paramAdjDataQc(idNoDef));
 
-                                       if (~strcmp(profParam.name, 'PRES'))
-                                          profQualityFlag = compute_profile_quality_flag(paramAdjDataQcStr);
-                                          profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
-                                          netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
-                                       end
+                                       profQualityFlag = compute_profile_quality_flag(paramAdjDataQcStr);
+                                       profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
+                                       netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
+                                    else
+                                       paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData, 1), 1);
+                                       paramAdjDataQcStr(paramAdjData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
                                     end
                                  end
 
                                  netcdf.putVar(fCdf, profParamAdjVarId, fliplr([profPos 0 0]), fliplr([1 size(paramAdjData)]), paramAdjData(measIds, :)');
-
                                  netcdf.putVar(fCdf, profParamAdjQcVarId, fliplr([profPos 0]), fliplr([1 length(paramAdjData)]), paramAdjDataQcStr(measIds));
 
                                  if (~isempty(prof.dataAdjError))
@@ -1775,7 +1818,86 @@ for idProf = 1:length(tabProfiles)
                                     end
                                  end
                               end
-                           end
+                              %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+                           case 3
+
+                              %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+                              % PARAM and PARAM_QC with sublevels
+
+                              [~, firstCol, lastCol] = get_param_data_index(prof, profParamName);
+                              [~, firstColQc, lastColQc] = get_param_data_qc_index(prof, profParamName);
+
+                              % parameter and QC data
+                              paramData = prof.data(:, firstCol:lastCol);
+                              if (isempty(prof.dataQc))
+                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData));
+                                 paramDataQcStr(paramData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
+                              else
+                                 paramDataQc = prof.dataQc(:, firstColQc:lastColQc);
+                                 paramDataQcStr = repmat(g_decArgo_qcStrDef, size(paramData));
+                                 if (any(paramDataQc ~= g_decArgo_qcDef))
+                                    paramDataQcStr(paramDataQc ~= g_decArgo_qcDef) = num2str(paramDataQc(paramDataQc ~= g_decArgo_qcDef));
+
+                                    if (~strcmp(profParam.name, 'PRES'))
+                                       profQualityFlag = compute_profile_quality_flag(paramDataQcStr);
+                                       profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
+                                       netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
+                                    end
+                                 else
+                                    paramDataQcStr(paramData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
+                                 end
+                              end
+
+                              if (prof.direction == 'A')
+                                 measIds = fliplr(1:size(paramData, 1));
+                              else
+                                 measIds = 1:size(paramData, 1);
+                              end
+                              netcdf.putVar(fCdf, profParamVarId, fliplr([profPos 0 0]), fliplr([1 size(paramData)]), paramData(measIds, :)');
+                              if (~isempty(profParamQcVarId))
+                                 netcdf.putVar(fCdf, profParamQcVarId, fliplr([profPos 0 0]), fliplr([1 size(paramDataQcStr)]), paramDataQcStr(measIds, :)');
+                              end
+
+                              if (~isempty(parameterDataMode) && (parameterDataMode(idParam) == 'A') && ...
+                                    (profParam.adjAllowed == 1) && (profParam.paramType ~= 'c') && (profParam.paramType ~= 'j'))
+
+                                 % parameter adjusted and QC data
+                                 paramAdjData = prof.dataAdj(:, firstCol:lastCol);
+                                 if (isempty(prof.dataAdjQc))
+                                    paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData));
+                                    paramAdjDataQcStr(paramAdjData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
+                                 else
+                                    paramAdjDataQc = prof.dataAdjQc(:, firstColQc:lastColQc);
+                                    paramAdjDataQcStr = repmat(g_decArgo_qcStrDef, size(paramAdjData));
+                                    if (any(paramAdjDataQc ~= g_decArgo_qcDef))
+                                       paramAdjDataQcStr(paramAdjDataQc ~= g_decArgo_qcDef) = num2str(paramAdjDataQc(paramAdjDataQc ~= g_decArgo_qcDef));
+
+                                       if (~strcmp(profParam.name, 'PRES'))
+                                          profQualityFlag = compute_profile_quality_flag(paramAdjDataQcStr);
+                                          profileParamQcName = sprintf('PROFILE_%s_QC', profParam.name);
+                                          netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, profileParamQcName), profPos, 1, profQualityFlag);
+                                       end
+                                    else
+                                       paramAdjDataQcStr(paramAdjData ~= profParam.fillValue) = g_decArgo_qcStrNoQc;
+                                    end
+                                 end
+
+                                 netcdf.putVar(fCdf, profParamAdjVarId, fliplr([profPos 0 0]), fliplr([1 size(paramAdjData)]), paramAdjData(measIds, :)');
+                                 netcdf.putVar(fCdf, profParamAdjQcVarId, fliplr([profPos 0 0]), fliplr([1 size(paramAdjData)]), paramAdjDataQcStr(measIds, :)');
+
+                                 if (~isempty(prof.dataAdjError))
+                                    paramAdjDataError = prof.dataAdjError(:, firstCol:lastCol);
+                                    if (any(paramAdjDataError ~= profParam.fillValue))
+                                       netcdf.putVar(fCdf, profParamAdjErrVarId, fliplr([profPos 0 0]), fliplr([1 size(paramAdjDataError)]), paramAdjDataError(measIds, :)');
+                                    end
+                                 end
+                              end
+                              %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+                           otherwise
+                              fprintf('ERROR: Anomaly in ''%s'' file generation: Case #%d not managed\n', ...
+                                 ncFileName, dimCase);
                         end
                      end
                   end

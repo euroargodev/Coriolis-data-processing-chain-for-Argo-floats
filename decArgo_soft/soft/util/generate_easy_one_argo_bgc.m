@@ -13,12 +13,15 @@
 %         - 'param_name' value is not case sensitive
 %   no mandatory input parameters
 %   possible input parameters:
-%      inputDataDir  : top directory of input NetCDF files
-%      inputDataDoi  : DOI of the input data set (Argo monthly snapshot)
-%      csvOutputDir  : directory to store the CSV output data sets
-%      logDir        : directory to store the log file
-%      xmlReportDir  : directory to store the XML report
-%      xmlReportName : file name of the XML report
+%      inputDataDir            : top directory of input NetCDF files
+%      inputMinMaxDir          : directory of min/max test csv files
+%      inputDataDoi            : DOI of the input data set (Argo monthly snapshot)
+%      csvOutputDir            : directory to store the CSV output data sets
+%      logDir                  : directory to store the log file
+%      xmlReportDir            : directory to store the XML report
+%      xmlReportName           : file name of the XML report
+%      generateOutputAuditFlag : flag to generate output audit files
+%      auditOutputDir          : output audit files directory
 %
 % OUTPUT PARAMETERS :
 %
@@ -29,6 +32,12 @@
 % ------------------------------------------------------------------------------
 % RELEASES :
 %   09/22/2025 - RNU - V 0.1: creation
+%   07/07/2026 - RNU - V 1.0: first deployed version
+%   08/28/2026 - RNU - V 1.1: - update of index file headers (added the list of
+%                             parameters for 'data_mode' information)
+%                             - new selection for PTS data of BGCLite (Qc = '1',
+%                             '2' or '8' instead of Qc = '1' in previous
+%                             versions)
 % ------------------------------------------------------------------------------
 function generate_easy_one_argo_bgc(varargin)
 
@@ -38,7 +47,16 @@ function generate_easy_one_argo_bgc(varargin)
 % top directory of input NetCDF S-PROF files
 % (top directory of the DAC name directories (as in the GDAC))
 DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\IN\monoS_mini\';
-DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\IN\monoS\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\IN\monoS_20260628_92go\';
+
+% directory of min/max test excluded profiles
+% 3 files are expected:
+%   - drift_latest_exclusion.csv
+%   - drift_latest_new.csv
+%   - drift_latest_previous_reports.csv
+% in /home/oo26/coriolis/co05/co0508/etc/Report_ObjectiveAnalysisWarning/csv_drift 
+% or https://data-argo.ifremer.fr/etc/Report_ObjectiveAnalysisWarning/csv_drift/
+DIR_INPUT_MIN_MAX_CSV_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\IN\min_max_csv\';
 
 % DOI of the reference input data set
 INPUT_DATA_DOI = 'http://doi.org/10.17882/42182#114627';
@@ -52,11 +70,11 @@ DIR_LOG_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\log';
 % directory to store the xml report
 DIR_XML_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\xml\';
 
-% generate output MAT files
-GENERATE_OUTPUT_MAT_FLAG = 1;
+% generate output audit files
+GENERATE_OUTPUT_AUDIT_FLAG = 1;
 
-% top directory of output MAT files
-DIR_OUTPUT_MAT_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\OUT\';
+% top directory of output audit files
+DIR_OUTPUT_AUDIT_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\OUT_audit\';
 
 % CONFIGURATION - END
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -67,7 +85,7 @@ g_cogeoab_nbFilesToProcess = -1;
 
 % program version
 global g_cogeoab_generateEasyOneArgoBgcVersion;
-g_cogeoab_generateEasyOneArgoBgcVersion = '0.1';
+g_cogeoab_generateEasyOneArgoBgcVersion = '1.1';
 
 % berbose mode (for additionnal information on ignored data)
 global g_cogeoab_verboseMode;
@@ -83,14 +101,15 @@ g_cogeoab_nbProfToAllocate = 5000;
 
 % input parameters
 global g_cogeoab_dirInputNcFiles;
+global g_cogeoab_dirInputMinMaxFiles;
 global g_cogeoab_inputDataDoi;
 global g_cogeoab_dirOutputCsvFiles;
 global g_cogeoab_dirLogFile;
 global g_cogeoab_dirOutputXmlFile;
 global g_cogeoab_xmlReportFileName;
 global g_cogeoab_logFilePathName;
-global g_cogeoab_generateOutputMatFlag;
-global g_cogeoab_dirOutputMatFiles;
+global g_cogeoab_generateOutputAuditFlag;
+global g_cogeoab_dirOutputAuditFiles;
 
 % store DAC name from input directories
 global g_cogeoab_dacName;
@@ -109,6 +128,8 @@ g_cogeoab_reportXmlData = [];
 % date of the run
 global g_cogeoab_nowUtc;
 g_cogeoab_nowUtc = now_utc;
+% g_cogeoab_nowUtc = datenum('20260420', 'yyyymmdd') % for comparison of 2 run results
+
 global g_cogeoab_nowUtcStr;
 g_cogeoab_nowUtcStr = datestr(g_cogeoab_nowUtc, 'yyyy-mm-ddTHH:MM:SSZ');
 
@@ -119,76 +140,84 @@ g_cogeoab_tempoOutPutMatId = 1;
 
 logFileName = [];
 status = 'nok';
-% try
+try
 
-% startTime
-ticStartTime = tic;
+   % startTime
+   ticStartTime = tic;
 
-% store the start time of the run
-currentTime = datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ');
+   % store the start time of the run
+   currentTime = datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ');
 
-% init the XML report
-init_xml_report(currentTime);
+   % init the XML report
+   init_xml_report(currentTime);
 
-% get input parameters
-[inputError] = parse_input_param(varargin);
+   % get input parameters
+   [inputError] = parse_input_param(varargin);
 
-if (inputError == 0)
+   if (inputError == 0)
 
-   % set parameter default values
-   if (isempty(g_cogeoab_dirInputNcFiles))
-      g_cogeoab_dirInputNcFiles = DIR_INPUT_NC_FILES;
-   end
-   if (isempty(g_cogeoab_inputDataDoi))
-      g_cogeoab_inputDataDoi = INPUT_DATA_DOI;
-   end
-   if (isempty(g_cogeoab_dirOutputCsvFiles))
-      g_cogeoab_dirOutputCsvFiles = DIR_OUTPUT_CSV_FILES;
-   end
-   if (isempty(g_cogeoab_dirLogFile))
-      g_cogeoab_dirLogFile = DIR_LOG_FILE;
-   end
-   if (isempty(g_cogeoab_dirOutputXmlFile))
+      % set parameter default values
+      if (isempty(g_cogeoab_dirInputNcFiles))
+         g_cogeoab_dirInputNcFiles = DIR_INPUT_NC_FILES;
+      end
+      if (isempty(g_cogeoab_dirInputMinMaxFiles))
+         g_cogeoab_dirInputMinMaxFiles = DIR_INPUT_MIN_MAX_CSV_FILES;
+      end
+      if (isempty(g_cogeoab_inputDataDoi))
+         g_cogeoab_inputDataDoi = INPUT_DATA_DOI;
+      end
+      if (isempty(g_cogeoab_dirOutputCsvFiles))
+         g_cogeoab_dirOutputCsvFiles = DIR_OUTPUT_CSV_FILES;
+      end
+      if (isempty(g_cogeoab_dirLogFile))
+         g_cogeoab_dirLogFile = DIR_LOG_FILE;
+      end
+      if (isempty(g_cogeoab_dirOutputXmlFile))
+         g_cogeoab_dirOutputXmlFile = DIR_XML_FILE;
+      end
+      if (isempty(g_cogeoab_generateOutputAuditFlag))
+         g_cogeoab_generateOutputAuditFlag = GENERATE_OUTPUT_AUDIT_FLAG;
+      end
+      if (isempty(g_cogeoab_dirOutputAuditFiles))
+         g_cogeoab_dirOutputAuditFiles = DIR_OUTPUT_AUDIT_FILES;
+      end
+
+      % log file creation
+      if (~isempty(g_cogeoab_xmlReportFileName))
+         logFileName = [g_cogeoab_dirLogFile '/generate_easy_one_argo_bgc_' g_cogeoab_xmlReportFileName(10:end-4) '.log'];
+      else
+         logFileName = [g_cogeoab_dirLogFile '/generate_easy_one_argo_bgc_' currentTime '.log'];
+      end
+
+      g_cogeoab_logFilePathName = logFileName;
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+      % create the list of profiles to exclude (from min/max test)
+      create_excluded_profile_list;
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+      % process the files according to input and configuration parameters
+      generate_easy_one_argo_bgc_;
+
+      %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+      % finalize XML report
+      [status] = finalize_xml_report(ticStartTime, logFileName, []);
+
+   else
       g_cogeoab_dirOutputXmlFile = DIR_XML_FILE;
    end
-   if (isempty(g_cogeoab_generateOutputMatFlag))
-      g_cogeoab_generateOutputMatFlag = GENERATE_OUTPUT_MAT_FLAG;
-   end
-   if (isempty(g_cogeoab_dirOutputMatFiles))
-      g_cogeoab_dirOutputMatFiles = DIR_OUTPUT_MAT_FILES;
-   end
 
-   % log file creation
-   if (~isempty(g_cogeoab_xmlReportFileName))
-      logFileName = [g_cogeoab_dirLogFile '/generate_easy_one_argo_bgc_' g_cogeoab_xmlReportFileName(10:end-4) '.log'];
-   else
-      logFileName = [g_cogeoab_dirLogFile '/generate_easy_one_argo_bgc_' currentTime '.log'];
-   end
+catch
 
-   g_cogeoab_logFilePathName = logFileName;
-
-   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-   % process the files according to input and configuration parameters
-   generate_easy_one_argo_bgc_;
-
-   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   diary off;
 
    % finalize XML report
-   [status] = finalize_xml_report(ticStartTime, logFileName, []);
+   [status] = finalize_xml_report(ticStartTime, logFileName, lasterror);
 
-else
-   g_cogeoab_dirOutputXmlFile = DIR_XML_FILE;
 end
-
-% catch
-%
-%    diary off;
-%
-%    % finalize XML report
-%    [status] = finalize_xml_report(ticStartTime, logFileName, lasterror);
-%
-% end
 
 % create the XML report path file name
 if (~isempty(g_cogeoab_xmlReportFileName))
@@ -198,10 +227,114 @@ else
 end
 
 % save the XML report
-xmlwrite(xmlFileName, g_cogeoab_xmlReportDOMNode);
+writer = matlab.io.xml.dom.DOMWriter;
+writer.Configuration.FormatPrettyPrint = true;
+writeToFile(writer, g_cogeoab_xmlReportDOMNode, xmlFileName);
+
 % if (strcmp(status, 'nok') == 1)
 %    edit(xmlFileName);
 % end
+
+return
+
+% ------------------------------------------------------------------------------
+% Create the list of profiles that should be excluded from output dataset.
+%
+% There are 3 csv files of profiles excluded from min/max test:
+%   - drift_latest_exclusion.csv
+%   - drift_latest_new.csv
+%   - drift_latest_previous_reports.csv
+%
+% they are stored in:
+% in /home/oo26/coriolis/co05/co0508/etc/Report_ObjectiveAnalysisWarning/csv_drift 
+% or https://data-argo.ifremer.fr/etc/Report_ObjectiveAnalysisWarning/csv_drift/
+%
+% SYNTAX :
+%    create_excluded_profile_list
+%
+% INPUT PARAMETERS :
+%
+% OUTPUT PARAMETERS :
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   04/20/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function create_excluded_profile_list
+
+% excluded profile info
+global g_cogeoab_excluded_prof;
+g_cogeoab_excluded_prof = [];
+
+% input parameters
+global g_cogeoab_dirInputMinMaxFiles;
+
+
+for idLoop = 1:3
+   if (idLoop == 1)
+      fileName = 'drift_latest_exclusion.csv';
+   elseif (idLoop == 2)
+      fileName = 'drift_latest_new.csv';
+   elseif (idLoop == 3)
+      fileName = 'drift_latest_previous_reports.csv';
+   end
+   filePathName = [g_cogeoab_dirInputMinMaxFiles '/' fileName];
+   if ~(exist(filePathName, 'file') == 2)
+      fprintf('INFO: Missing  file : %s\n', filePathName);
+      continue
+   end
+
+   warning('off', 'MATLAB:table:ModifiedAndSavedVarnames');
+   dataTable = readtable(filePathName);
+   warning('on', 'MATLAB:table:ModifiedAndSavedVarnames');
+
+   wmoList = dataTable(:, 'WMO').Variables;
+   firstCycle = dataTable(:, 'FirstCycleInAlert').Variables;
+   lastCycle = dataTable(:, 'LastCycleInAlert').Variables;
+   dacList = dataTable(:, 'DAC').Variables;
+   piList = dataTable(:, 'PI').Variables;
+   piList = regexprep(piList, ' --> Exclusion List', '');
+   piList = regexprep(piList, ' --> Exclusion list', '');
+
+   for idL = 1:length(wmoList)
+      if (~isnan(wmoList(idL)))
+         if (~isnan(lastCycle(idL)))
+            cycleList = firstCycle(idL):lastCycle(idL);
+         else
+            cycleList = firstCycle(idL);
+         end
+         if (~isempty(g_cogeoab_excluded_prof))
+            idF = find([g_cogeoab_excluded_prof{:, 1}] == wmoList(idL));
+            if (~isempty(idF))
+               g_cogeoab_excluded_prof{idF, 2} = unique([g_cogeoab_excluded_prof{idF, 2} cycleList]);
+            else
+               g_cogeoab_excluded_prof{end+1, 1} = wmoList(idL);
+               g_cogeoab_excluded_prof{end, 2} = cycleList;
+               g_cogeoab_excluded_prof{end, 3} = dacList{idL};
+               g_cogeoab_excluded_prof{end, 4} = piList{idL};
+               g_cogeoab_excluded_prof{end, 5} = firstCycle(idL);
+               g_cogeoab_excluded_prof{end, 6} = lastCycle(idL);
+            end
+         else
+            g_cogeoab_excluded_prof{end+1, 1} = wmoList(idL);
+            g_cogeoab_excluded_prof{end, 2} = cycleList;
+            g_cogeoab_excluded_prof{end, 3} = dacList{idL};
+            g_cogeoab_excluded_prof{end, 4} = piList{idL};
+            g_cogeoab_excluded_prof{end, 5} = firstCycle(idL);
+            g_cogeoab_excluded_prof{end, 6} = lastCycle(idL);
+         end
+      end
+   end
+end
+
+if (~isempty(g_cogeoab_excluded_prof))
+   [~, idSort] = sort([g_cogeoab_excluded_prof{:, 1}]);
+   g_cogeoab_excluded_prof = g_cogeoab_excluded_prof(idSort, :);
+end
 
 return
 
@@ -229,44 +362,49 @@ function generate_easy_one_argo_bgc_
 
 % input parameters
 global g_cogeoab_dirInputNcFiles;
+global g_cogeoab_dirInputMinMaxFiles;
 global g_cogeoab_inputDataDoi;
 global g_cogeoab_dirOutputCsvFiles;
 global g_cogeoab_dirLogFile;
 global g_cogeoab_dirOutputXmlFile;
 global g_cogeoab_logFilePathName;
-global g_cogeoab_generateOutputMatFlag;
-global g_cogeoab_dirOutputMatFiles;
+global g_cogeoab_generateOutputAuditFlag;
+global g_cogeoab_dirOutputAuditFiles;
 
 % output directories
+global g_cogeoab_dirOutputCsvFileBgc;
+global g_cogeoab_dirOutputCsvFileBgcData;
+global g_cogeoab_dirOutputCsvFileBgcLite;
+global g_cogeoab_dirOutputCsvFileBgcLiteData;
 global g_cogeoab_dirOutputCsvFileDoxy;
 global g_cogeoab_dirOutputCsvFileDoxyData;
 global g_cogeoab_dirOutputCsvFileNitrate;
 global g_cogeoab_dirOutputCsvFileNitrateData;
 global g_cogeoab_dirOutputCsvFilePh;
 global g_cogeoab_dirOutputCsvFilePhData;
-global g_cogeoab_dirOutputCsvFileRadiometry;
-global g_cogeoab_dirOutputCsvFileRadiometryData;
 global g_cogeoab_dirOutputCsvFileChlaBbp;
 global g_cogeoab_dirOutputCsvFileChlaBbpData;
-global g_cogeoab_dirOutputCsvFileBgcLite;
-global g_cogeoab_dirOutputCsvFileBgcLiteData;
+global g_cogeoab_dirOutputCsvFileRadiometry;
+global g_cogeoab_dirOutputCsvFileRadiometryData;
 global g_cogeoab_dirOutputMatFile;
 
 % index files
+global g_cogeoab_indexFileBgc;
+global g_cogeoab_indexFileBgcLite;
 global g_cogeoab_indexFileDoxy;
 global g_cogeoab_indexFileNitrate;
 global g_cogeoab_indexFilePh;
-global g_cogeoab_indexFileRadiometry;
 global g_cogeoab_indexFileChlaBbp;
-global g_cogeoab_indexFileBgcLite;
+global g_cogeoab_indexFileRadiometry;
 
 % user report files
+global g_cogeoab_reportFileBgc;
+global g_cogeoab_reportFileBgcLite;
 global g_cogeoab_reportFileDoxy;
 global g_cogeoab_reportFileNitrate;
 global g_cogeoab_reportFilePh;
-global g_cogeoab_reportFileRadiometry;
 global g_cogeoab_reportFileChlaBbp;
-global g_cogeoab_reportFileBgcLite;
+global g_cogeoab_reportFileRadiometry;
 
 % time of the processed dataset
 global g_cogeoab_nowUtc;
@@ -298,21 +436,23 @@ global g_cogeoab_nbInputProfiles;
 g_cogeoab_nbInputProfiles = 0;
 
 % number of output files generated
+global g_cogeoab_nbOutputFilesBgc;
+global g_cogeoab_nbOutputFilesBgcLite;
 global g_cogeoab_nbOutputFilesDoxy;
 global g_cogeoab_nbOutputFilesNitrate;
 global g_cogeoab_nbOutputFilesPh;
-global g_cogeoab_nbOutputFilesRadiometry;
 global g_cogeoab_nbOutputFilesChlaBbp;
-global g_cogeoab_nbOutputFilesBgcLite;
+global g_cogeoab_nbOutputFilesRadiometry;
 global g_cogeoab_nbOutputFilesMat;
 global g_cogeoab_nbOutputProfMatExpected;
 global g_cogeoab_nbOutputProfMat;
+g_cogeoab_nbOutputFilesBgc = 0;
+g_cogeoab_nbOutputFilesBgcLite = 0;
 g_cogeoab_nbOutputFilesDoxy = 0;
 g_cogeoab_nbOutputFilesNitrate = 0;
 g_cogeoab_nbOutputFilesPh = 0;
-g_cogeoab_nbOutputFilesRadiometry = 0;
 g_cogeoab_nbOutputFilesChlaBbp = 0;
-g_cogeoab_nbOutputFilesBgcLite = 0;
+g_cogeoab_nbOutputFilesRadiometry = 0;
 g_cogeoab_nbOutputFilesMat = 0;
 g_cogeoab_nbOutputProfMatExpected = 0;
 g_cogeoab_nbOutputProfMat = 0;
@@ -326,60 +466,29 @@ tic;
 
 % print input parameter values in log file
 fprintf('\nINPUT PARAMETERS:\n');
-fprintf('DIR_INPUT_NC_FILES      : ''%s''\n', g_cogeoab_dirInputNcFiles);
-fprintf('INPUT_DATA_DOI          : ''%s''\n', g_cogeoab_inputDataDoi);
-fprintf('DIR_OUTPUT_CSV_FILES    : ''%s''\n', g_cogeoab_dirOutputCsvFiles);
-fprintf('DIR_LOG_FILE            : ''%s''\n', g_cogeoab_dirLogFile);
-fprintf('DIR_XML_FILE            : ''%s''\n', g_cogeoab_dirOutputXmlFile);
-fprintf('GENERATE_OUTPUT_MAT_FLAG: %d\n', g_cogeoab_generateOutputMatFlag);
-fprintf('DIR_OUTPUT_MAT_FILES    : ''%s''\n\n', g_cogeoab_dirOutputMatFiles);
+fprintf('DIR_INPUT_NC_FILES          : ''%s''\n', g_cogeoab_dirInputNcFiles);
+fprintf('DIR_INPUT_MIN_MAX_CSV_FILES : ''%s''\n', g_cogeoab_dirInputMinMaxFiles);
+fprintf('INPUT_DATA_DOI              : ''%s''\n', g_cogeoab_inputDataDoi);
+fprintf('DIR_OUTPUT_CSV_FILES        : ''%s''\n', g_cogeoab_dirOutputCsvFiles);
+fprintf('DIR_LOG_FILE                : ''%s''\n', g_cogeoab_dirLogFile);
+fprintf('DIR_XML_FILE                : ''%s''\n', g_cogeoab_dirOutputXmlFile);
+fprintf('GENERATE_OUTPUT_AUDIT_FLAG  : %d\n', g_cogeoab_generateOutputAuditFlag);
+fprintf('DIR_OUTPUT_AUDIT_FILES      : ''%s''\n\n', g_cogeoab_dirOutputAuditFiles);
 
 % load interpolation reference data
-load_bgc_levels_ref;
+load_eoa_levels_ref;
 
 % create output directories
 if ~(exist(g_cogeoab_dirOutputCsvFiles, 'dir') == 7)
    mkdir(g_cogeoab_dirOutputCsvFiles);
 end
-g_cogeoab_dirOutputCsvFileDoxy = [g_cogeoab_dirOutputCsvFiles '/EasyOneArgoDOXY_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
-if ~(exist(g_cogeoab_dirOutputCsvFileDoxy, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileDoxy);
+g_cogeoab_dirOutputCsvFileBgc = [g_cogeoab_dirOutputCsvFiles '/EasyOneArgoBGC_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
+if ~(exist(g_cogeoab_dirOutputCsvFileBgc, 'dir') == 7)
+   mkdir(g_cogeoab_dirOutputCsvFileBgc);
 end
-g_cogeoab_dirOutputCsvFileDoxyData = [g_cogeoab_dirOutputCsvFileDoxy '/data'];
-if ~(exist(g_cogeoab_dirOutputCsvFileDoxyData, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileDoxyData);
-end
-g_cogeoab_dirOutputCsvFileNitrate = [g_cogeoab_dirOutputCsvFiles '/EasyOneArgoNITRATE_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
-if ~(exist(g_cogeoab_dirOutputCsvFileNitrate, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileNitrate);
-end
-g_cogeoab_dirOutputCsvFileNitrateData = [g_cogeoab_dirOutputCsvFileNitrate '/data'];
-if ~(exist(g_cogeoab_dirOutputCsvFileNitrateData, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileNitrateData);
-end
-g_cogeoab_dirOutputCsvFilePh = [g_cogeoab_dirOutputCsvFiles '/EasyOneArgoPH_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
-if ~(exist(g_cogeoab_dirOutputCsvFilePh, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFilePh);
-end
-g_cogeoab_dirOutputCsvFilePhData = [g_cogeoab_dirOutputCsvFilePh '/data'];
-if ~(exist(g_cogeoab_dirOutputCsvFilePhData, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFilePhData);
-end
-g_cogeoab_dirOutputCsvFileRadiometry = [g_cogeoab_dirOutputCsvFiles '/EasyOneArgoRADIOMETRY_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
-if ~(exist(g_cogeoab_dirOutputCsvFileRadiometry, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileRadiometry);
-end
-g_cogeoab_dirOutputCsvFileRadiometryData = [g_cogeoab_dirOutputCsvFileRadiometry '/data'];
-if ~(exist(g_cogeoab_dirOutputCsvFileRadiometryData, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileRadiometryData);
-end
-g_cogeoab_dirOutputCsvFileChlaBbp = [g_cogeoab_dirOutputCsvFiles '/EasyOneArgoCHLA_BBP_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
-if ~(exist(g_cogeoab_dirOutputCsvFileChlaBbp, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileChlaBbp);
-end
-g_cogeoab_dirOutputCsvFileChlaBbpData = [g_cogeoab_dirOutputCsvFileChlaBbp '/data'];
-if ~(exist(g_cogeoab_dirOutputCsvFileChlaBbpData, 'dir') == 7)
-   mkdir(g_cogeoab_dirOutputCsvFileChlaBbpData);
+g_cogeoab_dirOutputCsvFileBgcData = [g_cogeoab_dirOutputCsvFileBgc '/data'];
+if ~(exist(g_cogeoab_dirOutputCsvFileBgcData, 'dir') == 7)
+   mkdir(g_cogeoab_dirOutputCsvFileBgcData);
 end
 g_cogeoab_dirOutputCsvFileBgcLite = [g_cogeoab_dirOutputCsvFiles '/EasyOneArgoBGCLite_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
 if ~(exist(g_cogeoab_dirOutputCsvFileBgcLite, 'dir') == 7)
@@ -389,31 +498,74 @@ g_cogeoab_dirOutputCsvFileBgcLiteData = [g_cogeoab_dirOutputCsvFileBgcLite '/dat
 if ~(exist(g_cogeoab_dirOutputCsvFileBgcLiteData, 'dir') == 7)
    mkdir(g_cogeoab_dirOutputCsvFileBgcLiteData);
 end
-if (g_cogeoab_generateOutputMatFlag)
-   if ~(exist(g_cogeoab_dirOutputMatFiles, 'dir') == 7)
-      mkdir(g_cogeoab_dirOutputMatFiles);
+
+if (g_cogeoab_generateOutputAuditFlag)
+   if ~(exist(g_cogeoab_dirOutputAuditFiles, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputAuditFiles);
    end
-   g_cogeoab_dirOutputMatFile = [g_cogeoab_dirOutputMatFiles '/EasyOneArgoBGCLite_audit_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
+   g_cogeoab_dirOutputCsvFileDoxy = [g_cogeoab_dirOutputAuditFiles '/EasyOneArgoDOXY_audit_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
+   if ~(exist(g_cogeoab_dirOutputCsvFileDoxy, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileDoxy);
+   end
+   g_cogeoab_dirOutputCsvFileDoxyData = [g_cogeoab_dirOutputCsvFileDoxy '/data'];
+   if ~(exist(g_cogeoab_dirOutputCsvFileDoxyData, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileDoxyData);
+   end
+   g_cogeoab_dirOutputCsvFileNitrate = [g_cogeoab_dirOutputAuditFiles '/EasyOneArgoNITRATE_audit_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
+   if ~(exist(g_cogeoab_dirOutputCsvFileNitrate, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileNitrate);
+   end
+   g_cogeoab_dirOutputCsvFileNitrateData = [g_cogeoab_dirOutputCsvFileNitrate '/data'];
+   if ~(exist(g_cogeoab_dirOutputCsvFileNitrateData, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileNitrateData);
+   end
+   g_cogeoab_dirOutputCsvFilePh = [g_cogeoab_dirOutputAuditFiles '/EasyOneArgoPH_audit_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
+   if ~(exist(g_cogeoab_dirOutputCsvFilePh, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFilePh);
+   end
+   g_cogeoab_dirOutputCsvFilePhData = [g_cogeoab_dirOutputCsvFilePh '/data'];
+   if ~(exist(g_cogeoab_dirOutputCsvFilePhData, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFilePhData);
+   end
+   g_cogeoab_dirOutputCsvFileChlaBbp = [g_cogeoab_dirOutputAuditFiles '/EasyOneArgoCHLA_BBP_audit_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
+   if ~(exist(g_cogeoab_dirOutputCsvFileChlaBbp, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileChlaBbp);
+   end
+   g_cogeoab_dirOutputCsvFileChlaBbpData = [g_cogeoab_dirOutputCsvFileChlaBbp '/data'];
+   if ~(exist(g_cogeoab_dirOutputCsvFileChlaBbpData, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileChlaBbpData);
+   end
+   g_cogeoab_dirOutputCsvFileRadiometry = [g_cogeoab_dirOutputAuditFiles '/EasyOneArgoRADIOMETRY_audit_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
+   if ~(exist(g_cogeoab_dirOutputCsvFileRadiometry, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileRadiometry);
+   end
+   g_cogeoab_dirOutputCsvFileRadiometryData = [g_cogeoab_dirOutputCsvFileRadiometry '/data'];
+   if ~(exist(g_cogeoab_dirOutputCsvFileRadiometryData, 'dir') == 7)
+      mkdir(g_cogeoab_dirOutputCsvFileRadiometryData);
+   end
+   g_cogeoab_dirOutputMatFile = [g_cogeoab_dirOutputAuditFiles '/EasyOneArgoBGCLite_audit_' datestr(g_cogeoab_nowUtc, 'yyyymmddTHHMMSSZ')];
    if ~(exist(g_cogeoab_dirOutputMatFile, 'dir') == 7)
       mkdir(g_cogeoab_dirOutputMatFile);
    end
 end
 
 % set index file names
+g_cogeoab_indexFileBgc = [g_cogeoab_dirOutputCsvFileBgc '/EasyOneArgoBGC_index.csv'];
+g_cogeoab_indexFileBgcLite = [g_cogeoab_dirOutputCsvFileBgcLite '/EasyOneArgoBGCLite_index.csv'];
 g_cogeoab_indexFileDoxy = [g_cogeoab_dirOutputCsvFileDoxy '/EasyOneArgoDOXY_index.csv'];
 g_cogeoab_indexFileNitrate = [g_cogeoab_dirOutputCsvFileNitrate '/EasyOneArgoNITRATE_index.csv'];
 g_cogeoab_indexFilePh = [g_cogeoab_dirOutputCsvFilePh '/EasyOneArgoPH_index.csv'];
-g_cogeoab_indexFileRadiometry = [g_cogeoab_dirOutputCsvFileRadiometry '/EasyOneArgoRADIOMETRY_index.csv'];
 g_cogeoab_indexFileChlaBbp = [g_cogeoab_dirOutputCsvFileChlaBbp '/EasyOneArgoCHLA_BBP_index.csv'];
-g_cogeoab_indexFileBgcLite = [g_cogeoab_dirOutputCsvFileBgcLite '/EasyOneArgoBGCLite_index.csv'];
+g_cogeoab_indexFileRadiometry = [g_cogeoab_dirOutputCsvFileRadiometry '/EasyOneArgoRADIOMETRY_index.csv'];
 
 % set report file names
+g_cogeoab_reportFileBgc = [g_cogeoab_dirOutputCsvFileBgc '/EasyOneArgoBGC_report.txt'];
+g_cogeoab_reportFileBgcLite = [g_cogeoab_dirOutputCsvFileBgcLite '/EasyOneArgoBGCLite_report.txt'];
 g_cogeoab_reportFileDoxy = [g_cogeoab_dirOutputCsvFileDoxy '/EasyOneArgoDOXY_report.txt'];
 g_cogeoab_reportFileNitrate = [g_cogeoab_dirOutputCsvFileNitrate '/EasyOneArgoNITRATE_report.txt'];
 g_cogeoab_reportFilePh = [g_cogeoab_dirOutputCsvFilePh '/EasyOneArgoPH_report.txt'];
-g_cogeoab_reportFileRadiometry = [g_cogeoab_dirOutputCsvFileRadiometry '/EasyOneArgoRADIOMETRY_report.txt'];
 g_cogeoab_reportFileChlaBbp = [g_cogeoab_dirOutputCsvFileChlaBbp '/EasyOneArgoCHLA_BBP_report.txt'];
-g_cogeoab_reportFileBgcLite = [g_cogeoab_dirOutputCsvFileBgcLite '/EasyOneArgoBGCLite_report.txt'];
+g_cogeoab_reportFileRadiometry = [g_cogeoab_dirOutputCsvFileRadiometry '/EasyOneArgoRADIOMETRY_report.txt'];
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % process input directory
@@ -431,11 +583,6 @@ for idDir = 1:length(dirNames)
    if (strcmp(dacName, '.') || strcmp(dacName, '..'))
       continue
    end
-
-   % if (~strcmp(dacName, 'coriolis'))
-   %    a=1
-   %    continue
-   % end
 
    fprintf('Processing DAC %s:\n', dacName);
    g_cogeoab_dacName = dacName;
@@ -455,7 +602,14 @@ for idDir = 1:length(dirNames)
 
       fprintf('%04d/%04d %s\n', idFDir-2, length(floatDirNames)-2, floatDirName);
 
+      % list of profiles for this float
       profFiles = dir([floatDirPath '/' floatDirName '/profiles/S*' floatDirName '*.nc']);
+
+      % check that there is only one file ('SD*.nc' or 'SR*.nc') for each cycle
+      % and direction + exclude profiles rejected by the min/max test
+      profFiles = clean_profile_file_list(profFiles, str2double(floatDirName));
+
+      % process remaining profiles
       for idFFile = 1:length(profFiles)
 
          profFilePathName = [floatDirPath '/' floatDirName '/profiles/' profFiles(idFFile).name];
@@ -488,6 +642,83 @@ ellapsedTime = toc;
 fprintf('done (Elapsed time is %.1f seconds)\n', ellapsedTime);
 
 diary off;
+
+return
+
+% ------------------------------------------------------------------------------
+% Check that both 'D' and 'R' data mode mono-cycle S profiles are not present
+% for the same cycle and direction (and remove the 'R' data mode ones from the
+% list of profiles in such case).
+% Exclude the profiles rejected by the min/max test.
+%
+% SYNTAX :
+%  [o_profFiles] = clean_profile_file_list(a_profFiles, a_floatNum)
+%
+% INPUT PARAMETERS :
+%   a_profFiles : input profile list
+%   a_floatNum  : float WMO number
+%
+% OUTPUT PARAMETERS :
+%   o_profFiles : output profile list
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   03/16/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_profFiles] = clean_profile_file_list(a_profFiles, a_floatNum)
+
+% output parameters initialization
+o_profFiles = a_profFiles;
+
+% excluded profile info
+global g_cogeoab_excluded_prof;
+
+
+% collect information on input profiles
+profInfo = ones(length(o_profFiles), 3);
+for idP = 1:length(o_profFiles)
+   profFileName = o_profFiles(idP).name;
+   idFus = strfind(profFileName, '_');
+   cyNum = str2double(profFileName(idFus+1:idFus+3));
+   if (any(strfind(profFileName, 'D.nc')))
+      dir = 1;
+   else
+      dir = 2;
+   end
+   if (strcmp(profFileName(1:2), 'SD'))
+      dm = 1;
+   else
+      dm = 0;
+   end
+   profInfo(idP, :) = [cyNum, dir, dm];
+end
+
+% check that 'D' and 'R' data modes are not simultaneously present for the same
+% cycle and direction
+profRtListId = find(profInfo(:, 3) == 0);
+idDel = [];
+for idP = profRtListId'
+   if (any((profInfo(:, 1) == profInfo(idP, 1)) & ...
+         (profInfo(:, 2) == profInfo(idP, 2)) & (profInfo(:, 3) == 1)))
+      idDel = [idDel; idP];
+   end
+end
+
+% excude profiles rejected by the min/max test
+if (~isempty(g_cogeoab_excluded_prof))
+   idF = find([g_cogeoab_excluded_prof{:, 1}] == a_floatNum);
+   if (~isempty(idF))
+      excludedCycleList = g_cogeoab_excluded_prof{idF, 2};
+      idF = find((profInfo(:, 2) == 2) & (ismember(profInfo(:, 1), excludedCycleList)));
+      idDel = [idDel; idF];
+   end
+end
+
+o_profFiles(unique(idDel)) = [];
 
 return
 
@@ -533,9 +764,10 @@ global g_cogeoab_janFirst1950InMatlab;
 global g_cogeoab_nbInputProfiles;
 
 % input parameters
-global g_cogeoab_generateOutputMatFlag;
+global g_cogeoab_generateOutputAuditFlag;
 
-global g_cogeoab_bgcLevels;
+% defined levels of vertical interpolation grid
+global g_cogeoab_eoaLevels;
 
 % store DAC from input directories
 global g_cogeoab_dacName;
@@ -564,12 +796,18 @@ wantedVars = [ ...
    {'LATITUDE'} ...
    {'LONGITUDE'} ...
    {'POSITION_QC'} ...
+   {'PRES'} ...
+   {'PRES_QC'} ...
    {'PRES_ADJUSTED'} ...
    {'PRES_ADJUSTED_QC'} ...
    {'PRES_ADJUSTED_ERROR'} ...
+   {'TEMP'} ...
+   {'TEMP_QC'} ...
    {'TEMP_ADJUSTED'} ...
    {'TEMP_ADJUSTED_QC'} ...
    {'TEMP_ADJUSTED_ERROR'} ...
+   {'PSAL'} ...
+   {'PSAL_QC'} ...
    {'PSAL_ADJUSTED'} ...
    {'PSAL_ADJUSTED_QC'} ...
    {'PSAL_ADJUSTED_ERROR'} ...
@@ -582,40 +820,49 @@ wantedVars = [ ...
    {'PH_IN_SITU_TOTAL_ADJUSTED'} ...
    {'PH_IN_SITU_TOTAL_ADJUSTED_QC'} ...
    {'PH_IN_SITU_TOTAL_ADJUSTED_ERROR'} ...
+   {'CHLA_ADJUSTED'} ...
+   {'CHLA_ADJUSTED_QC'} ...
+   {'CHLA_ADJUSTED_ERROR'} ...
+   {'CHLA_FLUORESCENCE_ADJUSTED'} ...
+   {'CHLA_FLUORESCENCE_ADJUSTED_QC'} ...
+   {'CHLA_FLUORESCENCE_ADJUSTED_ERROR'} ...
+   {'BBP700_ADJUSTED'} ...
+   {'BBP700_ADJUSTED_QC'} ...
+   {'BBP700_ADJUSTED_ERROR'} ...
    {'DOWN_IRRADIANCE380_ADJUSTED'} ...
    {'DOWN_IRRADIANCE380_ADJUSTED_QC'} ...
    {'DOWN_IRRADIANCE380_ADJUSTED_ERROR'} ...
    {'DOWN_IRRADIANCE412_ADJUSTED'} ...
    {'DOWN_IRRADIANCE412_ADJUSTED_QC'} ...
    {'DOWN_IRRADIANCE412_ADJUSTED_ERROR'} ...
+   {'DOWN_IRRADIANCE443_ADJUSTED'} ...
+   {'DOWN_IRRADIANCE443_ADJUSTED_QC'} ...
+   {'DOWN_IRRADIANCE443_ADJUSTED_ERROR'} ...
    {'DOWN_IRRADIANCE490_ADJUSTED'} ...
    {'DOWN_IRRADIANCE490_ADJUSTED_QC'} ...
    {'DOWN_IRRADIANCE490_ADJUSTED_ERROR'} ...
+   {'DOWN_IRRADIANCE555_ADJUSTED'} ...
+   {'DOWN_IRRADIANCE555_ADJUSTED_QC'} ...
+   {'DOWN_IRRADIANCE555_ADJUSTED_ERROR'} ...
    {'DOWNWELLING_PAR_ADJUSTED'} ...
    {'DOWNWELLING_PAR_ADJUSTED_QC'} ...
    {'DOWNWELLING_PAR_ADJUSTED_ERROR'} ...
-   {'CHLA_ADJUSTED'} ...
-   {'CHLA_ADJUSTED_QC'} ...
-   {'CHLA_ADJUSTED_ERROR'} ...
-   {'BBP700_ADJUSTED'} ...
-   {'BBP700_ADJUSTED_QC'} ...
-   {'BBP700_ADJUSTED_ERROR'} ...
    ];
 
-if (g_cogeoab_generateOutputMatFlag)
+if (g_cogeoab_generateOutputAuditFlag)
    wantedVars = [wantedVars ...
-      {'PRES'} ...
-      {'TEMP'} ...
-      {'PSAL'} ...
       {'DOXY'} ...
       {'NITRATE'} ...
       {'PH_IN_SITU_TOTAL'} ...
+      {'CHLA'} ...
+      {'CHLA_FLUORESCENCE'} ...
+      {'BBP700'} ...
       {'DOWN_IRRADIANCE380'} ...
       {'DOWN_IRRADIANCE412'} ...
+      {'DOWN_IRRADIANCE443'} ...
       {'DOWN_IRRADIANCE490'} ...
+      {'DOWN_IRRADIANCE555'} ...
       {'DOWNWELLING_PAR'} ...
-      {'CHLA'} ...
-      {'BBP700'} ...
       ];
 end
 
@@ -652,13 +899,20 @@ if (~isempty(idGoList))
    direction = get_data_from_name('DIRECTION', profData);
    dataCenter = get_data_from_name('DATA_CENTRE', profData)';
    paramDataMode = get_data_from_name('PARAMETER_DATA_MODE', profData);
+   paramDataMode = regexprep(paramDataMode', ' ', '-')';
    juld = get_data_from_name('JULD', profData);
+   pres = get_data_from_name('PRES', profData);
+   presQc = get_data_from_name('PRES_QC', profData);
    presAdj = get_data_from_name('PRES_ADJUSTED', profData);
    presAdjQc = get_data_from_name('PRES_ADJUSTED_QC', profData);
    presAdjErr = get_data_from_name('PRES_ADJUSTED_ERROR', profData);
+   temp = get_data_from_name('TEMP', profData);
+   tempQc = get_data_from_name('TEMP_QC', profData);
    tempAdj = get_data_from_name('TEMP_ADJUSTED', profData);
    tempAdjQc = get_data_from_name('TEMP_ADJUSTED_QC', profData);
    tempAdjErr = get_data_from_name('TEMP_ADJUSTED_ERROR', profData);
+   psal = get_data_from_name('PSAL', profData);
+   psalQc = get_data_from_name('PSAL_QC', profData);
    psalAdj = get_data_from_name('PSAL_ADJUSTED', profData);
    psalAdjQc = get_data_from_name('PSAL_ADJUSTED_QC', profData);
    psalAdjErr = get_data_from_name('PSAL_ADJUSTED_ERROR', profData);
@@ -671,54 +925,50 @@ if (~isempty(idGoList))
    phAdj = get_data_from_name('PH_IN_SITU_TOTAL_ADJUSTED', profData);
    phAdjQc = get_data_from_name('PH_IN_SITU_TOTAL_ADJUSTED_QC', profData);
    phAdjErr = get_data_from_name('PH_IN_SITU_TOTAL_ADJUSTED_ERROR', profData);
+   chlaAdj = get_data_from_name('CHLA_ADJUSTED', profData);
+   chlaAdjQc = get_data_from_name('CHLA_ADJUSTED_QC', profData);
+   chlaAdjErr = get_data_from_name('CHLA_ADJUSTED_ERROR', profData);
+   chlaFluoAdj = get_data_from_name('CHLA_FLUORESCENCE_ADJUSTED', profData);
+   chlaFluoAdjQc = get_data_from_name('CHLA_FLUORESCENCE_ADJUSTED_QC', profData);
+   chlaFluoAdjErr = get_data_from_name('CHLA_FLUORESCENCE_ADJUSTED_ERROR', profData);
+   bbp700Adj = get_data_from_name('BBP700_ADJUSTED', profData);
+   bbp700AdjQc = get_data_from_name('BBP700_ADJUSTED_QC', profData);
+   bbp700AdjErr = get_data_from_name('BBP700_ADJUSTED_ERROR', profData);
    downIrr380Adj = get_data_from_name('DOWN_IRRADIANCE380_ADJUSTED', profData);
    downIrr380AdjQc = get_data_from_name('DOWN_IRRADIANCE380_ADJUSTED_QC', profData);
    downIrr380AdjErr = get_data_from_name('DOWN_IRRADIANCE380_ADJUSTED_ERROR', profData);
    downIrr412Adj = get_data_from_name('DOWN_IRRADIANCE412_ADJUSTED', profData);
    downIrr412AdjQc = get_data_from_name('DOWN_IRRADIANCE412_ADJUSTED_QC', profData);
    downIrr412AdjErr = get_data_from_name('DOWN_IRRADIANCE412_ADJUSTED_ERROR', profData);
+   downIrr443Adj = get_data_from_name('DOWN_IRRADIANCE443_ADJUSTED', profData);
+   downIrr443AdjQc = get_data_from_name('DOWN_IRRADIANCE443_ADJUSTED_QC', profData);
+   downIrr443AdjErr = get_data_from_name('DOWN_IRRADIANCE443_ADJUSTED_ERROR', profData);
    downIrr490Adj = get_data_from_name('DOWN_IRRADIANCE490_ADJUSTED', profData);
    downIrr490AdjQc = get_data_from_name('DOWN_IRRADIANCE490_ADJUSTED_QC', profData);
    downIrr490AdjErr = get_data_from_name('DOWN_IRRADIANCE490_ADJUSTED_ERROR', profData);
+   downIrr555Adj = get_data_from_name('DOWN_IRRADIANCE555_ADJUSTED', profData);
+   downIrr555AdjQc = get_data_from_name('DOWN_IRRADIANCE555_ADJUSTED_QC', profData);
+   downIrr555AdjErr = get_data_from_name('DOWN_IRRADIANCE555_ADJUSTED_ERROR', profData);
    downwellingParAdj = get_data_from_name('DOWNWELLING_PAR_ADJUSTED', profData);
    downwellingParAdjQc = get_data_from_name('DOWNWELLING_PAR_ADJUSTED_QC', profData);
    downwellingParAdjErr = get_data_from_name('DOWNWELLING_PAR_ADJUSTED_ERROR', profData);
-   chlaAdj = get_data_from_name('CHLA_ADJUSTED', profData);
-   chlaAdjQc = get_data_from_name('CHLA_ADJUSTED_QC', profData);
-   chlaAdjErr = get_data_from_name('CHLA_ADJUSTED_ERROR', profData);
-   bbp700Adj = get_data_from_name('BBP700_ADJUSTED', profData);
-   bbp700AdjQc = get_data_from_name('BBP700_ADJUSTED_QC', profData);
-   bbp700AdjErr = get_data_from_name('BBP700_ADJUSTED_ERROR', profData);
-
-   % if (isempty(downIrr380Adj) && isempty(downIrr412Adj) && isempty(downIrr490Adj) && isempty(downwellingParAdj))
-   %    return
-   % end
-   % if (isempty(doxyAdj) || isempty(nitrateAdj) || isempty(phAdj))
-   %    return
-   % end
-   % if (isempty(chlaAdj) && isempty(bbp700Adj))
-   %    return
-   % end
-   % if (isempty(nitrateAdj))
-   %    return
-   % end
-   % if (str2num(strtrim(platformNumber(1, :))) ~= 4902630)
-   %    return
-   % end
 
    % get the data mode of each parameter
-   dataModePres = repmat(' ', length(juld), 1);
-   dataModeTemp = repmat(' ', length(juld), 1);
-   dataModePsal = repmat(' ', length(juld), 1);
-   dataModeDoxy = repmat(' ', length(juld), 1);
-   dataModeNitrate = repmat(' ', length(juld), 1);
-   dataModePh = repmat(' ', length(juld), 1);
-   dataModeDownIrr380 = repmat(' ', length(juld), 1);
-   dataModeDownIrr412 = repmat(' ', length(juld), 1);
-   dataModeDownIrr490 = repmat(' ', length(juld), 1);
-   dataModeDownwellingPar = repmat(' ', length(juld), 1);
-   dataModeChla = repmat(' ', length(juld), 1);
-   dataModeBbp700 = repmat(' ', length(juld), 1);
+   dataModePres = repmat('-', length(juld), 1);
+   dataModeTemp = repmat('-', length(juld), 1);
+   dataModePsal = repmat('-', length(juld), 1);
+   dataModeDoxy = repmat('-', length(juld), 1);
+   dataModeNitrate = repmat('-', length(juld), 1);
+   dataModePh = repmat('-', length(juld), 1);
+   dataModeChla = repmat('-', length(juld), 1);
+   dataModeChlaFluo = repmat('-', length(juld), 1);
+   dataModeBbp700 = repmat('-', length(juld), 1);
+   dataModeDownIrr380 = repmat('-', length(juld), 1);
+   dataModeDownIrr412 = repmat('-', length(juld), 1);
+   dataModeDownIrr443 = repmat('-', length(juld), 1);
+   dataModeDownIrr490 = repmat('-', length(juld), 1);
+   dataModeDownIrr555 = repmat('-', length(juld), 1);
+   dataModeDownwellingPar = repmat('-', length(juld), 1);
    [~, nParam, ~] = size(stationParameters);
    for idParam = 1:nParam
       for idProf = idGoList'
@@ -737,18 +987,24 @@ if (~isempty(idGoList))
                   dataModeNitrate(idProf) = paramDataMode(idParam, idProf);
                case 'PH_IN_SITU_TOTAL'
                   dataModePh(idProf) = paramDataMode(idParam, idProf);
+               case 'CHLA'
+                  dataModeChla(idProf) = paramDataMode(idParam, idProf);
+               case 'CHLA_FLUORESCENCE'
+                  dataModeChlaFluo(idProf) = paramDataMode(idParam, idProf);
+               case 'BBP700'
+                  dataModeBbp700(idProf) = paramDataMode(idParam, idProf);
                case 'DOWN_IRRADIANCE380'
                   dataModeDownIrr380(idProf) = paramDataMode(idParam, idProf);
                case 'DOWN_IRRADIANCE412'
                   dataModeDownIrr412(idProf) = paramDataMode(idParam, idProf);
+               case 'DOWN_IRRADIANCE443'
+                  dataModeDownIrr443(idProf) = paramDataMode(idParam, idProf);
                case 'DOWN_IRRADIANCE490'
                   dataModeDownIrr490(idProf) = paramDataMode(idParam, idProf);
+               case 'DOWN_IRRADIANCE555'
+                  dataModeDownIrr555(idProf) = paramDataMode(idParam, idProf);
                case 'DOWNWELLING_PAR'
                   dataModeDownwellingPar(idProf) = paramDataMode(idParam, idProf);
-               case 'CHLA'
-                  dataModeChla(idProf) = paramDataMode(idParam, idProf);
-               case 'BBP700'
-                  dataModeBbp700(idProf) = paramDataMode(idParam, idProf);
             end
          end
       end
@@ -759,43 +1015,61 @@ if (~isempty(idGoList))
       paramDataModeAll = [ ...
          dataModePres(idP), dataModeTemp(idP), dataModePsal(idP), ...
          dataModeDoxy(idP), dataModeNitrate(idP), dataModePh(idP), ...
+         dataModeChla(idP), dataModeChlaFluo(idP), dataModeBbp700(idP), ...
          dataModeDownIrr380(idP), dataModeDownIrr412(idP), ...
-         dataModeDownIrr490(idP), dataModeDownwellingPar(idP), ...
-         dataModeChla(idP), dataModeBbp700(idP)];
+         dataModeDownIrr443(idP), dataModeDownIrr490(idP), ...
+         dataModeDownIrr555(idP), dataModeDownwellingPar(idP)];
 
-      % P, T, and S in 'A' or 'D' and
+      % PTS should be present
+      if (any(ismember(paramDataModeAll(1:3), '-')))
+         continue
+      end
       % at least one BGC parameter in 'A' or 'D'
-      if (~all(ismember(paramDataModeAll(1:3), 'AD')) || ~any(ismember(paramDataModeAll(4:end), 'AD')))
+      if (all(ismember(paramDataModeAll(4:end), '-R')))
          continue
       end
 
-      % get the ADJUSTED PTS measurements for the current profile
-      presBest = presAdj(:, idP);
-      presBestQc = presAdjQc(:, idP);
-      presBestErr = presAdjErr(:, idP);
+      % put longitude in the [-180; 180[ interval
+      if (longitude(idP) >= 180)
+         longitude(idP) = longitude(idP) - 360;
+      end
+      if (longitude(idP) < -180)
+         longitude(idP) = longitude(idP) + 360;
+      end
+
+      % get the 'best' PTS measurements for the current profile
+      if ((dataModePres(idP) == 'A') || (dataModePres(idP) == 'D'))
+         presBest = presAdj(:, idP);
+         presBestQc = presAdjQc(:, idP);
+         presBestErr = presAdjErr(:, idP);
+      elseif (dataModePres(idP) == 'R')
+         presBest = pres(:, idP);
+         presBestQc = presQc(:, idP);
+         presBestErr = ones(size(presBest))*MEAS_FV;
+      end
       defaultData = ones(size(presBest))*MEAS_FV;
       defaultDataQc = repmat(' ', size(presBest));
-      if (ismember(dataModeTemp(idP), 'AD'))
+      if ((dataModeTemp(idP) == 'A') || (dataModeTemp(idP) == 'D'))
          tempBest = tempAdj(:, idP);
          tempBestQc = tempAdjQc(:, idP);
          tempBestErr = tempAdjErr(:, idP);
       else
-         tempBest = defaultData;
-         tempBestQc = defaultDataQc;
+         tempBest = temp(:, idP);
+         tempBestQc = tempQc(:, idP);
          tempBestErr = defaultData;
       end
-      if (ismember(dataModePsal(idP), 'AD'))
+      if ((dataModePsal(idP) == 'A') || (dataModePsal(idP) == 'D'))
          psalBest = psalAdj(:, idP);
          psalBestQc = psalAdjQc(:, idP);
          psalBestErr = psalAdjErr(:, idP);
       else
-         psalBest = defaultData;
-         psalBestQc = defaultDataQc;
+         psalBest = psal(:, idP);
+         psalBestQc = psalQc(:, idP);
          psalBestErr = defaultData;
       end
 
       % get the BGC ADJUSTED measurements for the current profile
-      if (ismember(dataModeDoxy(idP), 'AD'))
+      if ((dataModeDoxy(idP) == 'A') || (dataModeDoxy(idP) == 'D'))
          doxyBest = doxyAdj(:, idP);
          doxyBestQc = doxyAdjQc(:, idP);
          doxyBestErr = doxyAdjErr(:, idP);
@@ -804,7 +1078,7 @@ if (~isempty(idGoList))
          doxyBestQc = defaultDataQc;
          doxyBestErr = defaultData;
       end
-      if (ismember(dataModeNitrate(idP), 'AD'))
+      if ((dataModeNitrate(idP) == 'A') || (dataModeNitrate(idP) == 'D'))
          nitrateBest = nitrateAdj(:, idP);
          nitrateBestQc = nitrateAdjQc(:, idP);
          nitrateBestErr = nitrateAdjErr(:, idP);
@@ -813,7 +1087,7 @@ if (~isempty(idGoList))
          nitrateBestQc = defaultDataQc;
          nitrateBestErr = defaultData;
       end
-      if (ismember(dataModePh(idP), 'AD'))
+      if ((dataModePh(idP) == 'A') || (dataModePh(idP) == 'D'))
          phBest = phAdj(:, idP);
          phBestQc = phAdjQc(:, idP);
          phBestErr = phAdjErr(:, idP);
@@ -822,43 +1096,7 @@ if (~isempty(idGoList))
          phBestQc = defaultDataQc;
          phBestErr = defaultData;
       end
-      if (ismember(dataModeDownIrr380(idP), 'AD'))
-         downIrr380Best = downIrr380Adj(:, idP);
-         downIrr380BestQc = downIrr380AdjQc(:, idP);
-         downIrr380BestErr = downIrr380AdjErr(:, idP);
-      else
-         downIrr380Best = defaultData;
-         downIrr380BestQc = defaultDataQc;
-         downIrr380BestErr = defaultData;
-      end
-      if (ismember(dataModeDownIrr412(idP), 'AD'))
-         downIrr412Best = downIrr412Adj(:, idP);
-         downIrr412BestQc = downIrr412AdjQc(:, idP);
-         downIrr412BestErr = downIrr412AdjErr(:, idP);
-      else
-         downIrr412Best = defaultData;
-         downIrr412BestQc = defaultDataQc;
-         downIrr412BestErr = defaultData;
-      end
-      if (ismember(dataModeDownIrr490(idP), 'AD'))
-         downIrr490Best = downIrr490Adj(:, idP);
-         downIrr490BestQc = downIrr490AdjQc(:, idP);
-         downIrr490BestErr = downIrr490AdjErr(:, idP);
-      else
-         downIrr490Best = defaultData;
-         downIrr490BestQc = defaultDataQc;
-         downIrr490BestErr = defaultData;
-      end
-      if (ismember(dataModeDownwellingPar(idP), 'AD'))
-         downwellingParBest = downwellingParAdj(:, idP);
-         downwellingParBestQc = downwellingParAdjQc(:, idP);
-         downwellingParBestErr = downwellingParAdjErr(:, idP);
-      else
-         downwellingParBest = defaultData;
-         downwellingParBestQc = defaultDataQc;
-         downwellingParBestErr = defaultData;
-      end
-      if (ismember(dataModeChla(idP), 'AD'))
+      if ((dataModeChla(idP) == 'A') || (dataModeChla(idP) == 'D'))
          chlaBest = chlaAdj(:, idP);
          chlaBestQc = chlaAdjQc(:, idP);
          chlaBestErr = chlaAdjErr(:, idP);
@@ -867,7 +1105,16 @@ if (~isempty(idGoList))
          chlaBestQc = defaultDataQc;
          chlaBestErr = defaultData;
       end
-      if (ismember(dataModeBbp700(idP), 'AD'))
+      if ((dataModeChlaFluo(idP) == 'A') || (dataModeChlaFluo(idP) == 'D'))
+         chlaFluoBest = chlaFluoAdj(:, idP);
+         chlaFluoBestQc = chlaFluoAdjQc(:, idP);
+         chlaFluoBestErr = chlaFluoAdjErr(:, idP);
+      else
+         chlaFluoBest = defaultData;
+         chlaFluoBestQc = defaultDataQc;
+         chlaFluoBestErr = defaultData;
+      end
+      if ((dataModeBbp700(idP) == 'A') || (dataModeBbp700(idP) == 'D'))
          bbp700Best = bbp700Adj(:, idP);
          bbp700BestQc = bbp700AdjQc(:, idP);
          bbp700BestErr = bbp700AdjErr(:, idP);
@@ -876,36 +1123,89 @@ if (~isempty(idGoList))
          bbp700BestQc = defaultDataQc;
          bbp700BestErr = defaultData;
       end
+      if ((dataModeDownIrr380(idP) == 'A') || (dataModeDownIrr380(idP) == 'D'))
+         downIrr380Best = downIrr380Adj(:, idP);
+         downIrr380BestQc = downIrr380AdjQc(:, idP);
+         downIrr380BestErr = downIrr380AdjErr(:, idP);
+      else
+         downIrr380Best = defaultData;
+         downIrr380BestQc = defaultDataQc;
+         downIrr380BestErr = defaultData;
+      end
+      if ((dataModeDownIrr412(idP) == 'A') || (dataModeDownIrr412(idP) == 'D'))
+         downIrr412Best = downIrr412Adj(:, idP);
+         downIrr412BestQc = downIrr412AdjQc(:, idP);
+         downIrr412BestErr = downIrr412AdjErr(:, idP);
+      else
+         downIrr412Best = defaultData;
+         downIrr412BestQc = defaultDataQc;
+         downIrr412BestErr = defaultData;
+      end
+      if ((dataModeDownIrr443(idP) == 'A') || (dataModeDownIrr443(idP) == 'D'))
+         downIrr443Best = downIrr443Adj(:, idP);
+         downIrr443BestQc = downIrr443AdjQc(:, idP);
+         downIrr443BestErr = downIrr443AdjErr(:, idP);
+      else
+         downIrr443Best = defaultData;
+         downIrr443BestQc = defaultDataQc;
+         downIrr443BestErr = defaultData;
+      end
+      if ((dataModeDownIrr490(idP) == 'A') || (dataModeDownIrr490(idP) == 'D'))
+         downIrr490Best = downIrr490Adj(:, idP);
+         downIrr490BestQc = downIrr490AdjQc(:, idP);
+         downIrr490BestErr = downIrr490AdjErr(:, idP);
+      else
+         downIrr490Best = defaultData;
+         downIrr490BestQc = defaultDataQc;
+         downIrr490BestErr = defaultData;
+      end
+      if ((dataModeDownIrr555(idP) == 'A') || (dataModeDownIrr555(idP) == 'D'))
+         downIrr555Best = downIrr555Adj(:, idP);
+         downIrr555BestQc = downIrr555AdjQc(:, idP);
+         downIrr555BestErr = downIrr555AdjErr(:, idP);
+      else
+         downIrr555Best = defaultData;
+         downIrr555BestQc = defaultDataQc;
+         downIrr555BestErr = defaultData;
+      end
+      if ((dataModeDownwellingPar(idP) == 'A') || (dataModeDownwellingPar(idP) == 'D'))
+         downwellingParBest = downwellingParAdj(:, idP);
+         downwellingParBestQc = downwellingParAdjQc(:, idP);
+         downwellingParBestErr = downwellingParAdjErr(:, idP);
+      else
+         downwellingParBest = defaultData;
+         downwellingParBestQc = defaultDataQc;
+         downwellingParBestErr = defaultData;
+      end
 
       rawData = [ ...
          presBest, tempBest, psalBest, ...
          doxyBest, nitrateBest, phBest, ...
+         chlaBest, chlaFluoBest, bbp700Best, ...
          downIrr380Best, downIrr412Best, ...
-         downIrr490Best, downwellingParBest, ...
-         chlaBest, bbp700Best];
-      rawDataQc = [ ...
-         presBestQc, tempBestQc, psalBestQc, ...
-         doxyBestQc, nitrateBestQc, phBestQc, ...
-         downIrr380BestQc, downIrr412BestQc, ...
-         downIrr490BestQc, downwellingParBestQc, ...
-         chlaBestQc, bbp700BestQc];
+         downIrr443Best, downIrr490Best, ...
+         downIrr555Best, downwellingParBest];
       rawDataErr = [ ...
          presBestErr, tempBestErr, psalBestErr, ...
          doxyBestErr, nitrateBestErr, phBestErr, ...
+         chlaBestErr, chlaFluoBestErr, bbp700BestErr, ...
          downIrr380BestErr, downIrr412BestErr, ...
-         downIrr490BestErr, downwellingParBestErr, ...
-         chlaBestErr, bbp700BestErr];
+         downIrr443BestErr, downIrr490BestErr, ...
+         downIrr555BestErr, downwellingParBestErr];
+      % convert Qc char into integers
+      strTmp = repmat('@', size(presBestQc));
+      rawDataQc = [ ...
+         presBestQc, strTmp, tempBestQc, strTmp, psalBestQc, strTmp, ...
+         doxyBestQc, strTmp, nitrateBestQc, strTmp, phBestQc, strTmp, ...
+         chlaBestQc, strTmp, chlaFluoBestQc, strTmp, bbp700BestQc, strTmp, ...
+         downIrr380BestQc, strTmp, downIrr412BestQc, strTmp, ...
+         downIrr443BestQc, strTmp, downIrr490BestQc, strTmp, ...
+         downIrr555BestQc, strTmp, downwellingParBestQc];
+      rawDataQc(rawDataQc == ' ') =  '7'; % QC='7' not used in Argo
+      rawDataQc(rawDataQc == '@') =  ' '; % preserve spaces for str2num
+      rawDataQc = str2num(rawDataQc);
 
-      if (g_cogeoab_generateOutputMatFlag)
-         pres = get_data_from_name('PRES', profData);
-         temp = get_data_from_name('TEMP', profData);
-         if (isempty(temp))
-            temp = defaultData;
-         end
-         psal = get_data_from_name('PSAL', profData);
-         if (isempty(psal))
-            psal = defaultData;
-         end
+      if (g_cogeoab_generateOutputAuditFlag)
          doxy = get_data_from_name('DOXY', profData);
          if (isempty(doxy))
             doxy = defaultData;
@@ -918,6 +1218,18 @@ if (~isempty(idGoList))
          if (isempty(ph))
             ph = defaultData;
          end
+         chla = get_data_from_name('CHLA', profData);
+         if (isempty(chla))
+            chla = defaultData;
+         end
+         chlaFluo = get_data_from_name('CHLA_FLUORESCENCE', profData);
+         if (isempty(chlaFluo))
+            chlaFluo = defaultData;
+         end
+         bbp700 = get_data_from_name('BBP700', profData);
+         if (isempty(bbp700))
+            bbp700 = defaultData;
+         end
          downIrr380 = get_data_from_name('DOWN_IRRADIANCE380', profData);
          if (isempty(downIrr380))
             downIrr380 = defaultData;
@@ -926,59 +1238,71 @@ if (~isempty(idGoList))
          if (isempty(downIrr412))
             downIrr412 = defaultData;
          end
+         downIrr443 = get_data_from_name('DOWN_IRRADIANCE443', profData);
+         if (isempty(downIrr443))
+            downIrr443 = defaultData;
+         end
          downIrr490 = get_data_from_name('DOWN_IRRADIANCE490', profData);
          if (isempty(downIrr490))
             downIrr490 = defaultData;
+         end
+         downIrr555 = get_data_from_name('DOWN_IRRADIANCE555', profData);
+         if (isempty(downIrr555))
+            downIrr555 = defaultData;
          end
          downwellingPar = get_data_from_name('DOWNWELLING_PAR', profData);
          if (isempty(downwellingPar))
             downwellingPar = defaultData;
          end
-         chla = get_data_from_name('CHLA', profData);
-         if (isempty(chla))
-            chla = defaultData;
-         end
-         bbp700 = get_data_from_name('BBP700', profData);
-         if (isempty(bbp700))
-            bbp700 = defaultData;
-         end
 
          matRawDataO = [ ...
             pres, temp, psal, ...
             doxy, nitrate, ph, ...
+            chla, chlaFluo, bbp700, ...
             downIrr380, downIrr412, ...
-            downIrr490, downwellingPar, ...
-            chla, bbp700];
+            downIrr443, downIrr490, ...
+            downIrr555, downwellingPar];
          matRawData = rawData;
-         matRawDataQc = rawDataQc;
+         matRawDataQc = [ ...
+            presBestQc, tempBestQc, psalBestQc, ...
+            doxyBestQc, nitrateBestQc, phBestQc, ...
+            chlaBestQc, chlaFluoBestQc, bbp700BestQc, ...
+            downIrr380BestQc, downIrr412BestQc, ...
+            downIrr443BestQc, downIrr490BestQc, ...
+            downIrr555BestQc, downwellingParBestQc];
       end
 
-      for loopNumber = 1:5 % one loop for each BGC dataset
+      data1 = [];
+      data1Err = [];
+      data2 = [];
+      data2Err = [];
+      data3 = [];
+      data3Err = [];
+      data4 = [];
+      data4Err = [];
+      data5 = [];
+      data5Err = [];
+      for loopNumber = 1:6 % one loop for each BGC dataset + the concatenated one
 
          switch (loopNumber)
             case 1
                parameterList = [{'PRES'} {'TEMP'} {'PSAL'} {'DOXY'}];
-               paramDataMode = [dataModePres(idP), dataModeTemp(idP), dataModePsal(idP), dataModeDoxy(idP)];
-               % be sure that all parameters are present (i.e. data mode ~= ' ')
-               % and keep only measurements with data mode = 'A' or 'D'
-               if (any(ismember(paramDataMode,  ' R')))
+               paramDataMode = paramDataModeAll([1:3 4]);
+               % keep only BGC measurements with data mode = 'A' or 'D'
+               if ((paramDataModeAll(4) == '-') || (paramDataModeAll(4) == 'R'))
                   continue
                end
 
-               % concatenate data and remove padding levels
-               data = [presBest, tempBest, psalBest, doxyBest];
-               dataErr = [presBestErr, tempBestErr, psalBestErr, doxyBestErr];
+               data = rawData(:, [1:3 4]);
+               dataErr = rawDataErr(:, [1:3 4]);
+               dataQc = rawDataQc(:, [1:3 4]);
 
-               presBestQc(presBestQc == ' ') = '7'; % QC='7' not used in Argo
-               tempBestQc(tempBestQc == ' ') = '7'; % QC='7' not used in Argo
-               psalBestQc(psalBestQc == ' ') = '7'; % QC='7' not used in Argo
-               doxyBestQc(doxyBestQc == ' ') = '7'; % QC='7' not used in Argo
-               dataQc = [str2num(presBestQc), str2num(tempBestQc), str2num(psalBestQc), str2num(doxyBestQc)];
-               idDel = find(sum(dataQc == 7, 2) == length(parameterList)); % padding levels
-
+               % remove padding levels
+               idDel = find(sum(dataQc == 7, 2) == length(parameterList));
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
                dataQc(idDel, :) = [];
+
                data(data == MEAS_FV) = nan;
                dataErr(dataErr == MEAS_FV) = nan;
 
@@ -988,35 +1312,43 @@ if (~isempty(idGoList))
                data(((dataQc(:, 2) ~= 1) & (dataQc(:, 2) ~= 2) & (dataQc(:, 2) ~= 8)), 2) = nan;
                data(((dataQc(:, 3) ~= 1) & (dataQc(:, 3) ~= 2) & (dataQc(:, 3) ~= 8)), 3) = nan;
                data((dataQc(:, 4) ~= 1), 4) = nan;
+
+               dataErr(isnan(data)) = nan;
+               
                % keep only levels where all measurements are provided
                idDel = find(any(isnan(data), 2));
-
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
+
+               % update paramDataMode according to remaining values
+               idColNoData = find(sum(isnan(data), 1) == size(data, 1));
+               paramDataMode(idColNoData) = '-';
+               
+               data1 = data;
+               data1Err = dataErr;
+
+               if (~g_cogeoab_generateOutputAuditFlag)
+                  continue
+               end
 
             case 2
                parameterList = [{'PRES'} {'TEMP'} {'PSAL'} {'NITRATE'}];
-               paramDataMode = [dataModePres(idP), dataModeTemp(idP), dataModePsal(idP), dataModeNitrate(idP)];
-               % be sure that all parameters are present (i.e. data mode ~= ' ')
-               % and keep only measurements with data mode = 'A' or 'D'
-               if (any(ismember(paramDataMode,  ' R')))
+               paramDataMode = paramDataModeAll([1:3 5]);
+               % keep only BGC measurements with data mode = 'A' or 'D'
+               if ((paramDataModeAll(5) == '-') || (paramDataModeAll(5) == 'R'))
                   continue
                end
 
-               % concatenate data and remove padding levels
-               data = [presBest, tempBest, psalBest, nitrateBest];
-               dataErr = [presBestErr, tempBestErr, psalBestErr, nitrateBestErr];
+               data = rawData(:, [1:3 5]);
+               dataErr = rawDataErr(:, [1:3 5]);
+               dataQc = rawDataQc(:, [1:3 5]);
 
-               presBestQc(presBestQc == ' ') = '7'; % QC='7' not used in Argo
-               tempBestQc(tempBestQc == ' ') = '7'; % QC='7' not used in Argo
-               psalBestQc(psalBestQc == ' ') = '7'; % QC='7' not used in Argo
-               nitrateBestQc(nitrateBestQc == ' ') = '7'; % QC='7' not used in Argo
-               dataQc = [str2num(presBestQc), str2num(tempBestQc), str2num(psalBestQc), str2num(nitrateBestQc)];
-               idDel = find(sum(dataQc == 7, 2) == length(parameterList)); % padding levels
-
+               % remove padding levels
+               idDel = find(sum(dataQc == 7, 2) == length(parameterList));
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
                dataQc(idDel, :) = [];
+
                data(data == MEAS_FV) = nan;
                dataErr(dataErr == MEAS_FV) = nan;
 
@@ -1026,36 +1358,43 @@ if (~isempty(idGoList))
                data(((dataQc(:, 2) ~= 1) & (dataQc(:, 2) ~= 2) & (dataQc(:, 2) ~= 8)), 2) = nan;
                data(((dataQc(:, 3) ~= 1) & (dataQc(:, 3) ~= 2) & (dataQc(:, 3) ~= 8)), 3) = nan;
                data((dataQc(:, 4) ~= 1), 4) = nan;
+
                dataErr(isnan(data)) = nan;
+               
                % keep only levels where all measurements are provided
                idDel = find(any(isnan(data), 2));
-
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
+
+               % update paramDataMode according to remaining values
+               idColNoData = find(sum(isnan(data), 1) == size(data, 1));
+               paramDataMode(idColNoData) = '-';
+               
+               data2 = data;
+               data2Err = dataErr;
+
+               if (~g_cogeoab_generateOutputAuditFlag)
+                  continue
+               end
 
             case 3
                parameterList = [{'PRES'} {'TEMP'} {'PSAL'} {'PH_IN_SITU_TOTAL'}];
-               paramDataMode = [dataModePres(idP), dataModeTemp(idP), dataModePsal(idP), dataModePh(idP)];
-               % be sure that all parameters are present (i.e. data mode ~= ' ')
-               % and keep only measurements with data mode = 'A' or 'D'
-               if (any(ismember(paramDataMode,  ' R')))
+               paramDataMode = paramDataModeAll([1:3 6]);
+               % keep only BGC measurements with data mode = 'A' or 'D'
+               if ((paramDataModeAll(6) == '-') || (paramDataModeAll(6) == 'R'))
                   continue
                end
 
-               % concatenate data and remove padding levels
-               data = [presBest, tempBest, psalBest, phBest];
-               dataErr = [presBestErr, tempBestErr, psalBestErr, phBestErr];
+               data = rawData(:, [1:3 6]);
+               dataErr = rawDataErr(:, [1:3 6]);
+               dataQc = rawDataQc(:, [1:3 6]);
 
-               presBestQc(presBestQc == ' ') = '7'; % QC='7' not used in Argo
-               tempBestQc(tempBestQc == ' ') = '7'; % QC='7' not used in Argo
-               psalBestQc(psalBestQc == ' ') = '7'; % QC='7' not used in Argo
-               phBestQc(phBestQc == ' ') = '7'; % QC='7' not used in Argo
-               dataQc = [str2num(presBestQc), str2num(tempBestQc), str2num(psalBestQc), str2num(phBestQc)];
-               idDel = find(sum(dataQc == 7, 2) == length(parameterList)); % padding levels
-
+               % remove padding levels
+               idDel = find(sum(dataQc == 7, 2) == length(parameterList));
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
                dataQc(idDel, :) = [];
+
                data(data == MEAS_FV) = nan;
                dataErr(dataErr == MEAS_FV) = nan;
 
@@ -1065,51 +1404,96 @@ if (~isempty(idGoList))
                data(((dataQc(:, 2) ~= 1) & (dataQc(:, 2) ~= 2) & (dataQc(:, 2) ~= 8)), 2) = nan;
                data(((dataQc(:, 3) ~= 1) & (dataQc(:, 3) ~= 2) & (dataQc(:, 3) ~= 8)), 3) = nan;
                data((dataQc(:, 4) ~= 1), 4) = nan;
+
                dataErr(isnan(data)) = nan;
+               
                % keep only levels where all measurements are provided
                idDel = find(any(isnan(data), 2));
-
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
 
+               % update paramDataMode according to remaining values
+               idColNoData = find(sum(isnan(data), 1) == size(data, 1));
+               paramDataMode(idColNoData) = '-';
+               
+               data3 = data;
+               data3Err = dataErr;
+
+               if (~g_cogeoab_generateOutputAuditFlag)
+                  continue
+               end
+
             case 4
-               parameterList = [{'PRES'} {'TEMP'} {'PSAL'} ...
-                  {'DOWN_IRRADIANCE380'} {'DOWN_IRRADIANCE412'} {'DOWN_IRRADIANCE490'} {'DOWNWELLING_PAR'}];
-               paramDataMode = [dataModePres(idP), dataModeTemp(idP), dataModePsal(idP), ...
-                  dataModeDownIrr380(idP), dataModeDownIrr412(idP), dataModeDownIrr490(idP), dataModeDownwellingPar(idP)];
-               % be sure that all parameters are present (i.e. data mode ~= ' ')
-               % and keep only measurements with data mode = 'A' or 'D'
-               paramDataModeCtd = [dataModePres(idP), dataModeTemp(idP), dataModePsal(idP)];
-               if (any(ismember(paramDataModeCtd,  ' R')))
-                  continue
-               end
-               paramDataModeRadiometry = [dataModeDownIrr380(idP), dataModeDownIrr412(idP), ...
-                  dataModeDownIrr490(idP), dataModeDownwellingPar(idP)];
-               if (all(ismember(upper(paramDataModeRadiometry),  ' R')))
+               parameterList = [{'PRES'} {'TEMP'} {'PSAL'} {'CHLA'} {'CHLA_FLUORESCENCE'} {'BBP700'}];
+               paramDataMode = paramDataModeAll([1:3 7:9]);
+               % be sure that at least one BGC parameter is present with data mode = 'A' or 'D'
+               if (all(ismember(paramDataModeAll(7:9), '-R')))
                   continue
                end
 
-               % concatenate data and remove padding levels
-               data = [presBest, tempBest, psalBest, ...
-                  downIrr380Best, downIrr412Best, downIrr490Best, downwellingParBest];
-               dataErr = [presBestErr, tempBestErr, psalBestErr, ...
-                  downIrr380BestErr, downIrr412BestErr, downIrr490BestErr, downwellingParBestErr];
+               data = rawData(:, [1:3 7:9]);
+               dataErr = rawDataErr(:, [1:3 7:9]);
+               dataQc = rawDataQc(:, [1:3 7:9]);
 
-               presBestQc(presBestQc == ' ') = '7'; % QC='7' not used in Argo
-               tempBestQc(tempBestQc == ' ') = '7'; % QC='7' not used in Argo
-               psalBestQc(psalBestQc == ' ') = '7'; % QC='7' not used in Argo
-               downIrr380BestQc(downIrr380BestQc == ' ') = '7'; % QC='7' not used in Argo
-               downIrr412BestQc(downIrr412BestQc == ' ') = '7'; % QC='7' not used in Argo
-               downIrr490BestQc(downIrr490BestQc == ' ') = '7'; % QC='7' not used in Argo
-               downwellingParBestQc(downwellingParBestQc == ' ') = '7'; % QC='7' not used in Argo
-               dataQc = [str2num(presBestQc), str2num(tempBestQc), str2num(psalBestQc), ...
-                  str2num(downIrr380BestQc), str2num(downIrr412BestQc), ...
-                  str2num(downIrr490BestQc), str2num(downwellingParBestQc)];
-               idDel = find(sum(dataQc == 7, 2) == length(parameterList)); % padding levels
-
+               % remove padding levels
+               idDel = find(sum(dataQc == 7, 2) == length(parameterList));
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
                dataQc(idDel, :) = [];
+
+               data(data == MEAS_FV) = nan;
+               dataErr(dataErr == MEAS_FV) = nan;
+
+               % keep only Qc = '1', '2' or '8' for PTS data
+               % keep only Qc = '1' or '5' for BGC data
+               data(((dataQc(:, 1) ~= 1) & (dataQc(:, 1) ~= 2) & (dataQc(:, 1) ~= 8)), 1) = nan;
+               data(((dataQc(:, 2) ~= 1) & (dataQc(:, 2) ~= 2) & (dataQc(:, 2) ~= 8)), 2) = nan;
+               data(((dataQc(:, 3) ~= 1) & (dataQc(:, 3) ~= 2) & (dataQc(:, 3) ~= 8)), 3) = nan;
+               data(((dataQc(:, 4) ~= 1) & (dataQc(:, 4) ~= 5)), 4) = nan;
+               data(((dataQc(:, 5) ~= 1) & (dataQc(:, 5) ~= 5)), 5) = nan;
+               data(((dataQc(:, 6) ~= 1) & (dataQc(:, 6) ~= 5)), 6) = nan;
+
+               dataErr(isnan(data)) = nan;
+
+               % keep only levels where all PTS and at least one BGC measurements are provided
+               idDel1 = find(any(isnan(data(:, 1:3)), 2)); % for PTS
+               idDel2 = find(sum(isnan(data(:, 4:end)), 2) == size(data(:, 4:end), 2)); % for BGC
+               idDel = unique([idDel1; idDel2]);
+               data(idDel, :) = [];
+               dataErr(idDel, :) = [];
+
+               % update paramDataMode according to remaining values
+               idColNoData = find(sum(isnan(data), 1) == size(data, 1));
+               paramDataMode(idColNoData) = '-';
+
+               data4 = data;
+               data4Err = dataErr;
+
+               if (~g_cogeoab_generateOutputAuditFlag)
+                  continue
+               end
+
+            case 5
+               parameterList = [{'PRES'} {'TEMP'} {'PSAL'} ...
+                  {'DOWN_IRRADIANCE380'} {'DOWN_IRRADIANCE412'} ...
+                  {'DOWN_IRRADIANCE443'} {'DOWN_IRRADIANCE490'} ...
+                  {'DOWN_IRRADIANCE555'} {'DOWNWELLING_PAR'}];
+               paramDataMode = paramDataModeAll([1:3 10:15]);
+               % be sure that at least one BGC parameter is present with data mode = 'A' or 'D'
+               if (all(ismember(paramDataModeAll(10:15), '-R')))
+                  continue
+               end
+
+               data = rawData(:, [1:3 10:15]);
+               dataErr = rawDataErr(:, [1:3 10:15]);
+               dataQc = rawDataQc(:, [1:3 10:15]);
+
+               % remove padding levels
+               idDel = find(sum(dataQc == 7, 2) == length(parameterList));
+               data(idDel, :) = [];
+               dataErr(idDel, :) = [];
+               dataQc(idDel, :) = [];
+
                data(data == MEAS_FV) = nan;
                dataErr(dataErr == MEAS_FV) = nan;
 
@@ -1122,67 +1506,114 @@ if (~isempty(idGoList))
                data((dataQc(:, 5) ~= 1), 5) = nan;
                data((dataQc(:, 6) ~= 1), 6) = nan;
                data((dataQc(:, 7) ~= 1), 7) = nan;
+               data((dataQc(:, 8) ~= 1), 8) = nan;
+               data((dataQc(:, 9) ~= 1), 9) = nan;
+
                dataErr(isnan(data)) = nan;
+
                % keep only levels where all PTS and at least one BGC measurements are provided
                idDel1 = find(any(isnan(data(:, 1:3)), 2)); % for PTS
-               idDel2 = find(sum(isnan(data(:, 4:end)), 2) == 4); % for BGC
+               idDel2 = find(sum(isnan(data(:, 4:end)), 2) == size(data(:, 4:end), 2)); % for BGC
                idDel = unique([idDel1; idDel2]);
-
                data(idDel, :) = [];
                dataErr(idDel, :) = [];
 
-            case 5
-               parameterList = [{'PRES'} {'TEMP'} {'PSAL'} {'CHLA'} {'BBP700'}];
-               paramDataMode = [dataModePres(idP), dataModeTemp(idP), dataModePsal(idP), ...
-                  dataModeChla(idP), dataModeBbp700(idP)];
-               % be sure that all parameters are present (i.e. data mode ~= ' ')
-               % and keep only measurements with data mode = 'A' or 'D'
-               paramDataModeCtd = [dataModePres(idP), dataModeTemp(idP), dataModePsal(idP)];
-               if (any(ismember(paramDataModeCtd,  ' R')))
-                  continue
-               end
-               paramDataModeChlaBbp = [dataModeChla(idP), dataModeBbp700(idP)];
-               if (all(ismember(paramDataModeChlaBbp,  ' R')))
+               % update paramDataMode according to remaining values
+               idColNoData = find(sum(isnan(data), 1) == size(data, 1));
+               paramDataMode(idColNoData) = '-';
+
+               data5 = data;
+               data5Err = dataErr;
+
+               if (~g_cogeoab_generateOutputAuditFlag)
                   continue
                end
 
-               % concatenate data and remove padding levels
-               data = [presBest, tempBest, psalBest, ...
-                  chlaBest, bbp700Best];
-               dataErr = [presBestErr, tempBestErr, psalBestErr, ...
-                  chlaBestErr, bbp700BestErr];
+            case 6
+               parameterList = [{'PRES'} {'TEMP'} {'PSAL'} ...
+                  {'DOXY'} {'NITRATE'} {'PH_IN_SITU_TOTAL'} ...
+                  {'CHLA'} {'CHLA_FLUORESCENCE'} {'BBP700'} ...
+                  {'DOWN_IRRADIANCE380'} {'DOWN_IRRADIANCE412'} ...
+                  {'DOWN_IRRADIANCE443'} {'DOWN_IRRADIANCE490'} ...
+                  {'DOWN_IRRADIANCE555'} {'DOWNWELLING_PAR'}];
+               paramDataMode = paramDataModeAll;
 
-               presBestQc(presBestQc == ' ') = '7'; % QC='7' not used in Argo
-               tempBestQc(tempBestQc == ' ') = '7'; % QC='7' not used in Argo
-               psalBestQc(psalBestQc == ' ') = '7'; % QC='7' not used in Argo
-               chlaBestQc(chlaBestQc == ' ') = '7'; % QC='7' not used in Argo
-               bbp700BestQc(bbp700BestQc == ' ') = '7'; % QC='7' not used in Argo
-               dataQc = [ ...
-                  str2num(presBestQc), str2num(tempBestQc), str2num(psalBestQc), ...
-                  str2num(chlaBestQc), str2num(bbp700BestQc)];
-               idDel = find(sum(dataQc == 7, 2) == length(parameterList)); % padding levels
+               % concatenate PRES levels
+               presData = [];
+               presNum = [];
+               for id = 1:5
+                  if (id == 1)
+                     if (~isempty(data1))
+                        presData = [presData; data1(:, 1)];
+                        presNum = [presNum; ones(size(data1(:, 1)))];
+                     end
+                  elseif (id == 2)
+                     if (~isempty(data2))
+                        presData = [presData; data2(:, 1)];
+                        presNum = [presNum; ones(size(data2(:, 1)))*2];
+                     end
+                  elseif (id == 3)
+                     if (~isempty(data3))
+                        presData = [presData; data3(:, 1)];
+                        presNum = [presNum; ones(size(data3(:, 1)))*3];
+                     end
+                  elseif (id == 4)
+                     if (~isempty(data4))
+                        presData = [presData; data4(:, 1)];
+                        presNum = [presNum; ones(size(data4(:, 1)))*4];
+                     end
+                  elseif (id == 5)
+                     if (~isempty(data5))
+                        presData = [presData; data5(:, 1)];
+                        presNum = [presNum; ones(size(data5(:, 1)))*5];
+                     end
+                  end
+               end
 
-               data(idDel, :) = [];
-               dataErr(idDel, :) = [];
-               dataQc(idDel, :) = [];
-               data(data == MEAS_FV) = nan;
-               dataErr(dataErr == MEAS_FV) = nan;
+               % create final PRES axis
+               [presData, ~, ic] = unique(presData);
+               data = nan(length(presData), length(parameterList));
+               dataErr = nan(length(presData), length(parameterList));
+               data(:, 1) = presData;
 
-               % keep only Qc = '1', '2' or '8' for PTS data
-               % keep only Qc = '1' or '5' for BGC data
-               data(((dataQc(:, 1) ~= 1) & (dataQc(:, 1) ~= 2) & (dataQc(:, 1) ~= 8)), 1) = nan;
-               data(((dataQc(:, 2) ~= 1) & (dataQc(:, 2) ~= 2) & (dataQc(:, 2) ~= 8)), 2) = nan;
-               data(((dataQc(:, 3) ~= 1) & (dataQc(:, 3) ~= 2) & (dataQc(:, 3) ~= 8)), 3) = nan;
-               data(((dataQc(:, 4) ~= 1) & (dataQc(:, 4) ~= 5)), 4) = nan;
-               data(((dataQc(:, 5) ~= 1) & (dataQc(:, 5) ~= 5)), 5) = nan;
-               dataErr(isnan(data)) = nan;
-               % keep only levels where all PTS and at least one BGC measurements are provided
-               idDel1 = find(any(isnan(data(:, 1:3)), 2));
-               idDel2 = find(sum(isnan(data(:, 4:end)), 2) == 2); % for BGC
-               idDel = unique([idDel1; idDel2]);
+               % fill data array
+               for id = 1:5
+                  if (id == 1)
+                     if (~isempty(data1))
+                        idMap = ic(presNum == 1);
+                        data(idMap, [2:3 4]) = data1(:, 2:end);
+                        dataErr(idMap, [1:3 4]) = data1Err;
+                     end
+                  elseif (id == 2)
+                     if (~isempty(data2))
+                        idMap = ic(presNum == 2);
+                        data(idMap, [2:3 5]) = data2(:, 2:end);
+                        dataErr(idMap, [1:3 5]) = data2Err;
+                     end
+                  elseif (id == 3)
+                     if (~isempty(data3))
+                        idMap = ic(presNum == 3);
+                        data(idMap, [2:3 6]) = data3(:, 2:end);
+                        dataErr(idMap, [1:3 6]) = data3Err;
+                     end
+                  elseif (id == 4)
+                     if (~isempty(data4))
+                        idMap = ic(presNum == 4);
+                        data(idMap, [2:3 7:9]) = data4(:, 2:end);
+                        dataErr(idMap, [1:3 7:9]) = data4Err;
+                     end
+                  elseif (id == 5)
+                     if (~isempty(data5))
+                        idMap = ic(presNum == 5);
+                        data(idMap, [2:3 10:15]) = data5(:, 2:end);
+                        dataErr(idMap, [1:3 10:15]) = data5Err;
+                     end
+                  end
+               end
 
-               data(idDel, :) = [];
-               dataErr(idDel, :) = [];
+               % update paramDataMode according to remaining values
+               idColNoData = find(sum(isnan(data), 1) == size(data, 1));
+               paramDataMode(idColNoData) = '-';
          end
 
          if (~isempty(data))
@@ -1199,10 +1630,11 @@ if (~isempty(idGoList))
             profStruct.juld = juld(idP);
             profStruct.juldStr = datestr(juld(idP)+g_cogeoab_janFirst1950InMatlab, 'yyyy-mm-ddTHH:MM:SSZ');
             profStruct.lat = latitude(idP);
-            profStruct.latStr = sprintf('%.3f', latitude(idP));
+            profStruct.latStr = sprintf('%.5f', latitude(idP));
             profStruct.lon = longitude(idP);
-            profStruct.lonStr = sprintf('%.3f', longitude(idP));
+            profStruct.lonStr = sprintf('%.5f', longitude(idP));
             profStruct.data = data;
+            profStruct.dataMaxPres = max(data(:, 1));
             profStruct.dataErr = dataErr;
 
             % store output profile information
@@ -1221,18 +1653,11 @@ if (~isempty(idGoList))
       % process raw data for the EasyOneArgoBGCLite
 
       % remove padding levels
-      rawDataQc(rawDataQc == ' ') =  '7'; % QC='7' not used in Argo
-      rawDataQc = [str2num(rawDataQc(:, 1)), str2num(rawDataQc(:, 2)), ...
-         str2num(rawDataQc(:, 3)), str2num(rawDataQc(:, 4)), ...
-         str2num(rawDataQc(:, 5)), str2num(rawDataQc(:, 6)), ...
-         str2num(rawDataQc(:, 7)), str2num(rawDataQc(:, 8)), ...
-         str2num(rawDataQc(:, 9)), str2num(rawDataQc(:, 10)), ...
-         str2num(rawDataQc(:, 11)), str2num(rawDataQc(:, 12))];
-      idDel = find(sum(rawDataQc == 7, 2) == size(rawDataQc, 2)); % padding levels
+      idDel = find(sum(rawDataQc == 7, 2) == size(rawData, 2));
       rawData(idDel, :) = [];
-      rawDataQc(idDel, :) = [];
       rawDataErr(idDel, :) = [];
-      if (g_cogeoab_generateOutputMatFlag)
+      rawDataQc(idDel, :) = [];
+      if (g_cogeoab_generateOutputAuditFlag)
          matRawDataO(idDel, :) = [];
          matRawData(idDel, :) = [];
          matRawDataQc(idDel, :) = [];
@@ -1242,24 +1667,29 @@ if (~isempty(idGoList))
 
          rawData(rawData == MEAS_FV) = nan;
          rawDataErr(rawDataErr == MEAS_FV) = nan;
-         if (g_cogeoab_generateOutputMatFlag)
+         if (g_cogeoab_generateOutputAuditFlag)
             matRawDataO(matRawDataO == MEAS_FV) = nan;
             matRawData(matRawData == MEAS_FV) = nan;
          end
 
          % apply QC criteria on each parameter individually
-         for idParam = 1:12
-            if (idParam <= 10)
-               rawData((rawDataQc(:, idParam) ~= 1), idParam) = nan;
-            else
+         for idParam = 1:15
+            if (idParam <= 3)
+               % Qc or ADJUSTED_QC = '1', '2' or '8' for PTS data
+               rawData(((rawDataQc(:, idParam) ~= 1) & (rawDataQc(:, idParam) ~= 2) & (rawDataQc(:, idParam) ~= 8)), idParam) = nan;
+            elseif ((idParam >= 7) && (idParam <= 9))
+               % ADJUSTED_QC = ‘1’ or ‘5’ for CHLA & BBP
                rawData(((rawDataQc(:, idParam) ~= 1) & (rawDataQc(:, idParam) ~= 5)), idParam) = nan;
+            else
+               % ADJUSTED_QC = ‘1’ for PTS and other other BGC parameters
+               rawData((rawDataQc(:, idParam) ~= 1), idParam) = nan;
             end
          end
 
          % P, T and S should be present
          % don't set P to nan because it can be used by one BGC parameter
-         rawData(any(isnan(rawData(:, 1:3)), 2), 2) = nan;
-         rawData(any(isnan(rawData(:, 1:3)), 2), 3) = nan;
+         rawData(any(isnan(rawData(:, 1:3)), 2), 2) = nan; % set TEMP to nan
+         rawData(any(isnan(rawData(:, 1:3)), 2), 3) = nan; % set PSAL to nan
 
          rawDataErr(isnan(rawData)) = nan;
 
@@ -1268,9 +1698,14 @@ if (~isempty(idGoList))
          rawData(idDel, :) = [];
          rawDataErr(idDel, :) = [];
 
+         % update paramDataModeAll according to remaining values
+         idColNoData = find(sum(isnan(rawData), 1) == size(rawData, 1));
+         paramDataModeAll(idColNoData) = '-';
+         
          % list of existing parameter value
          paramIdList = any(~isnan(rawData), 1);
 
+         % P, T, S and at least one BGC parameter should be present
          if ((sum(paramIdList(1:3)) == 3) && (sum(paramIdList) > 3))
 
             profStruct = get_prof_data_init_struct;
@@ -1285,21 +1720,22 @@ if (~isempty(idGoList))
             profStruct.juld = juld(idP);
             profStruct.juldStr = datestr(juld(idP)+g_cogeoab_janFirst1950InMatlab, 'yyyy-mm-ddTHH:MM:SSZ');
             profStruct.lat = latitude(idP);
-            profStruct.latStr = sprintf('%.3f', latitude(idP));
+            profStruct.latStr = sprintf('%.5f', latitude(idP));
             profStruct.lon = longitude(idP);
-            profStruct.lonStr = sprintf('%.3f', longitude(idP));
+            profStruct.lonStr = sprintf('%.5f', longitude(idP));
             profStruct.rawDataParamId = paramIdList;
             profStruct.rawData = rawData;
             profStruct.rawDataErr = rawDataErr;
             profStruct.dataGridParamId = zeros(1, size(rawData, 2));
-            profStruct.dataGrid = nan(length(g_cogeoab_bgcLevels), 12);
-            profStruct.dataGridErr = nan(length(g_cogeoab_bgcLevels), 12);
+            profStruct.dataGrid = nan(length(g_cogeoab_eoaLevels), size(rawData, 2));
+            profStruct.dataGridErr = nan(length(g_cogeoab_eoaLevels), size(rawData, 2));
 
             %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
             % interpolate data mesurements on a vertical grid
 
             profStruct = interpolate_data(profStruct);
 
+            % P, T, S and at least one BGC parameter should be present
             if ((sum(profStruct.dataGridParamId(1:3)) == 3) && (sum(profStruct.dataGridParamId) > 3))
 
                % store output profile information
@@ -1320,12 +1756,15 @@ if (~isempty(idGoList))
                         (~isempty(profStruct.dataMat.doxylite) || ...
                         ~isempty(profStruct.dataMat.nitratelite) || ...
                         ~isempty(profStruct.dataMat.phinsitutotallite) || ...
+                        ~isempty(profStruct.dataMat.chlalite) || ...
+                        ~isempty(profStruct.dataMat.chlafluorescencelite) || ...
+                        ~isempty(profStruct.dataMat.bbp700lite) || ...
                         ~isempty(profStruct.dataMat.downirradiance380lite) || ...
                         ~isempty(profStruct.dataMat.downirradiance412lite) || ...
+                        ~isempty(profStruct.dataMat.downirradiance443lite) || ...
                         ~isempty(profStruct.dataMat.downirradiance490lite) || ...
-                        ~isempty(profStruct.dataMat.downwellingparlite) || ...
-                        ~isempty(profStruct.dataMat.chlalite) || ...
-                        ~isempty(profStruct.dataMat.bbp700lite)))
+                        ~isempty(profStruct.dataMat.downirradiance555lite) || ...
+                        ~isempty(profStruct.dataMat.downwellingparlite)))
 
                      wmoBox = pos_to_wmo(longitude(idP), latitude(idP));
                      if (~isnan(wmoBox))
@@ -1350,31 +1789,40 @@ if (~isempty(idGoList))
                         profStruct.dataMat.nbLev = size(matRawDataO, 1);
 
                         if (isempty(profStruct.dataMat.doxylite))
-                           profStruct.dataMat.doxylite = nan(length(g_cogeoab_bgcLevels), 1);
+                           profStruct.dataMat.doxylite = nan(length(g_cogeoab_eoaLevels), 1);
                         end
                         if (isempty(profStruct.dataMat.nitratelite))
-                           profStruct.dataMat.nitratelite = nan(length(g_cogeoab_bgcLevels), 1);
+                           profStruct.dataMat.nitratelite = nan(length(g_cogeoab_eoaLevels), 1);
                         end
                         if (isempty(profStruct.dataMat.phinsitutotallite))
-                           profStruct.dataMat.phinsitutotallite = nan(length(g_cogeoab_bgcLevels), 1);
-                        end
-                        if (isempty(profStruct.dataMat.downirradiance380lite))
-                           profStruct.dataMat.downirradiance380lite = nan(length(g_cogeoab_bgcLevels), 1);
-                        end
-                        if (isempty(profStruct.dataMat.downirradiance412lite))
-                           profStruct.dataMat.downirradiance412lite = nan(length(g_cogeoab_bgcLevels), 1);
-                        end
-                        if (isempty(profStruct.dataMat.downirradiance490lite))
-                           profStruct.dataMat.downirradiance490lite = nan(length(g_cogeoab_bgcLevels), 1);
-                        end
-                        if (isempty(profStruct.dataMat.downwellingparlite))
-                           profStruct.dataMat.downwellingparlite = nan(length(g_cogeoab_bgcLevels), 1);
+                           profStruct.dataMat.phinsitutotallite = nan(length(g_cogeoab_eoaLevels), 1);
                         end
                         if (isempty(profStruct.dataMat.chlalite))
-                           profStruct.dataMat.chlalite = nan(length(g_cogeoab_bgcLevels), 1);
+                           profStruct.dataMat.chlalite = nan(length(g_cogeoab_eoaLevels), 1);
+                        end
+                        if (isempty(profStruct.dataMat.chlafluorescencelite))
+                           profStruct.dataMat.chlafluorescencelite = nan(length(g_cogeoab_eoaLevels), 1);
                         end
                         if (isempty(profStruct.dataMat.bbp700lite))
-                           profStruct.dataMat.bbp700lite = nan(length(g_cogeoab_bgcLevels), 1);
+                           profStruct.dataMat.bbp700lite = nan(length(g_cogeoab_eoaLevels), 1);
+                        end
+                        if (isempty(profStruct.dataMat.downirradiance380lite))
+                           profStruct.dataMat.downirradiance380lite = nan(length(g_cogeoab_eoaLevels), 1);
+                        end
+                        if (isempty(profStruct.dataMat.downirradiance412lite))
+                           profStruct.dataMat.downirradiance412lite = nan(length(g_cogeoab_eoaLevels), 1);
+                        end
+                        if (isempty(profStruct.dataMat.downirradiance443lite))
+                           profStruct.dataMat.downirradiance443lite = nan(length(g_cogeoab_eoaLevels), 1);
+                        end
+                        if (isempty(profStruct.dataMat.downirradiance490lite))
+                           profStruct.dataMat.downirradiance490lite = nan(length(g_cogeoab_eoaLevels), 1);
+                        end
+                        if (isempty(profStruct.dataMat.downirradiance555lite))
+                           profStruct.dataMat.downirradiance555lite = nan(length(g_cogeoab_eoaLevels), 1);
+                        end
+                        if (isempty(profStruct.dataMat.downwellingparlite))
+                           profStruct.dataMat.downwellingparlite = nan(length(g_cogeoab_eoaLevels), 1);
                         end
 
                         profStruct.dataMat.preso = matRawDataO(:, 1);
@@ -1383,12 +1831,15 @@ if (~isempty(idGoList))
                         profStruct.dataMat.doxyo = matRawDataO(:, 4);
                         profStruct.dataMat.nitrateo = matRawDataO(:, 5);
                         profStruct.dataMat.phinsitutotalo = matRawDataO(:, 6);
-                        profStruct.dataMat.downirradiance380o = matRawDataO(:, 7);
-                        profStruct.dataMat.downirradiance412o = matRawDataO(:, 8);
-                        profStruct.dataMat.downirradiance490o = matRawDataO(:, 9);
-                        profStruct.dataMat.downwellingparo = matRawDataO(:, 10);
-                        profStruct.dataMat.chlao = matRawDataO(:, 11);
-                        profStruct.dataMat.bbp700o = matRawDataO(:, 12);
+                        profStruct.dataMat.chlao = matRawDataO(:, 7);
+                        profStruct.dataMat.chlafluorescenceo = matRawDataO(:, 8);
+                        profStruct.dataMat.bbp700o = matRawDataO(:, 9);
+                        profStruct.dataMat.downirradiance380o = matRawDataO(:, 10);
+                        profStruct.dataMat.downirradiance412o = matRawDataO(:, 11);
+                        profStruct.dataMat.downirradiance443o = matRawDataO(:, 12);
+                        profStruct.dataMat.downirradiance490o = matRawDataO(:, 13);
+                        profStruct.dataMat.downirradiance555o = matRawDataO(:, 14);
+                        profStruct.dataMat.downwellingparo = matRawDataO(:, 15);
 
                         profStruct.dataMat.presadj = matRawData(:, 1);
                         profStruct.dataMat.tempadj = matRawData(:, 2);
@@ -1396,12 +1847,15 @@ if (~isempty(idGoList))
                         profStruct.dataMat.doxyadj = matRawData(:, 4);
                         profStruct.dataMat.nitrateadj = matRawData(:, 5);
                         profStruct.dataMat.phinsitutotaladj = matRawData(:, 6);
-                        profStruct.dataMat.downirradiance380adj = matRawData(:, 7);
-                        profStruct.dataMat.downirradiance412adj = matRawData(:, 8);
-                        profStruct.dataMat.downirradiance490adj = matRawData(:, 9);
-                        profStruct.dataMat.downwellingparadj = matRawData(:, 10);
-                        profStruct.dataMat.chlaadj = matRawData(:, 11);
-                        profStruct.dataMat.bbp700adj = matRawData(:, 12);
+                        profStruct.dataMat.chlaadj = matRawData(:, 7);
+                        profStruct.dataMat.chlafluorescenceadj = matRawData(:, 8);
+                        profStruct.dataMat.bbp700adj = matRawData(:, 9);
+                        profStruct.dataMat.downirradiance380adj = matRawData(:, 10);
+                        profStruct.dataMat.downirradiance412adj = matRawData(:, 11);
+                        profStruct.dataMat.downirradiance443adj = matRawData(:, 12);
+                        profStruct.dataMat.downirradiance490adj = matRawData(:, 13);
+                        profStruct.dataMat.downirradiance555adj = matRawData(:, 14);
+                        profStruct.dataMat.downwellingparadj = matRawData(:, 15);
 
                         profStruct.dataMat.presadjqc = matRawDataQc(:, 1);
                         profStruct.dataMat.tempadjqc = matRawDataQc(:, 2);
@@ -1409,12 +1863,15 @@ if (~isempty(idGoList))
                         profStruct.dataMat.doxyadjqc = matRawDataQc(:, 4);
                         profStruct.dataMat.nitrateadjqc = matRawDataQc(:, 5);
                         profStruct.dataMat.phinsitutotaladjqc = matRawDataQc(:, 6);
-                        profStruct.dataMat.downirradiance380adjqc = matRawDataQc(:, 7);
-                        profStruct.dataMat.downirradiance412adjqc = matRawDataQc(:, 8);
-                        profStruct.dataMat.downirradiance490adjqc = matRawDataQc(:, 9);
-                        profStruct.dataMat.downwellingparadjqc = matRawDataQc(:, 10);
-                        profStruct.dataMat.chlaadjqc = matRawDataQc(:, 11);
-                        profStruct.dataMat.bbp700adjqc = matRawDataQc(:, 12);
+                        profStruct.dataMat.chlaadjqc = matRawDataQc(:, 7);
+                        profStruct.dataMat.chlafluorescenceadjqc = matRawDataQc(:, 8);
+                        profStruct.dataMat.bbp700adjqc = matRawDataQc(:, 9);
+                        profStruct.dataMat.downirradiance380adjqc = matRawDataQc(:, 10);
+                        profStruct.dataMat.downirradiance412adjqc = matRawDataQc(:, 11);
+                        profStruct.dataMat.downirradiance443adjqc = matRawDataQc(:, 12);
+                        profStruct.dataMat.downirradiance490adjqc = matRawDataQc(:, 13);
+                        profStruct.dataMat.downirradiance555adjqc = matRawDataQc(:, 14);
+                        profStruct.dataMat.downwellingparadjqc = matRawDataQc(:, 15);
 
                         g_cogeoab_profLiteTab(g_cogeoab_profLiteTabId).dataMat = profStruct.dataMat;
 
@@ -1473,10 +1930,6 @@ function [o_profStruct] = interpolate_data(a_profStruct)
 o_profStruct = a_profStruct;
 
 
-% if ((str2num(o_profStruct.wmo) == 1901378) && (o_profStruct.cyNum == 10))
-%    a=1
-% end
-
 % interpolate T&S data on the vertical grid
 o_profStruct = interpolate_pts_data(o_profStruct);
 
@@ -1485,6 +1938,7 @@ if (sum(o_profStruct.dataGridParamId(1:3)) == 3)
 
    % interpolate BGC data on the vertical grid
    for paramId = 4:size(o_profStruct.rawData, 2)
+
       if (o_profStruct.rawDataParamId(paramId) == 1)
 
          switch (paramId)
@@ -1492,7 +1946,20 @@ if (sum(o_profStruct.dataGridParamId(1:3)) == 3)
 
                o_profStruct = interpolate_bgc_data(o_profStruct, paramId);
 
-            case {7, 8, 9, 10} % DOWN_IRRADIANCE380, DOWN_IRRADIANCE412, DOWN_IRRADIANCE490, DOWNWELLING_PAR
+            case {7, 8, 9} % CHLA, CHLA_FLUORESCENCE, BBP700
+
+               % apply a median filter before interpolation
+               rawDataTmp =  o_profStruct.rawData(:, paramId);
+               o_profStruct.rawData(:, paramId) = apply_median_filter( ...
+                  o_profStruct.rawData(:, 1), o_profStruct.rawData(:, paramId));
+
+               if (any(~isnan(o_profStruct.rawData(:, paramId))))
+                  o_profStruct = interpolate_bgc_data(o_profStruct, paramId);
+               end
+
+               o_profStruct.rawData(:, paramId) = rawDataTmp;
+
+            case {10, 11, 12, 13, 14, 15} % DOWN_IRRADIANCE380, DOWN_IRRADIANCE412, DOWN_IRRADIANCE443, DOWN_IRRADIANCE490, DOWN_IRRADIANCE555, DOWNWELLING_PAR
 
                % transform to logarithmic before interpolation
                rawDataTmp =  o_profStruct.rawData(:, paramId);
@@ -1505,18 +1972,6 @@ if (sum(o_profStruct.dataGridParamId(1:3)) == 3)
                end
                o_profStruct.rawData(:, paramId) = rawDataTmp;
 
-            case {11, 12} % CHLA, BBP700
-
-               % apply a median filter before interpolation
-               rawDataTmp =  o_profStruct.rawData(:, paramId);
-               o_profStruct.rawData(:, paramId) = apply_median_filter( ...
-                  o_profStruct.rawData(:, 1), o_profStruct.rawData(:, paramId));
-
-               if (any(~isnan(o_profStruct.rawData(:, paramId))))
-                  o_profStruct = interpolate_bgc_data(o_profStruct, paramId);
-               end
-
-               o_profStruct.rawData(:, paramId) = rawDataTmp;
          end
       end
    end
@@ -1534,14 +1989,19 @@ if (sum(o_profStruct.dataGridParamId(1:3)) == 3)
       all(isnan(o_profStruct.dataGrid(:, 4:end)), 2));
    if (any(idNan == size(o_profStruct.dataGrid, 1)))
       firstUsefulUd = find(diff(flipud(idNan)) ~= -1, 1, 'first');
-      lastUseful = size(o_profStruct.dataGrid, 1) - firstUsefulUd;
+      if (~isempty(firstUsefulUd))
+         lastUseful = size(o_profStruct.dataGrid, 1) - firstUsefulUd;
+      else
+         lastUseful = idNan(1) - 1;
+      end
       o_profStruct.dataGrid(lastUseful+1:end, :) = [];
       o_profStruct.dataGridErr(lastUseful+1:end, :) = [];
    end
+   o_profStruct.dataGridMaxPres = max(o_profStruct.dataGrid(:, 1));
 
    % update dataGridParamId and paramDataModeAll
    o_profStruct.dataGridParamId = any(~isnan(o_profStruct.dataGrid), 1);
-   o_profStruct.paramDataModeAll(o_profStruct.dataGridParamId == 0) = ' ';
+   o_profStruct.paramDataModeAll(o_profStruct.dataGridParamId == 0) = '-';
 end
 
 return
@@ -1571,22 +2031,17 @@ function [o_profStruct] = interpolate_pts_data(a_profStruct)
 % output parameters initialization
 o_profStruct = a_profStruct;
 
-global g_cogeoab_bgcLevels;
-global g_cogeoab_pTolerance;
+% defined levels of vertical interpolation grid
+global g_cogeoab_eoaLevels;
+global g_cogeoab_eoaUBoundLevel;
+global g_cogeoab_eoaLBoundLevel;
 
 % berbose mode (for additionnal information on ignored data)
 global g_cogeoab_verboseMode;
 
 % input parameters
-global g_cogeoab_generateOutputMatFlag;
+global g_cogeoab_generateOutputAuditFlag;
 
-
-% threshold to select data
-DENSITY_INVERSION_THRESHOLD = -0.03; % to exclude density inversions > 0.03kg/m3
-SIGMA_TOLERANCE = 1;
-
-bgcLevels = g_cogeoab_bgcLevels;
-pTolerance = g_cogeoab_pTolerance;
 
 inputData = a_profStruct.rawData(:, 1:3);
 inputDataErr = a_profStruct.rawDataErr(:, 1:3);
@@ -1595,51 +2050,72 @@ idNoDef = find(sum(~isnan(inputData), 2) == 3); % P, T and S should be present
 if (~isempty(idNoDef))
 
    idGood = find(inputData(idNoDef, 1) > 0); % BM2020 does not support negative pressures
-   if (length(idGood) > 4) % BM2020 requires at least 5 points
+   pres = inputData(idNoDef(idGood), 1);
+   temp = inputData(idNoDef(idGood), 2);
+   psal = inputData(idNoDef(idGood), 3);
+   paramErr = inputDataErr(idNoDef(idGood), 1:3);
 
-      pres = inputData(idNoDef(idGood), 1);
-      temp = inputData(idNoDef(idGood), 2);
-      psal = inputData(idNoDef(idGood), 3);
-      paramErr = inputDataErr(idNoDef(idGood), 1:3);
+   if (length(pres) > 4) % BM2020 requires at least 5 points
 
-      % BM2020 requires pressure increases monotonically, exclude density inversions > 0.03kg/m3
-      diffPres = diff(pres);
-      sigma = sw_pden(psal, temp, pres, 1000) - 1000; % use sigma1 here
-      diffSigma = diff(sigma);
+      % BM2020 requires pressure increases monotonically
+      % consider increasing pressures only (we start the algorithm from the
+      % middle of the profile)
+      idToDel = [];
+      idStart = fix(length(pres)/2);
+      pMin = pres(idStart);
+      for id = idStart-1:-1:1
+         if (pres(id) >= pMin)
+            idToDel = [idToDel id];
+         else
+            pMin = pres(id);
+         end
+      end
+      pMax = pres(idStart);
+      for id = idStart+1:length(pres)
+         if (pres(id) <= pMax)
+            idToDel = [idToDel id];
+         else
+            pMax = pres(id);
+         end
+      end
+      pres(idToDel) = [];
+      temp(idToDel) = [];
+      psal(idToDel) = [];
+      paramErr(idToDel, :) = [];
 
-      if ~(any(diffPres <= 0) || any(diffSigma < DENSITY_INVERSION_THRESHOLD))
+      if (length(pres) > 4) % BM2020 requires at least 5 points
+
+         eoaLevels = g_cogeoab_eoaLevels;
+         eoaUBoundLevel = g_cogeoab_eoaUBoundLevel;
+         eoaLBoundLevel = g_cogeoab_eoaLBoundLevel;
 
          [SA, ~] = gsw_SA_from_SP(psal, pres, a_profStruct.lon, a_profStruct.lat);
          CT = gsw_CT_from_t(SA, temp, pres);
-         [SA_i, CT_i] = gsw_SA_CT_interp(SA, CT, pres, bgcLevels);
-         [S_i, ~] = gsw_SP_from_SA(SA_i, bgcLevels, a_profStruct.lon, a_profStruct.lat);
-         T_i = gsw_t_from_CT(SA_i, CT_i, bgcLevels);
+         [SA_i, CT_i] = gsw_SA_CT_interp(SA, CT, pres, eoaLevels);
+         [S_i, ~] = gsw_SP_from_SA(SA_i, eoaLevels, a_profStruct.lon, a_profStruct.lat);
+         T_i = gsw_t_from_CT(SA_i, CT_i, eoaLevels);
          tInSitu = T_i;
          sPractical = S_i;
 
-         % toss out points outside of input profile end points
-         idOut = find((bgcLevels < min(pres)) | (bgcLevels > max(pres)));
-         tInSitu(idOut) = nan;
-         sPractical(idOut) = nan;
+         % count the number of measurements in each "box"
+         counts = hist(pres, eoaLevels - 0.001); % - 0.001 so that the lower boundary is excluded
+         % update counts in first/last "box"
+         counts(1) = counts(1) - length(find(pres < eoaUBoundLevel));
+         counts(end) = counts(end) - length(find(pres >= eoaLBoundLevel));
 
-         pToleranceLookup = interp1(bgcLevels, pTolerance, pres(1:end-1), 'linear');
-         for idLev = 1:length(pres)-1
-            % toss out points where input pressure gap is greater than tolerance
-            if (diffPres(idLev) > pToleranceLookup(idLev))
-               idDel = find((bgcLevels > pres(idLev) & (bgcLevels < pres(idLev+1))));
-               tInSitu(idDel) = nan;
-               sPractical(idDel) = nan;
-            end
-            % toss out points where input sigma gap is greater than tolerance
-            if (diffSigma(idLev) > SIGMA_TOLERANCE)
-               idDel = find((bgcLevels > pres(idLev) & (bgcLevels < pres(idLev+1))));
-               tInSitu(idDel) = nan;
-               sPractical(idDel) = nan;
-            end
-         end
+         % remove interpolated/extrapolated points here there are no original
+         % data within the "box"
+         idNoMeas = find(counts == 0);
+         tInSitu(idNoMeas) = nan;
+         sPractical(idNoMeas) = nan;
+
+         % remove extrapolated points deeper than MaxP + 1%
+         idTooDeep = find(eoaLevels > 1.01*max(pres));
+         tInSitu(idTooDeep) = nan;
+         sPractical(idTooDeep) = nan;
 
          % manage parameter error
-         griddedParamErr = nan(size(bgcLevels, 1), 3);
+         griddedParamErr = nan(size(eoaLevels, 1), 3);
 
          intParamList = [];
          for id = 1:3
@@ -1655,11 +2131,11 @@ if (~isempty(idNoDef))
          if (~isempty(intParamList))
 
             % we need to find the levels of each grid PRES neighbors in input data
-            idAbove = nan(size(bgcLevels));
-            idBelow = nan(size(bgcLevels));
-            idCheckList = find((bgcLevels >= min(pres)) & (bgcLevels <= max(pres)));
+            idAbove = nan(size(eoaLevels));
+            idBelow = nan(size(eoaLevels));
+            idCheckList = find((eoaLevels >= min(pres)) & (eoaLevels <= max(pres)));
             for id = idCheckList'
-               lev = bgcLevels(id);
+               lev = eoaLevels(id);
                idA = find(pres <= lev, 1, 'last');
                idB = find(pres >= lev, 1, 'first');
                if (~isempty(idA) && ~isempty(idB))
@@ -1678,7 +2154,7 @@ if (~isempty(idNoDef))
          end
 
          % set EasyOneArgoBGCLite CSV output parameter
-         dataGridPts = [bgcLevels, tInSitu, sPractical];
+         dataGridPts = [eoaLevels, tInSitu, sPractical];
          idToNan = find(any(isnan(dataGridPts(:, 2:3)), 2)); % TS should be defined for each level
          dataGridPts(idToNan, 2:3) = nan(length(idToNan), 2);
          if (any(~isnan(dataGridPts(:, 2))))
@@ -1694,7 +2170,7 @@ if (~isempty(idNoDef))
             o_profStruct.dataGridParamId(1:3) = 1;
 
             % set EasyOneArgoBGCLite_audit MAT output parameter
-            if (g_cogeoab_generateOutputMatFlag)
+            if (g_cogeoab_generateOutputAuditFlag)
                if ((o_profStruct.dir == 'A') && ...
                      ((o_profStruct.paramDataModeAll(1) == 'A') || (o_profStruct.paramDataModeAll(1) == 'D')))
 
@@ -1704,21 +2180,13 @@ if (~isempty(idNoDef))
                end
             end
          end
-
       else
          if (g_cogeoab_verboseMode)
-            if (any(diffPres <= 0))
-               fprintf('INFO: Profile %s_%s_%c not interpolated (no monotonically increasing)\n', ...
-                  a_profStruct.wmo, ...
-                  a_profStruct.cyNumStr, ...
-                  a_profStruct.dir);
-            end
-            if (any(diffSigma < DENSITY_INVERSION_THRESHOLD))
-               fprintf('INFO: Profile %s_%s_%c not interpolated (density inversion)\n', ...
-                  a_profStruct.wmo, ...
-                  a_profStruct.cyNumStr, ...
-                  a_profStruct.dir);
-            end
+            fprintf('INFO: Profile %s_%s_%c not interpolated (only %d levels)\n', ...
+               a_profStruct.wmo, ...
+               a_profStruct.cyNumStr, ...
+               a_profStruct.dir, ...
+               length(pres));
          end
       end
    else
@@ -1727,7 +2195,7 @@ if (~isempty(idNoDef))
             a_profStruct.wmo, ...
             a_profStruct.cyNumStr, ...
             a_profStruct.dir, ...
-            length(idGood));
+            length(pres));
       end
    end
 end
@@ -1761,12 +2229,17 @@ function [o_profStruct] = interpolate_bgc_data(a_profStruct, a_paramId)
 o_profStruct = a_profStruct;
 
 % input parameters
-global g_cogeoab_generateOutputMatFlag;
+global g_cogeoab_generateOutputAuditFlag;
 
-global g_cogeoab_bgcLevels;
+% defined levels of vertical interpolation grid
+global g_cogeoab_eoaLevels;
+global g_cogeoab_eoaUBoundLevel;
+global g_cogeoab_eoaLBoundLevel;
 
 
-bgcLevels = g_cogeoab_bgcLevels;
+eoaLevels = g_cogeoab_eoaLevels;
+eoaUBoundLevel = g_cogeoab_eoaUBoundLevel;
+eoaLBoundLevel = g_cogeoab_eoaLBoundLevel;
 
 presVal = a_profStruct.rawData(:, 1);
 paramVal = a_profStruct.rawData(:, a_paramId);
@@ -1811,13 +2284,28 @@ end
 
 if (~isempty(presVal))
 
-   paramInt = nan(size(bgcLevels));
-   paramIntErr = nan(size(bgcLevels));
+   paramInt = nan(size(eoaLevels));
+   paramIntErr = nan(size(eoaLevels));
 
    if (length(presVal) > 1)
 
       % interpolate PARAM values
-      paramInt = interp1(presVal, paramVal, bgcLevels, 'linear');
+      paramInt = interp1(presVal, paramVal, eoaLevels, 'linear', 'extrap');
+
+      % count the number of measurements in each "box"
+      counts = hist(presVal, eoaLevels - 0.001); % - 0.001 so that the lower boundary is excluded
+      % update counts in first/last "box"
+      counts(1) = counts(1) - length(find(presVal < eoaUBoundLevel));
+      counts(end) = counts(end) - length(find(presVal >= eoaLBoundLevel));
+
+      % remove interpolated/extrapolated points here there are no original
+      % data within the "box"
+      idNoMeas = find(counts == 0);
+      paramInt(idNoMeas) = nan;
+
+      % remove extrapolated points deeper than MaxP + 1%
+      idTooDeep = find(eoaLevels > 1.01*max(presVal));
+      paramInt(idTooDeep) = nan;
 
       % manage parameter error
       if (all(~isnan(paramErr)))
@@ -1826,11 +2314,11 @@ if (~isempty(presVal))
          else
 
             % we need to find the levels of each grid PRES neighbors in input data
-            idAbove = nan(size(bgcLevels));
-            idBelow = nan(size(bgcLevels));
-            idCheckList = find((bgcLevels >= min(presVal)) & (bgcLevels <= max(presVal)));
+            idAbove = nan(size(eoaLevels));
+            idBelow = nan(size(eoaLevels));
+            idCheckList = find((eoaLevels >= min(presVal)) & (eoaLevels <= max(presVal)));
             for id = idCheckList'
-               lev = bgcLevels(id);
+               lev = eoaLevels(id);
                idA = find(presVal <= lev, 1, 'last');
                idB = find(presVal >= lev, 1, 'first');
                if (~isempty(idA) && ~isempty(idB))
@@ -1847,9 +2335,9 @@ if (~isempty(presVal))
          end
       end
 
-   elseif (any(bgcLevels == presVal))
+   elseif (any(eoaLevels == presVal))
 
-      idF = find(bgcLevels == presVal);
+      idF = find(eoaLevels == presVal);
       paramInt(idF) = paramVal;
       paramIntErr(idF) = paramErr;
    end
@@ -1863,7 +2351,7 @@ if (~isempty(presVal))
       o_profStruct.dataGridErr(:, a_paramId) = paramIntErr;
 
       % set EasyOneArgoBGCLite_audit MAT output parameter
-      if (g_cogeoab_generateOutputMatFlag)
+      if (g_cogeoab_generateOutputAuditFlag)
          if (~isempty(o_profStruct.dataMat)) % probably useless
             if ((o_profStruct.dir == 'A') && ...
                   ((o_profStruct.paramDataModeAll(a_paramId) == 'A') || (o_profStruct.paramDataModeAll(a_paramId) == 'D')))
@@ -1875,18 +2363,24 @@ if (~isempty(presVal))
                      o_profStruct.dataMat.nitratelite = paramInt;
                   case {6} % PH_IN_SITU_TOTAL
                      o_profStruct.dataMat.phinsitutotallite = paramInt;
-                  case {7} % DOWN_IRRADIANCE380
-                     o_profStruct.dataMat.downirradiance380lite = paramInt;
-                  case {8} % DOWN_IRRADIANCE412
-                     o_profStruct.dataMat.downirradiance412lite = paramInt;
-                  case {9} % DOWN_IRRADIANCE490
-                     o_profStruct.dataMat.downirradiance490lite = paramInt;
-                  case {10} % DOWNWELLING_PAR
-                     o_profStruct.dataMat.downwellingparlite = paramInt;
-                  case {11} % CHLA
+                  case {7} % CHLA
                      o_profStruct.dataMat.chlalite = paramInt;
-                  case {12} % BBP700
+                  case {8} % CHLA_FLUORESCENCE
+                     o_profStruct.dataMat.chlafluorescencelite = paramInt;
+                  case {9} % BBP700
                      o_profStruct.dataMat.bbp700lite = paramInt;
+                  case {10} % DOWN_IRRADIANCE380
+                     o_profStruct.dataMat.downirradiance380lite = exp(1).^paramInt;
+                  case {11} % DOWN_IRRADIANCE412
+                     o_profStruct.dataMat.downirradiance412lite = exp(1).^paramInt;
+                  case {12} % DOWN_IRRADIANCE443
+                     o_profStruct.dataMat.downirradiance443lite = exp(1).^paramInt;
+                  case {13} % DOWN_IRRADIANCE490
+                     o_profStruct.dataMat.downirradiance490lite = exp(1).^paramInt;
+                  case {14} % DOWN_IRRADIANCE555
+                     o_profStruct.dataMat.downirradiance555lite = exp(1).^paramInt;
+                  case {15} % DOWNWELLING_PAR
+                     o_profStruct.dataMat.downwellingparlite = exp(1).^paramInt;
                end
             end
          end
@@ -1967,7 +2461,6 @@ function [o_dataFiltVal] = median_filter(a_dataVal, a_size)
 % output parameters initialization
 o_dataFiltVal = nan(size(a_dataVal));
 
-
 halfSize = fix(a_size/2);
 for id = 1:length(a_dataVal)
    id1 = max(1, id-halfSize);
@@ -1998,21 +2491,23 @@ return
 function print_output_file
 
 % output directories
+global g_cogeoab_dirOutputCsvFileBgcData;
+global g_cogeoab_dirOutputCsvFileBgcLiteData;
 global g_cogeoab_dirOutputCsvFileDoxyData;
 global g_cogeoab_dirOutputCsvFileNitrateData;
 global g_cogeoab_dirOutputCsvFilePhData;
-global g_cogeoab_dirOutputCsvFileRadiometryData;
 global g_cogeoab_dirOutputCsvFileChlaBbpData;
-global g_cogeoab_dirOutputCsvFileBgcLiteData;
+global g_cogeoab_dirOutputCsvFileRadiometryData;
 global g_cogeoab_dirOutputMatFile;
 
 % index files
+global g_cogeoab_indexFileBgc;
+global g_cogeoab_indexFileBgcLite;
 global g_cogeoab_indexFileDoxy;
 global g_cogeoab_indexFileNitrate;
 global g_cogeoab_indexFilePh;
-global g_cogeoab_indexFileRadiometry;
 global g_cogeoab_indexFileChlaBbp;
-global g_cogeoab_indexFileBgcLite;
+global g_cogeoab_indexFileRadiometry;
 
 global g_cogeoab_nowUtcStr;
 global g_cogeoab_inputDataDoi;
@@ -2023,12 +2518,13 @@ global g_cogeoab_profTabId;
 global g_cogeoab_profLiteTabId;
 
 % number of output files generated
+global g_cogeoab_nbOutputFilesBgc;
+global g_cogeoab_nbOutputFilesBgcLite;
 global g_cogeoab_nbOutputFilesDoxy;
 global g_cogeoab_nbOutputFilesNitrate;
 global g_cogeoab_nbOutputFilesPh;
-global g_cogeoab_nbOutputFilesRadiometry;
 global g_cogeoab_nbOutputFilesChlaBbp;
-global g_cogeoab_nbOutputFilesBgcLite;
+global g_cogeoab_nbOutputFilesRadiometry;
 
 % program version
 global g_cogeoab_generateEasyOneArgoBgcVersion;
@@ -2047,61 +2543,128 @@ for idProf = 1:g_cogeoab_profTabId-1
 
    if (~isempty(prof.data))
 
-
       header = cell(16, 1);
-      header{1} = '#format EasyOneArgoBGC';
-      header{2} = ['#creation_date ' g_cogeoab_nowUtcStr];
-      header{3} = '#creation_centre Ifremer';
-      header{4} = '#creation_centre_pid https://ror.org/044jxhp58';
-      header{5} = ['#data_source_doi ' g_cogeoab_inputDataDoi];
-      header{6} = ['#data_centre ' prof.dac];
-      header{7} = ['#platform_number ' prof.wmo];
-      header{8} = ['#cycle_number ' prof.cyNumStr];
-      header{9} = ['#direction_of_profile ' prof.dir];
-      header{10} = ['#parameter_data_mode (listed in order of the parameter in the header) = ' regexprep(prof.paramDataMode, ' ', '-')];
-      header{11} = ['#profile_date ' prof.juldStr];
-      header{12} = ['#profile_latitude ' prof.latStr];
-      header{13} = ['#profile_longitude ' prof.lonStr];
-      header{14} = '#pressure =  sea water pressure equals 0 at sea-level';
+      header{1} = '#format = EasyOneArgoBGC';
+      header{2} = ['#creation_date = ' g_cogeoab_nowUtcStr];
+      header{3} = '#creation_centre = Ifremer';
+      header{4} = '#creation_centre_pid = https://ror.org/044jxhp58';
+      header{5} = ['#data_source_doi = ' g_cogeoab_inputDataDoi];
+      header{6} = ['#data_centre = ' get_extended_data_center(prof.dac)];
+      header{7} = ['#platform_number = ' prof.wmo];
+      header{8} = ['#cycle_number = ' prof.cyNumStr];
+      header{9} = ['#direction_of_profile (''A'' : ascending, ''D'' : descending) = ' prof.dir];
+      header{10} = ['#parameter_data_mode (listed in order of the parameters in the header, ''D'' : delayed-mode, ''A'' : adjusted in real-time, ''-'' : parameter not available) = ' prof.paramDataMode];
+      header{11} = ['#profile_date = ' prof.juldStr];
+      header{12} = ['#profile_latitude = ' prof.latStr];
+      header{13} = ['#profile_longitude = ' prof.lonStr];
+      header{14} = '#pressure = sea water pressure equals 0 at sea-level';
       header{15} = '#temperature = sea temperature in-situ ITS-90 scale';
       header{16} = '#salinity = practical salinity';
 
       switch (prof.loopNumber)
          case 1
             header{17} = '#oxygen = dissolved oxygen';
-            header{18} = 'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),oxygen (micromole/kg),pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),oxygen_error (micromole/kg)';
+            header{18} = [ ...
+               'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),' ...
+               'oxygen (micromole/kg),' ...
+               'pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),' ...
+               'oxygen_error (micromole/kg)'];
             fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.2f'} {',%.3f'} {',%.3f'} {',%.3f'}];
             dirOutputCsvFileData = g_cogeoab_dirOutputCsvFileDoxyData;
             csvFileSpecificName = 'EasyDOXY.csv';
+
          case 2
             header{17} = '#nitrate = nitrate';
-            header{18} = 'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),nitrate (micromole/kg),pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),nitrate_error (micromole/kg)';
+            header{18} = [ ...
+               'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),' ...
+               'nitrate (micromole/kg),' ...
+               'pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),' ...
+               'nitrate_error (micromole/kg)'];
             fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.2f'} {',%.3f'} {',%.3f'} {',%.3f'}];
             dirOutputCsvFileData = g_cogeoab_dirOutputCsvFileNitrateData;
             csvFileSpecificName = 'EasyNITRATE.csv';
+
          case 3
-            header{17} = '#pH = pH';
-            header{18} = 'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),pH (dimensionless),pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),pH_error (dimensionless)';
+            header{17} = '#pH = seawater pH reported on total scale';
+            header{18} = [ ...
+               'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),' ...
+               'pH (dimensionless),' ...
+               'pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),' ...
+               'pH_error (dimensionless)'];
             fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.2f'} {',%.3f'} {',%.3f'} {',%.4f'}];
             dirOutputCsvFileData = g_cogeoab_dirOutputCsvFilePhData;
-            g_cogeoab_nbOutputFilesPh = g_cogeoab_nbOutputFilesPh + 1;
             csvFileSpecificName = 'EasyPH.csv';
+
          case 4
-            header{17} = '#downIrr380 = downwelling irradiance at 380 nanometers';
-            header{18} = '#downIrr412 = downwelling irradiance at 412 nanometers';
-            header{19} = '#downIrr490 = downwelling irradiance at 490 nanometers';
-            header{20} = '#downwellingPar = downwelling photosynthetic available radiation';
-            header{21} = 'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),downIrr380 (W/m^2/nm),downIrr412 (W/m^2/nm),downIrr490 (W/m^2/nm),downwellingPar (microMoleQuanta/m^2/sec),pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),downIrr380_error (W/m^2/nm),downIrr412_error (W/m^2/nm),downIrr490_error (W/m^2/nm),downwellingPar_error (microMoleQuanta/m^2/sec)';
-            fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'}];
-            dirOutputCsvFileData = g_cogeoab_dirOutputCsvFileRadiometryData;
-            csvFileSpecificName = 'EasyRADIOMETRY.csv';
-         case 5
             header{17} = '#chla = chlorophyll-A';
-            header{18} = '#bbp700 = particle backscattering at 700 nanometers';
-            header{19} = 'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),chla (mg/m3),bbp700 (m-1),pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),chla_error (mg/m3),bbp700_error (m-1)';
-            fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.7f'} {',%.2f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.7f'}];
+            header{18} = '#chlaFluorescence = chlorophyll-A fluorescence with factory calibration';
+            header{19} = '#bbp700 = particle backscattering at 700 nanometers';
+            header{20} = [ ...
+               'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),' ...
+               'chla (mg/m3),chlaFluorescence (ru),bbp700 (m-1),' ...
+               'pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),' ...
+               'chla_error (mg/m3),chlaFluorescence_error (ru),bbp700_error (m-1)'];
+            fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.4f'} {',%.7f'} {',%.2f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.4f'} {',%.7f'}];
             dirOutputCsvFileData = g_cogeoab_dirOutputCsvFileChlaBbpData;
             csvFileSpecificName = 'EasyCHLA_BBP.csv';
+
+         case 5
+            header{17} = '#downIrr380 = downwelling irradiance at 380 nanometers';
+            header{18} = '#downIrr412 = downwelling irradiance at 412 nanometers';
+            header{19} = '#downIrr443 = downwelling irradiance at 443 nanometers';
+            header{20} = '#downIrr490 = downwelling irradiance at 490 nanometers';
+            header{21} = '#downIrr555 = downwelling irradiance at 555 nanometers';
+            header{22} = '#downwellingPar = downwelling photosynthetic available radiation';
+            header{23} = [ ...
+               'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),' ...
+               'downIrr380 (W/m^2/nm),downIrr412 (W/m^2/nm),downIrr443 (W/m^2/nm),downIrr490 (W/m^2/nm),downIrr555 (W/m^2/nm),downwellingPar (microMoleQuanta/m^2/sec),' ...
+               'pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),' ...
+               'downIrr380_error (W/m^2/nm),downIrr412_error (W/m^2/nm),downIrr443_error (W/m^2/nm),downIrr490_error (W/m^2/nm),downIrr555_error (W/m^2/nm),downwellingPar_error (microMoleQuanta/m^2/sec)'];
+            fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'}];
+            dirOutputCsvFileData = g_cogeoab_dirOutputCsvFileRadiometryData;
+            csvFileSpecificName = 'EasyRADIOMETRY.csv';
+
+         case 6
+            header{17} = '#oxygen = dissolved oxygen';
+            header{18} = '#nitrate = nitrate';
+            header{19} = '#pH = seawater pH reported on total scale';
+            header{20} = '#chla = chlorophyll-A';
+            header{21} = '#chlaFluorescence = chlorophyll-A fluorescence with factory calibration';
+            header{22} = '#bbp700 = particle backscattering at 700 nanometers';
+            header{23} = '#downIrr380 = downwelling irradiance at 380 nanometers';
+            header{24} = '#downIrr412 = downwelling irradiance at 412 nanometers';
+            header{25} = '#downIrr443 = downwelling irradiance at 443 nanometers';
+            header{26} = '#downIrr490 = downwelling irradiance at 490 nanometers';
+            header{27} = '#downIrr555 = downwelling irradiance at 555 nanometers';
+            header{28} = '#downwellingPar = downwelling photosynthetic available radiation';
+            header{29} = [ ...
+               'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),' ...
+               'oxygen (micromole/kg),'...
+               'nitrate (micromole/kg),' ...
+               'pH (dimensionless),' ...
+               'chla (mg/m3),chlaFluorescence (ru),bbp700 (m-1),'...
+               'downIrr380 (W/m^2/nm),downIrr412 (W/m^2/nm),downIrr443 (W/m^2/nm),downIrr490 (W/m^2/nm),downIrr555 (W/m^2/nm),downwellingPar (microMoleQuanta/m^2/sec),' ...
+               'pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),' ...
+               'oxygen_error (micromole/kg),'...
+               'nitrate_error (micromole/kg),' ...
+               'pH_error (dimensionless),' ...
+               'chla_error (mg/m3),chlaFluorescence_error (ru),bbp700_error (m-1),' ...
+               'downIrr380_error (W/m^2/nm),downIrr412_error (W/m^2/nm),downIrr443_error (W/m^2/nm),downIrr490_error (W/m^2/nm),downIrr555_error (W/m^2/nm),downwellingPar_error (microMoleQuanta/m^2/sec)'];
+            fmtParam = [ ...
+               {'%.2f'} {',%.3f'} {',%.3f'} ...
+               {',%.3f'} ...
+               {',%.3f'} ...
+               {',%.4f'} ...
+               {',%.4f'} {',%.4f'} {',%.7f'} ...
+               {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} ...
+               {',%.2f'} {',%.3f'} {',%.3f'} ...
+               {',%.3f'} ...
+               {',%.3f'} ...
+               {',%.4f'} ...
+               {',%.4f'} {',%.4f'} {',%.7f'} ...
+               {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'}];
+            dirOutputCsvFileData = g_cogeoab_dirOutputCsvFileBgcData;
+            csvFileSpecificName = 'EasyBGC.csv';
       end
 
       dataStr = cell(size(prof.data, 1), 1);
@@ -2140,7 +2703,7 @@ for idProf = 1:g_cogeoab_profTabId-1
       fclose(fId);
 
       % store index data
-      indexStr = sprintf('%s,%s,%s,%c,%s,%s,%s,%s', ...
+      indexStr = sprintf('%s,%s,%s,%c,%s,%s,%s,%s,%.2f', ...
          prof.dac, ...
          prof.wmo, ...
          prof.cyNumStr, ...
@@ -2148,7 +2711,8 @@ for idProf = 1:g_cogeoab_profTabId-1
          prof.paramDataMode, ...
          prof.juldStr, ...
          prof.latStr, ...
-         prof.lonStr);
+         prof.lonStr, ...
+         prof.dataMaxPres);
       indexCellStr(indexCellStrCpt, :) = [prof.loopNumber {indexStr}];
       indexCellStrCpt = indexCellStrCpt + 1;
    end
@@ -2160,7 +2724,7 @@ g_cogeoab_profTabId = 1;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % create output EasyOneArgoBGC CSV index files
 
-for loopNumber = 1:5 % one loop for each BGC dataset
+for loopNumber = 1:6 % one loop for each BGC dataset + the concatenated one
    idForLoop = find([indexCellStr{1:indexCellStrCpt-1, 1}] == loopNumber);
    if (~isempty(idForLoop))
 
@@ -2169,33 +2733,44 @@ for loopNumber = 1:5 % one loop for each BGC dataset
             indexFileHeaderFormat = 'EasyOneArgoDOXYIndexList';
             indexFilePathName = g_cogeoab_indexFileDoxy;
             g_cogeoab_nbOutputFilesDoxy = g_cogeoab_nbOutputFilesDoxy + length(idForLoop);
+            paramListStr = 'pressure,temperature,salinity,oxygen';
          case 2
             indexFileHeaderFormat = 'EasyOneArgoNITRATEIndexList';
             indexFilePathName = g_cogeoab_indexFileNitrate;
             g_cogeoab_nbOutputFilesNitrate = g_cogeoab_nbOutputFilesNitrate + length(idForLoop);
+            paramListStr = 'pressure,temperature,salinity,nitrate';
          case 3
             indexFileHeaderFormat = 'EasyOneArgoPHIndexList';
             indexFilePathName = g_cogeoab_indexFilePh;
             g_cogeoab_nbOutputFilesPh = g_cogeoab_nbOutputFilesPh + length(idForLoop);
+            paramListStr = 'pressure,temperature,salinity,pH';
          case 4
-            indexFileHeaderFormat = 'EasyOneArgoRADIOMETRYIndexList';
-            indexFilePathName = g_cogeoab_indexFileRadiometry;
-            g_cogeoab_nbOutputFilesRadiometry = g_cogeoab_nbOutputFilesRadiometry + length(idForLoop);
-         case 5
             indexFileHeaderFormat = 'EasyOneArgoCHLA_BBPIndexList';
             indexFilePathName = g_cogeoab_indexFileChlaBbp;
             g_cogeoab_nbOutputFilesChlaBbp = g_cogeoab_nbOutputFilesChlaBbp + length(idForLoop);
+            paramListStr = 'pressure,temperature,salinity,chla,chlaFluorescence,bbp700';
+         case 5
+            indexFileHeaderFormat = 'EasyOneArgoRADIOMETRYIndexList';
+            indexFilePathName = g_cogeoab_indexFileRadiometry;
+            g_cogeoab_nbOutputFilesRadiometry = g_cogeoab_nbOutputFilesRadiometry + length(idForLoop);
+            paramListStr = 'pressure,temperature,salinity,downIrr380,downIrr412,downIrr443,downIrr490,downIrr555,downwellingPar';
+         case 6
+            indexFileHeaderFormat = 'EasyOneArgoBGCIndexList';
+            indexFilePathName = g_cogeoab_indexFileBgc;
+            g_cogeoab_nbOutputFilesBgc = g_cogeoab_nbOutputFilesBgc + length(idForLoop);
+            paramListStr = 'pressure,temperature,salinity,oxygen,nitrate,pH,chla,chlaFluorescence,bbp700,downIrr380,downIrr412,downIrr443,downIrr490,downIrr555,downwellingPar';
       end
 
       if ~(exist(indexFilePathName, 'file') == 2)
 
-         header = cell(6, 1);
-         header{1} = ['#format ' indexFileHeaderFormat];
-         header{2} = ['#creation_date ' g_cogeoab_nowUtcStr];
-         header{3} = '#creation_centre Ifremer';
-         header{4} = '#creation_centre_pid https://ror.org/044jxhp58';
-         header{5} = ['#creation_tool_version ' g_cogeoab_generateEasyOneArgoBgcVersion];
-         header{6} = 'data_centre,platform_number,cycle_number,direction_of_profile,data_mode,profile_date,profile_latitude,profile_longitude';
+         header = cell(7, 1);
+         header{1} = ['#format = ' indexFileHeaderFormat];
+         header{2} = ['#creation_date = ' g_cogeoab_nowUtcStr];
+         header{3} = '#creation_centre = Ifremer';
+         header{4} = '#creation_centre_pid = https://ror.org/044jxhp58';
+         header{5} = ['#creation_tool_version = ' g_cogeoab_generateEasyOneArgoBgcVersion];
+         header{6} = ['#data_mode is provided for all parameters listed in the following order: ' paramListStr];
+         header{7} = 'data_centre,platform_number,cycle_number,direction_of_profile,data_mode,profile_date,profile_latitude,profile_longitude,maximum_pressure_of_good_data';
 
          fId = fopen(indexFilePathName, 'wt');
          if (fId == -1)
@@ -2228,50 +2803,64 @@ for idProf = 1:g_cogeoab_profLiteTabId-1
 
    if ((sum(prof.dataGridParamId(1:3)) == 3) && (sum(prof.dataGridParamId) > 3))
 
-      header = cell(26, 1);
-      header{1} = '#format EasyOneArgoBGCLite';
-      header{2} = ['#creation_date ' g_cogeoab_nowUtcStr];
-      header{3} = '#creation_centre Ifremer';
-      header{4} = '#creation_centre_pid https://ror.org/044jxhp58';
-      header{5} = ['#data_source_doi ' g_cogeoab_inputDataDoi];
-      header{6} = ['#data_centre ' prof.dac];
-      header{7} = ['#platform_number ' prof.wmo];
-      header{8} = ['#cycle_number ' prof.cyNumStr];
-      header{9} = ['#direction_of_profile ' prof.dir];
-      header{10} = ['#parameter_data_mode (listed in order of the parameter in the header) = ' regexprep(prof.paramDataModeAll, ' ', '-')];
-      header{11} = ['#profile_date ' prof.juldStr];
-      header{12} = ['#profile_latitude ' prof.latStr];
-      header{13} = ['#profile_longitude ' prof.lonStr];
-      header{14} = '#pressure =  sea water pressure equals 0 at sea-level';
+      header = cell(29, 1);
+      header{1} = '#format = EasyOneArgoBGCLite';
+      header{2} = ['#creation_date = ' g_cogeoab_nowUtcStr];
+      header{3} = '#creation_centre = Ifremer';
+      header{4} = '#creation_centre_pid = https://ror.org/044jxhp58';
+      header{5} = ['#data_source_doi = ' g_cogeoab_inputDataDoi];
+      header{6} = ['#data_centre = ' get_extended_data_center(prof.dac)];
+      header{7} = ['#platform_number = ' prof.wmo];
+      header{8} = ['#cycle_number = ' prof.cyNumStr];
+      header{9} = ['#direction_of_profile (''A'' : ascending, ''D'' : descending) = ' prof.dir];      
+      header{10} = ['#parameter_data_mode (listed in order of the parameters in the header, ''D'' : delayed-mode, ''A'' : adjusted in real-time, ''-'' : parameter not available) = ' prof.paramDataModeAll];
+      header{11} = ['#profile_date = ' prof.juldStr];
+      header{12} = ['#profile_latitude = ' prof.latStr];
+      header{13} = ['#profile_longitude = ' prof.lonStr];
+      header{14} = '#pressure = sea water pressure equals 0 at sea-level';
       header{15} = '#temperature = sea temperature in-situ ITS-90 scale';
       header{16} = '#salinity = practical salinity';
       header{17} = '#oxygen = dissolved oxygen';
       header{18} = '#nitrate = nitrate';
-      header{19} = '#pH = pH';
-      header{20} = '#downIrr380 = downwelling irradiance at 380 nanometers';
-      header{21} = '#downIrr412 = downwelling irradiance at 412 nanometers';
-      header{22} = '#downIrr490 = downwelling irradiance at 490 nanometers';
-      header{23} = '#downwellingPar = downwelling photosynthetic available radiation';
-      header{24} = '#chla = chlorophyll-A';
-      header{25} = '#bbp700 = particle backscattering at 700 nanometers';
-      header{26} = [ ...
+      header{19} = '#pH = seawater pH reported on total scale';
+      header{20} = '#chla = chlorophyll-A';
+      header{21} = '#chlaFluorescence = chlorophyll-A fluorescence with factory calibration';
+      header{22} = '#bbp700 = particle backscattering at 700 nanometers';
+      header{23} = '#downIrr380 = downwelling irradiance at 380 nanometers';
+      header{24} = '#downIrr412 = downwelling irradiance at 412 nanometers';
+      header{25} = '#downIrr443 = downwelling irradiance at 443 nanometers';
+      header{26} = '#downIrr490 = downwelling irradiance at 490 nanometers';
+      header{27} = '#downIrr555 = downwelling irradiance at 555 nanometers';
+      header{28} = '#downwellingPar = downwelling photosynthetic available radiation';
+      header{29} = [ ...
          'pressure (decibar),temperature (degree_celsius),salinity (dimensionless),' ...
          'oxygen (micromole/kg),'...
          'nitrate (micromole/kg),' ...
          'pH (dimensionless),' ...
-         'downIrr380 (W/m^2/nm),downIrr412 (W/m^2/nm),downIrr490 (W/m^2/nm),downwellingPar (microMoleQuanta/m^2/sec),' ...
-         'chla (mg/m3),bbp700 (m-1),'...
+         'chla (mg/m3),chlaFluorescence (ru),bbp700 (m-1),'...
+         'downIrr380 (W/m^2/nm),downIrr412 (W/m^2/nm),downIrr443 (W/m^2/nm),downIrr490 (W/m^2/nm),downIrr555 (W/m^2/nm),downwellingPar (microMoleQuanta/m^2/sec),' ...
          'pressure_error (decibar),temperature_error (degree_celsius),salinity_error (dimensionless),' ...
          'oxygen_error (micromole/kg),'...
          'nitrate_error (micromole/kg),' ...
          'pH_error (dimensionless),' ...
-         'downIrr380_error (W/m^2/nm),downIrr412_error (W/m^2/nm),downIrr490_error (W/m^2/nm),downwellingPar_error (microMoleQuanta/m^2/sec),' ...
-         'chla_error (mg/m3),bbp700_error (m-1)'];
+         'chla_error (mg/m3),chlaFluorescence_error (ru),bbp700_error (m-1),' ...
+         'downIrr380_error (W/m^2/nm),downIrr412_error (W/m^2/nm),downIrr443_error (W/m^2/nm),downIrr490_error (W/m^2/nm),downIrr555_error (W/m^2/nm),downwellingPar_error (microMoleQuanta/m^2/sec)'];
 
       % some BGC parameters may be missing
       dataStr = cell(size(prof.dataGrid, 1), 1);
-      fmtParam = [{'%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.7f'} ...
-         {',%.2f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.4f'} {',%.7f'}];
+      fmtParam = [ ...
+         {'%.2f'} {',%.3f'} {',%.3f'} ...
+         {',%.3f'} ...
+         {',%.3f'} ...
+         {',%.4f'} ...
+         {',%.4f'} {',%.4f'} {',%.7f'} ...
+         {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} ...
+         {',%.2f'} {',%.3f'} {',%.3f'} ...
+         {',%.3f'} ...
+         {',%.3f'} ...
+         {',%.4f'} ...
+         {',%.4f'} {',%.4f'} {',%.7f'} ...
+         {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'} {',%.3f'}];
       data = [prof.dataGrid, prof.dataGridErr];
       fmtData = repmat(fmtParam, size(data, 1), 1);
       fmtData(isnan(data)) = {','};
@@ -2307,7 +2896,7 @@ for idProf = 1:g_cogeoab_profLiteTabId-1
       fclose(fId);
 
       % store index data
-      indexStr = sprintf('%s,%s,%s,%c,%s,%s,%s,%s', ...
+      indexStr = sprintf('%s,%s,%s,%c,%s,%s,%s,%s,%.2f', ...
          prof.dac, ...
          prof.wmo, ...
          prof.cyNumStr, ...
@@ -2315,7 +2904,8 @@ for idProf = 1:g_cogeoab_profLiteTabId-1
          prof.paramDataModeAll, ...
          prof.juldStr, ...
          prof.latStr, ...
-         prof.lonStr);
+         prof.lonStr, ...
+         prof.dataGridMaxPres);
       indexCellStr(indexCellStrCpt) = {indexStr};
       indexCellStrCpt = indexCellStrCpt + 1;
    end
@@ -2337,13 +2927,14 @@ matOutputData(matOutputDataCpt:end) = [];
 
 if ~(exist(g_cogeoab_indexFileBgcLite, 'file') == 2)
 
-   header = cell(6, 1);
-   header{1} = '#format EasyOneArgoBGCLiteIndexList';
-   header{2} = ['#creation_date ' g_cogeoab_nowUtcStr];
-   header{3} = '#creation_centre Ifremer';
-   header{4} = '#creation_centre_pid https://ror.org/044jxhp58';
-   header{5} = ['#creation_tool_version ' g_cogeoab_generateEasyOneArgoBgcVersion];
-   header{6} = 'data_centre,platform_number,cycle_number,direction_of_profile,data_mode,profile_date,profile_latitude,profile_longitude';
+   header = cell(7, 1);
+   header{1} = '#format = EasyOneArgoBGCLiteIndexList';
+   header{2} = ['#creation_date = ' g_cogeoab_nowUtcStr];
+   header{3} = '#creation_centre = Ifremer';
+   header{4} = '#creation_centre_pid = https://ror.org/044jxhp58';
+   header{5} = ['#creation_tool_version = ' g_cogeoab_generateEasyOneArgoBgcVersion];
+   header{6} = '#data_mode is provided for all parameters listed in the following order: pressure,temperature,salinity,oxygen,nitrate,pH,chla,chlaFluorescence,bbp700,downIrr380,downIrr412,downIrr443,downIrr490,downIrr555,downwellingPar';
+   header{7} = 'data_centre,platform_number,cycle_number,direction_of_profile,data_mode,profile_date,profile_latitude,profile_longitude,maximum_pressure_of_good_data';
 
    fId = fopen(g_cogeoab_indexFileBgcLite, 'wt');
    if (fId == -1)
@@ -2387,12 +2978,15 @@ if (~isempty(matOutputData))
       profBox.doxylite = [matOutputData(idProf).doxylite];
       profBox.nitratelite = [matOutputData(idProf).nitratelite];
       profBox.phinsitutotallite = [matOutputData(idProf).phinsitutotallite];
+      profBox.chlalite = [matOutputData(idProf).chlalite];
+      profBox.chlafluorescencelite = [matOutputData(idProf).chlafluorescencelite];
+      profBox.bbp700lite = [matOutputData(idProf).bbp700lite];
       profBox.downirradiance380lite = [matOutputData(idProf).downirradiance380lite];
       profBox.downirradiance412lite = [matOutputData(idProf).downirradiance412lite];
+      profBox.downirradiance443lite = [matOutputData(idProf).downirradiance443lite];
       profBox.downirradiance490lite = [matOutputData(idProf).downirradiance490lite];
+      profBox.downirradiance555lite = [matOutputData(idProf).downirradiance555lite];
       profBox.downwellingparlite = [matOutputData(idProf).downwellingparlite];
-      profBox.chlalite = [matOutputData(idProf).chlalite];
-      profBox.bbp700lite = [matOutputData(idProf).bbp700lite];
 
       profBox.preso = nan(profBox.nbLev, length(idProf));
       profBox.presadj = nan(profBox.nbLev, length(idProf));
@@ -2418,6 +3012,18 @@ if (~isempty(matOutputData))
       profBox.phinsitutotaladj = nan(profBox.nbLev, length(idProf));
       profBox.phinsitutotaladjqc = repmat(' ', profBox.nbLev, length(idProf));
 
+      profBox.chlao = nan(profBox.nbLev, length(idProf));
+      profBox.chlaadj = nan(profBox.nbLev, length(idProf));
+      profBox.chlaadjqc = repmat(' ', profBox.nbLev, length(idProf));
+
+      profBox.chlafluorescenceo = nan(profBox.nbLev, length(idProf));
+      profBox.chlafluorescenceadj = nan(profBox.nbLev, length(idProf));
+      profBox.chlafluorescenceadjqc = repmat(' ', profBox.nbLev, length(idProf));
+
+      profBox.bbp700o = nan(profBox.nbLev, length(idProf));
+      profBox.bbp700adj = nan(profBox.nbLev, length(idProf));
+      profBox.bbp700adjqc = repmat(' ', profBox.nbLev, length(idProf));
+
       profBox.downirradiance380o = nan(profBox.nbLev, length(idProf));
       profBox.downirradiance380adj = nan(profBox.nbLev, length(idProf));
       profBox.downirradiance380adjqc = repmat(' ', profBox.nbLev, length(idProf));
@@ -2426,21 +3032,21 @@ if (~isempty(matOutputData))
       profBox.downirradiance412adj = nan(profBox.nbLev, length(idProf));
       profBox.downirradiance412adjqc = repmat(' ', profBox.nbLev, length(idProf));
 
+      profBox.downirradiance443o = nan(profBox.nbLev, length(idProf));
+      profBox.downirradiance443adj = nan(profBox.nbLev, length(idProf));
+      profBox.downirradiance443adjqc = repmat(' ', profBox.nbLev, length(idProf));
+
       profBox.downirradiance490o = nan(profBox.nbLev, length(idProf));
       profBox.downirradiance490adj = nan(profBox.nbLev, length(idProf));
       profBox.downirradiance490adjqc = repmat(' ', profBox.nbLev, length(idProf));
 
+      profBox.downirradiance555o = nan(profBox.nbLev, length(idProf));
+      profBox.downirradiance555adj = nan(profBox.nbLev, length(idProf));
+      profBox.downirradiance555adjqc = repmat(' ', profBox.nbLev, length(idProf));
+
       profBox.downwellingparo = nan(profBox.nbLev, length(idProf));
       profBox.downwellingparadj = nan(profBox.nbLev, length(idProf));
       profBox.downwellingparadjqc = repmat(' ', profBox.nbLev, length(idProf));
-
-      profBox.chlao = nan(profBox.nbLev, length(idProf));
-      profBox.chlaadj = nan(profBox.nbLev, length(idProf));
-      profBox.chlaadjqc = repmat(' ', profBox.nbLev, length(idProf));
-
-      profBox.bbp700o = nan(profBox.nbLev, length(idProf));
-      profBox.bbp700adj = nan(profBox.nbLev, length(idProf));
-      profBox.bbp700adjqc = repmat(' ', profBox.nbLev, length(idProf));
 
       for idP = 1:length(idProf)
          profBox.preso(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).preso;
@@ -2467,6 +3073,18 @@ if (~isempty(matOutputData))
          profBox.phinsitutotaladj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).phinsitutotaladj;
          profBox.phinsitutotaladjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).phinsitutotaladjqc);
 
+         profBox.chlao(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).chlao;
+         profBox.chlaadj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).chlaadj;
+         profBox.chlaadjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).chlaadjqc);
+
+         profBox.chlafluorescenceo(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).chlafluorescenceo;
+         profBox.chlafluorescenceadj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).chlafluorescenceadj;
+         profBox.chlafluorescenceadjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).chlafluorescenceadjqc);
+
+         profBox.bbp700o(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).bbp700o;
+         profBox.bbp700adj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).bbp700adj;
+         profBox.bbp700adjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).bbp700adjqc);
+
          profBox.downirradiance380o(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance380o;
          profBox.downirradiance380adj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance380adj;
          profBox.downirradiance380adjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).downirradiance380adjqc);
@@ -2475,21 +3093,21 @@ if (~isempty(matOutputData))
          profBox.downirradiance412adj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance412adj;
          profBox.downirradiance412adjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).downirradiance412adjqc);
 
+         profBox.downirradiance443o(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance443o;
+         profBox.downirradiance443adj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance443adj;
+         profBox.downirradiance443adjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).downirradiance443adjqc);
+
          profBox.downirradiance490o(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance490o;
          profBox.downirradiance490adj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance490adj;
          profBox.downirradiance490adjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).downirradiance490adjqc);
 
+         profBox.downirradiance555o(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance555o;
+         profBox.downirradiance555adj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downirradiance555adj;
+         profBox.downirradiance555adjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).downirradiance555adjqc);
+
          profBox.downwellingparo(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downwellingparo;
          profBox.downwellingparadj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).downwellingparadj;
          profBox.downwellingparadjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).downwellingparadjqc);
-
-         profBox.chlao(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).chlao;
-         profBox.chlaadj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).chlaadj;
-         profBox.chlaadjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).chlaadjqc);
-
-         profBox.bbp700o(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).bbp700o;
-         profBox.bbp700adj(1:matOutputData(idProf(idP)).nbLev, idP) = matOutputData(idProf(idP)).bbp700adj;
-         profBox.bbp700adjqc(1:matOutputData(idProf(idP)).nbLev, idP) = num2str(matOutputData(idProf(idP)).bbp700adjqc);
       end
 
       % create output MAT file
@@ -2524,16 +3142,17 @@ return
 function concat_output_mat_files
 
 % input parameters
-global g_cogeoab_generateOutputMatFlag;
+global g_cogeoab_generateOutputAuditFlag;
 global g_cogeoab_dirOutputMatFile;
 
-global g_cogeoab_bgcLevels;
+% defined levels of vertical interpolation grid
+global g_cogeoab_eoaLevels;
 
 % number of output files generated
 global g_cogeoab_nbOutputFilesMat;
 global g_cogeoab_nbOutputProfMat;
 
-if (~g_cogeoab_generateOutputMatFlag)
+if (~g_cogeoab_generateOutputAuditFlag)
    return
 end
 
@@ -2573,18 +3192,21 @@ for boxNum = wmoBox
    profBox.lat = nan(1, nbProf);
    profBox.long = nan(1, nbProf);
 
-   profBox.preslitelevels = g_cogeoab_bgcLevels;
-   profBox.templite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.sallite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.doxylite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.nitratelite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.phinsitutotallite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.downirradiance380lite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.downirradiance412lite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.downirradiance490lite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.downwellingparlite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.chlalite = nan(length(g_cogeoab_bgcLevels), nbProf);
-   profBox.bbp700lite = nan(length(g_cogeoab_bgcLevels), nbProf);
+   profBox.preslitelevels = g_cogeoab_eoaLevels;
+   profBox.templite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.sallite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.doxylite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.nitratelite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.phinsitutotallite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.chlalite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.chlafluorescencelite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.bbp700lite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.downirradiance380lite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.downirradiance412lite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.downirradiance443lite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.downirradiance490lite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.downirradiance555lite = nan(length(g_cogeoab_eoaLevels), nbProf);
+   profBox.downwellingparlite = nan(length(g_cogeoab_eoaLevels), nbProf);
 
    profBox.preso = nan(nbLev, nbProf);
    profBox.presadj = nan(nbLev, nbProf);
@@ -2610,6 +3232,18 @@ for boxNum = wmoBox
    profBox.phinsitutotaladj = nan(nbLev, nbProf);
    profBox.phinsitutotaladjqc = repmat(' ', nbLev, nbProf);
 
+   profBox.chlao = nan(nbLev, nbProf);
+   profBox.chlaadj = nan(nbLev, nbProf);
+   profBox.chlaadjqc = repmat(' ', nbLev, nbProf);
+
+   profBox.chlafluorescenceo = nan(nbLev, nbProf);
+   profBox.chlafluorescenceadj = nan(nbLev, nbProf);
+   profBox.chlafluorescenceadjqc = repmat(' ', nbLev, nbProf);
+
+   profBox.bbp700o = nan(nbLev, nbProf);
+   profBox.bbp700adj = nan(nbLev, nbProf);
+   profBox.bbp700adjqc = repmat(' ', nbLev, nbProf);
+
    profBox.downirradiance380o = nan(nbLev, nbProf);
    profBox.downirradiance380adj = nan(nbLev, nbProf);
    profBox.downirradiance380adjqc = repmat(' ', nbLev, nbProf);
@@ -2618,21 +3252,21 @@ for boxNum = wmoBox
    profBox.downirradiance412adj = nan(nbLev, nbProf);
    profBox.downirradiance412adjqc = repmat(' ', nbLev, nbProf);
 
+   profBox.downirradiance443o = nan(nbLev, nbProf);
+   profBox.downirradiance443adj = nan(nbLev, nbProf);
+   profBox.downirradiance443adjqc = repmat(' ', nbLev, nbProf);
+
    profBox.downirradiance490o = nan(nbLev, nbProf);
    profBox.downirradiance490adj = nan(nbLev, nbProf);
    profBox.downirradiance490adjqc = repmat(' ', nbLev, nbProf);
 
+   profBox.downirradiance555o = nan(nbLev, nbProf);
+   profBox.downirradiance555adj = nan(nbLev, nbProf);
+   profBox.downirradiance555adjqc = repmat(' ', nbLev, nbProf);
+
    profBox.downwellingparo = nan(nbLev, nbProf);
    profBox.downwellingparadj = nan(nbLev, nbProf);
    profBox.downwellingparadjqc = repmat(' ', nbLev, nbProf);
-
-   profBox.chlao = nan(nbLev, nbProf);
-   profBox.chlaadj = nan(nbLev, nbProf);
-   profBox.chlaadjqc = repmat(' ', nbLev, nbProf);
-
-   profBox.bbp700o = nan(nbLev, nbProf);
-   profBox.bbp700adj = nan(nbLev, nbProf);
-   profBox.bbp700adjqc = repmat(' ', nbLev, nbProf);
 
    fistId = 1;
    for idP = 1:length(idProf)
@@ -2652,12 +3286,15 @@ for boxNum = wmoBox
       profBox.doxylite(:, fistId:lastId) = profBoxIn.doxylite;
       profBox.nitratelite(:, fistId:lastId) = profBoxIn.nitratelite;
       profBox.phinsitutotallite(:, fistId:lastId) = profBoxIn.phinsitutotallite;
+      profBox.chlalite(:, fistId:lastId) = profBoxIn.chlalite;
+      profBox.chlafluorescencelite(:, fistId:lastId) = profBoxIn.chlafluorescencelite;
+      profBox.bbp700lite(:, fistId:lastId) = profBoxIn.bbp700lite;
       profBox.downirradiance380lite(:, fistId:lastId) = profBoxIn.downirradiance380lite;
       profBox.downirradiance412lite(:, fistId:lastId) = profBoxIn.downirradiance412lite;
+      profBox.downirradiance443lite(:, fistId:lastId) = profBoxIn.downirradiance443lite;
       profBox.downirradiance490lite(:, fistId:lastId) = profBoxIn.downirradiance490lite;
+      profBox.downirradiance555lite(:, fistId:lastId) = profBoxIn.downirradiance555lite;
       profBox.downwellingparlite(:, fistId:lastId) = profBoxIn.downwellingparlite;
-      profBox.chlalite(:, fistId:lastId) = profBoxIn.chlalite;
-      profBox.bbp700lite(:, fistId:lastId) = profBoxIn.bbp700lite;
 
       profBox.preso(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.preso;
       profBox.presadj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.presadj;
@@ -2683,6 +3320,18 @@ for boxNum = wmoBox
       profBox.phinsitutotaladj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.phinsitutotaladj;
       profBox.phinsitutotaladjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.phinsitutotaladjqc;
 
+      profBox.chlao(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlao;
+      profBox.chlaadj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlaadj;
+      profBox.chlaadjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlaadjqc;
+
+      profBox.chlafluorescenceo(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlafluorescenceo;
+      profBox.chlafluorescenceadj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlafluorescenceadj;
+      profBox.chlafluorescenceadjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlafluorescenceadjqc;
+
+      profBox.bbp700o(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.bbp700o;
+      profBox.bbp700adj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.bbp700adj;
+      profBox.bbp700adjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.bbp700adjqc;
+
       profBox.downirradiance380o(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance380o;
       profBox.downirradiance380adj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance380adj;
       profBox.downirradiance380adjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance380adjqc;
@@ -2691,21 +3340,21 @@ for boxNum = wmoBox
       profBox.downirradiance412adj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance412adj;
       profBox.downirradiance412adjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance412adjqc;
 
+      profBox.downirradiance443o(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance443o;
+      profBox.downirradiance443adj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance443adj;
+      profBox.downirradiance443adjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance443adjqc;
+
       profBox.downirradiance490o(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance490o;
       profBox.downirradiance490adj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance490adj;
       profBox.downirradiance490adjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance490adjqc;
 
+      profBox.downirradiance555o(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance555o;
+      profBox.downirradiance555adj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance555adj;
+      profBox.downirradiance555adjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downirradiance555adjqc;
+
       profBox.downwellingparo(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downwellingparo;
       profBox.downwellingparadj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downwellingparadj;
       profBox.downwellingparadjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.downwellingparadjqc;
-
-      profBox.chlao(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlao;
-      profBox.chlaadj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlaadj;
-      profBox.chlaadjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.chlaadjqc;
-
-      profBox.bbp700o(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.bbp700o;
-      profBox.bbp700adj(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.bbp700adj;
-      profBox.bbp700adjqc(1:nbLevList(idProf(idP)), fistId:lastId) = profBoxIn.bbp700adjqc;
 
       fistId = fistId + nbProfList(idProf(idP));
 
@@ -2720,20 +3369,25 @@ for boxNum = wmoBox
       'source', 'dates', 'lat', 'long', ...
       'preslitelevels', 'templite', 'sallite', ...
       'doxylite', 'nitratelite', 'phinsitutotallite', ...
-      'downirradiance380lite', 'downirradiance412lite', 'downirradiance490lite', ...
-      'downwellingparlite', 'chlalite', 'bbp700lite', ...
+      'chlalite', 'chlafluorescencelite', 'bbp700lite', ...
+      'downirradiance380lite', 'downirradiance412lite', ...
+      'downirradiance443lite', 'downirradiance490lite', ...
+      'downirradiance555lite', 'downwellingparlite', ...
       'preso', 'presadj', 'presadjqc', ...
       'tempo', 'tempadj', 'tempadjqc', ...
       'salo', 'saladj', 'saladjqc', ...
       'doxyo', 'doxyadj', 'doxyadjqc', ...
       'nitrateo', 'nitrateadj', 'nitrateadjqc', ...
       'phinsitutotalo', 'phinsitutotaladj', 'phinsitutotaladjqc', ...
+      'chlao', 'chlaadj', 'chlaadjqc', ...
+      'chlafluorescenceo', 'chlafluorescenceadj', 'chlafluorescenceadjqc', ...
+      'bbp700o', 'bbp700adj', 'bbp700adjqc', ...
       'downirradiance380o', 'downirradiance380adj', 'downirradiance380adjqc', ...
       'downirradiance412o', 'downirradiance412adj', 'downirradiance412adjqc', ...
+      'downirradiance443o', 'downirradiance443adj', 'downirradiance443adjqc', ...
       'downirradiance490o', 'downirradiance490adj', 'downirradiance490adjqc', ...
-      'downwellingparo', 'downwellingparadj', 'downwellingparadjqc', ...
-      'chlao', 'chlaadj', 'chlaadjqc', ...
-      'bbp700o', 'bbp700adj', 'bbp700adjqc');
+      'downirradiance555o', 'downirradiance555adj', 'downirradiance555adjqc', ...
+      'downwellingparo', 'downwellingparadj', 'downwellingparadjqc');
 
    g_cogeoab_nbOutputProfMat = g_cogeoab_nbOutputProfMat + nbProf;
    g_cogeoab_nbOutputFilesMat = g_cogeoab_nbOutputFilesMat + 1;
@@ -2840,7 +3494,7 @@ return
 % Load interpolation reference levels.
 %
 % SYNTAX :
-%  load_bgc_levels_ref
+%  load_eoa_levels_ref
 %
 % INPUT PARAMETERS :
 %
@@ -2854,122 +3508,19 @@ return
 % RELEASES :
 %   09/22/2025 - RNU - creation
 % ------------------------------------------------------------------------------
-function load_bgc_levels_ref
+function load_eoa_levels_ref
 
-global g_cogeoab_bgcLevels;
-global g_cogeoab_pTolerance;
+% defined levels of vertical interpolation grid
+global g_cogeoab_eoaLevels;
+global g_cogeoab_eoaUBoundLevel;
+global g_cogeoab_eoaLBoundLevel;
 
-levels = [ ...
-   [2, 6]; ...
-   [5, 9]; ...
-   [10, 15]; ...
-   [15, 15]; ...
-   [20, 15]; ...
-   [25, 15]; ...
-   [30, 15]; ...
-   [35, 15]; ...
-   [40, 15]; ...
-   [45, 15]; ...
-   [50, 15]; ...
-   [55, 15]; ...
-   [60, 15]; ...
-   [65, 15]; ...
-   [70, 15]; ...
-   [75, 15]; ...
-   [80, 15]; ...
-   [85, 15]; ...
-   [90, 15]; ...
-   [95, 15]; ...
-   [100, 15]; ...
-   [105, 15]; ...
-   [110, 15]; ...
-   [115, 15]; ...
-   [120, 15]; ...
-   [125, 15]; ...
-   [130, 15]; ...
-   [135, 15]; ...
-   [140, 15]; ...
-   [145, 15]; ...
-   [150, 15]; ...
-   [155, 15]; ...
-   [160, 15]; ...
-   [165, 15]; ...
-   [170, 15]; ...
-   [175, 15]; ...
-   [180, 15]; ...
-   [185, 15]; ...
-   [190, 15]; ...
-   [195, 15]; ...
-   [200, 15]; ...
-   [205, 15]; ...
-   [210, 15]; ...
-   [215, 15]; ...
-   [220, 15]; ...
-   [225, 15]; ...
-   [230, 15]; ...
-   [235, 15]; ...
-   [240, 15]; ...
-   [245, 15]; ...
-   [250, 15]; ...
-   [260, 30]; ...
-   [270, 30]; ...
-   [280, 30]; ...
-   [290, 30]; ...
-   [300, 30]; ...
-   [310, 30]; ...
-   [320, 30]; ...
-   [330, 30]; ...
-   [340, 30]; ...
-   [350, 30]; ...
-   [375, 75]; ...
-   [400, 75]; ...
-   [425, 75]; ...
-   [450, 75]; ...
-   [475, 75]; ...
-   [500, 75]; ...
-   [550, 150]; ...
-   [600, 150]; ...
-   [650, 150]; ...
-   [700, 150]; ...
-   [750, 150]; ...
-   [800, 150]; ...
-   [850, 150]; ...
-   [900, 150]; ...
-   [950, 150]; ...
-   [1000, 150]; ...
-   [1100, 300]; ...
-   [1200, 300]; ...
-   [1300, 300]; ...
-   [1400, 300]; ...
-   [1500, 300]; ...
-   [1600, 300]; ...
-   [1700, 300]; ...
-   [1800, 300]; ...
-   [1900, 300]; ...
-   [2000, 300]; ...
-   [2200, 600]; ...
-   [2400, 600]; ...
-   [2600, 600]; ...
-   [2800, 600]; ...
-   [3000, 600]; ...
-   [3200, 600]; ...
-   [3400, 600]; ...
-   [3600, 600]; ...
-   [3800, 600]; ...
-   [4000, 600]; ...
-   [4200, 600]; ...
-   [4400, 600]; ...
-   [4600, 600]; ...
-   [4800, 600]; ...
-   [5000, 600]; ...
-   [5200, 600]; ...
-   [5400, 600]; ...
-   [5600, 600]; ...
-   [5800, 600]; ...
-   [6000, 600]];
+levels = [2 5:5:250, 260:10:350, 375:25:500, 550:50:1000, 1100:100:2000, ...
+   2200:200:6000]';
 
-g_cogeoab_bgcLevels = levels(:, 1);
-g_cogeoab_pTolerance = levels(:, 2);
+g_cogeoab_eoaLevels = levels;
+g_cogeoab_eoaUBoundLevel = 0.5; % upper boundary of the first (shallowest) box
+g_cogeoab_eoaLBoundLevel = 6100; % lower boundary of the last (deepest) box
 
 return
 
@@ -3012,12 +3563,14 @@ o_profDataStruct = struct( ...
    'lon', '', ...
    'lonStr', '', ...
    'data', [], ...
+   'dataMaxPres', '', ...
    'dataErr', [], ...
    'rawDataParamId', [], ...
    'rawData', [], ...
    'rawDataErr', [], ...
    'dataGridParamId', [], ...
    'dataGrid', [], ...
+   'dataGridMaxPres', '', ...
    'dataGridErr', [], ...
    'dataMat', []);
 
@@ -3076,6 +3629,18 @@ o_matProfDataStruct = struct( ...
    'phinsitutotaladj', [], ...
    'phinsitutotaladjqc', [], ...
    'phinsitutotallite', [], ...
+   'chlao', [], ...
+   'chlaadj', [], ...
+   'chlaadjqc', [], ...
+   'chlalite', [], ...
+   'chlafluorescenceo', [], ...
+   'chlafluorescenceadj', [], ...
+   'chlafluorescenceadjqc', [], ...
+   'chlafluorescencelite', [], ...
+   'bbp700o', [], ...
+   'bbp700adj', [], ...
+   'bbp700adjqc', [], ...
+   'bbp700lite', [], ...
    'downirradiance380o', [], ...
    'downirradiance380adj', [], ...
    'downirradiance380adjqc', [], ...
@@ -3084,22 +3649,22 @@ o_matProfDataStruct = struct( ...
    'downirradiance412adj', [], ...
    'downirradiance412adjqc', [], ...
    'downirradiance412lite', [], ...
+   'downirradiance443o', [], ...
+   'downirradiance443adj', [], ...
+   'downirradiance443adjqc', [], ...
+   'downirradiance443lite', [], ...
    'downirradiance490o', [], ...
    'downirradiance490adj', [], ...
    'downirradiance490adjqc', [], ...
    'downirradiance490lite', [], ...
+   'downirradiance555o', [], ...
+   'downirradiance555adj', [], ...
+   'downirradiance555adjqc', [], ...
+   'downirradiance555lite', [], ...
    'downwellingparo', [], ...
    'downwellingparadj', [], ...
    'downwellingparadjqc', [], ...
-   'downwellingparlite', [], ...
-   'chlao', [], ...
-   'chlaadj', [], ...
-   'chlaadjqc', [], ...
-   'chlalite', [], ...
-   'bbp700o', [], ...
-   'bbp700adj', [], ...
-   'bbp700adjqc', [], ...
-   'bbp700lite', []);
+   'downwellingparlite', []);
 
 return
 
@@ -3124,6 +3689,8 @@ return
 % ------------------------------------------------------------------------------
 function init_xml_report(a_time)
 
+import matlab.io.xml.dom.*
+
 % DOM node of XML report
 global g_cogeoab_xmlReportDOMNode;
 
@@ -3132,24 +3699,28 @@ global g_cogeoab_generateEasyOneArgoBgcVersion;
 
 
 % initialize XML report
-docNode = com.mathworks.xml.XMLUtils.createDocument('coriolis_function_report');
-docRootNode = docNode.getDocumentElement;
+docNode = Document('coriolis_function_report');
+docRootNode = getDocumentElement(docNode);
 
-newChild = docNode.createElement('function');
-newChild.appendChild(docNode.createTextNode('CO-05-08-16-02'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'function');
+textNode = 'CO-05-08-16-02';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('comment');
-newChild.appendChild(docNode.createTextNode('Argo Coriolis Easy OneArgo BGC generator (generate_easy_one_argo_bgc)'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'comment');
+textNode = 'Argo Coriolis Easy OneArgo BGC generator (generate_easy_one_argo_bgc)';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('tool_version');
-newChild.appendChild(docNode.createTextNode(g_cogeoab_generateEasyOneArgoBgcVersion));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'tool_version');
+textNode = g_cogeoab_generateEasyOneArgoBgcVersion;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('date');
-newChild.appendChild(docNode.createTextNode(datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS')));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'date');
+textNode = datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS');
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 g_cogeoab_xmlReportDOMNode = docNode;
 
@@ -3181,22 +3752,24 @@ function [o_inputError] = parse_input_param(a_varargin)
 o_inputError = 0;
 
 global g_cogeoab_dirInputNcFiles;
+global g_cogeoab_dirInputMinMaxFiles;
 global g_cogeoab_inputDataDoi;
 global g_cogeoab_dirOutputCsvFiles;
 global g_cogeoab_dirLogFile;
 global g_cogeoab_dirOutputXmlFile;
 global g_cogeoab_xmlReportFileName;
-global g_cogeoab_generateOutputMatFlag;
-global g_cogeoab_dirOutputMatFiles;
+global g_cogeoab_generateOutputAuditFlag;
+global g_cogeoab_dirOutputAuditFiles;
 
 g_cogeoab_dirInputNcFiles = [];
+g_cogeoab_dirInputMinMaxFiles = [];
 g_cogeoab_inputDataDoi = [];
 g_cogeoab_dirOutputCsvFiles = [];
 g_cogeoab_dirLogFile = [];
 g_cogeoab_dirOutputXmlFile = [];
 g_cogeoab_xmlReportFileName = [];
-g_cogeoab_generateOutputMatFlag = [];
-g_cogeoab_dirOutputMatFiles = [];
+g_cogeoab_generateOutputAuditFlag = [];
+g_cogeoab_dirOutputAuditFiles = [];
 
 
 % ignore empty input parameters
@@ -3218,6 +3791,8 @@ if (~isempty(a_varargin))
       for id = 1:2:length(a_varargin)
          if (strcmpi(a_varargin{id}, 'inputDataDir'))
             g_cogeoab_dirInputNcFiles = a_varargin{id+1};
+         elseif (strcmpi(a_varargin{id}, 'inputMinMaxDir'))
+            g_cogeoab_dirInputMinMaxFiles = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'inputDataDoi'))
             g_cogeoab_inputDataDoi = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'csvOutputDir'))
@@ -3228,10 +3803,10 @@ if (~isempty(a_varargin))
             g_cogeoab_dirOutputXmlFile = a_varargin{id+1};
          elseif (strcmpi(a_varargin{id}, 'xmlReportName'))
             g_cogeoab_xmlReportFileName = a_varargin{id+1};
-         elseif (strcmpi(a_varargin{id}, 'generateOutputMatFlag'))
-            g_cogeoab_generateOutputMatFlag = str2double(a_varargin{id+1});
-         elseif (strcmpi(a_varargin{id}, 'matOutputDir'))
-            g_cogeoab_dirOutputMatFiles = a_varargin{id+1};
+         elseif (strcmpi(a_varargin{id}, 'generateOutputAuditFlag'))
+            g_cogeoab_generateOutputAuditFlag = str2double(a_varargin{id+1});
+         elseif (strcmpi(a_varargin{id}, 'auditOutputDir'))
+            g_cogeoab_dirOutputAuditFiles = a_varargin{id+1};
          else
             fprintf('WARNING: unexpected input argument (%s) - ignored\n', a_varargin{id});
          end
@@ -3274,7 +3849,7 @@ return
 function [o_status] = finalize_xml_report(a_ticStartTime, a_logFileName, a_error)
 
 % input parameters
-global g_cogeoab_generateOutputMatFlag;
+global g_cogeoab_generateOutputAuditFlag;
 
 % DOM node of XML report
 global g_cogeoab_xmlReportDOMNode;
@@ -3286,23 +3861,28 @@ global g_cogeoab_nbInputFiles;
 global g_cogeoab_nbInputProfiles;
 
 % number of output files generated
+global g_cogeoab_nbOutputFilesBgc;
+global g_cogeoab_nbOutputFilesBgcLite;
 global g_cogeoab_nbOutputFilesDoxy;
 global g_cogeoab_nbOutputFilesNitrate;
 global g_cogeoab_nbOutputFilesPh;
-global g_cogeoab_nbOutputFilesRadiometry;
 global g_cogeoab_nbOutputFilesChlaBbp;
-global g_cogeoab_nbOutputFilesBgcLite;
+global g_cogeoab_nbOutputFilesRadiometry;
 global g_cogeoab_nbOutputFilesMat;
 global g_cogeoab_nbOutputProfMatExpected;
 global g_cogeoab_nbOutputProfMat;
 
 % user report files
+global g_cogeoab_reportFileBgc;
+global g_cogeoab_reportFileBgcLite;
 global g_cogeoab_reportFileDoxy;
 global g_cogeoab_reportFileNitrate;
 global g_cogeoab_reportFilePh;
-global g_cogeoab_reportFileRadiometry;
 global g_cogeoab_reportFileChlaBbp;
-global g_cogeoab_reportFileBgcLite;
+global g_cogeoab_reportFileRadiometry;
+
+% excluded profile info
+global g_cogeoab_excluded_prof;
 
 % program version
 global g_cogeoab_generateEasyOneArgoBgcVersion;
@@ -3318,16 +3898,17 @@ o_status = 'ok';
 % finalize the xml report
 
 docNode = g_cogeoab_xmlReportDOMNode;
-docRootNode = docNode.getDocumentElement;
+docRootNode = getDocumentElement(docNode);
 
 nbInputFiles = g_cogeoab_nbInputFiles;
 nbInputProfiles = g_cogeoab_nbInputProfiles;
+nbOutputFilesBgc = g_cogeoab_nbOutputFilesBgc;
+nbOutputFilesBgcLite = g_cogeoab_nbOutputFilesBgcLite;
 nbOutputFilesDoxy = g_cogeoab_nbOutputFilesDoxy;
 nbOutputFilesNitrate = g_cogeoab_nbOutputFilesNitrate;
 nbOutputFilesPh = g_cogeoab_nbOutputFilesPh;
-nbOutputFilesRadiometry = g_cogeoab_nbOutputFilesRadiometry;
 nbOutputFilesChlaBbp = g_cogeoab_nbOutputFilesChlaBbp;
-nbOutputFilesBgcLite = g_cogeoab_nbOutputFilesBgcLite;
+nbOutputFilesRadiometry = g_cogeoab_nbOutputFilesRadiometry;
 nbOutputFilesMat = g_cogeoab_nbOutputFilesMat;
 nbOutputProfMatExpected = g_cogeoab_nbOutputProfMatExpected;
 nbOutputProfMat = g_cogeoab_nbOutputProfMat;
@@ -3339,89 +3920,93 @@ error = a_error;
 
 duration = format_time(toc(a_ticStartTime)/3600);
 
-newChild = docNode.createElement('Nb_input_nc_files');
+newChild = createElement(docNode, 'Nb_input_nc_files');
 textNode = num2str(nbInputFiles);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('Nb_input_profiles');
+newChild = createElement(docNode, 'Nb_input_profiles');
 textNode = num2str(nbInputProfiles);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('Nb_output_csv_files_EasyOneArgoDOXY');
-textNode = num2str(nbOutputFilesDoxy);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'Nb_output_csv_files_EasyOneArgoBGC');
+textNode = num2str(nbOutputFilesBgc);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('Nb_output_csv_files_EasyOneArgoNITRATE');
-textNode = num2str(nbOutputFilesNitrate);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
-
-newChild = docNode.createElement('Nb_output_csv_files_EasyOneArgoPH');
-textNode = num2str(nbOutputFilesPh);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
-
-newChild = docNode.createElement('Nb_output_csv_files_EasyOneArgoRADIOMETRY');
-textNode = num2str(nbOutputFilesRadiometry);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
-
-newChild = docNode.createElement('Nb_output_csv_files_EasyOneArgoCHLABBP');
-textNode = num2str(nbOutputFilesChlaBbp);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
-
-newChild = docNode.createElement('Nb_output_csv_files_EasyOneArgoBGCLite');
+newChild = createElement(docNode, 'Nb_output_csv_files_EasyOneArgoBGCLite');
 textNode = num2str(nbOutputFilesBgcLite);
-newChild.appendChild(docNode.createTextNode(textNode));
-docRootNode.appendChild(newChild);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-if (g_cogeoab_generateOutputMatFlag)
-   newChild = docNode.createElement('Nb_output_mat_files_EasyOneArgoBGCLite_audit');
+if (g_cogeoab_generateOutputAuditFlag)
+
+   newChild = createElement(docNode, 'Nb_output_csv_files_EasyOneArgoDOXY');
+   textNode = num2str(nbOutputFilesDoxy);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
+
+   newChild = createElement(docNode, 'Nb_output_csv_files_EasyOneArgoNITRATE');
+   textNode = num2str(nbOutputFilesNitrate);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
+
+   newChild = createElement(docNode, 'Nb_output_csv_files_EasyOneArgoPH');
+   textNode = num2str(nbOutputFilesPh);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
+
+   newChild = createElement(docNode, 'Nb_output_csv_files_EasyOneArgoCHLABBP');
+   textNode = num2str(nbOutputFilesChlaBbp);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
+
+   newChild = createElement(docNode, 'Nb_output_csv_files_EasyOneArgoRADIOMETRY');
+   textNode = num2str(nbOutputFilesRadiometry);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
+
+   newChild = createElement(docNode, 'Nb_output_mat_files_EasyOneArgoBGCLite_audit');
    textNode = num2str(nbOutputFilesMat);
-   newChild.appendChild(docNode.createTextNode(textNode));
-   docRootNode.appendChild(newChild);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
 
-   newChild = docNode.createElement('Nb_output_mat_profiles_expected_EasyOneArgoBGCLite_audit');
+   newChild = createElement(docNode, 'Nb_output_mat_profiles_expected_EasyOneArgoBGCLite_audit');
    textNode = num2str(nbOutputProfMatExpected);
-   newChild.appendChild(docNode.createTextNode(textNode));
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
 
-   newChild = docNode.createElement('Nb_output_mat_profiles_EasyOneArgoBGCLite_audit');
+   newChild = createElement(docNode, 'Nb_output_mat_profiles_EasyOneArgoBGCLite_audit');
    textNode = num2str(nbOutputProfMat);
-   newChild.appendChild(docNode.createTextNode(textNode));
-   docRootNode.appendChild(newChild);
+   appendChild(newChild, createTextNode(docNode, textNode));
+   appendChild(docRootNode, newChild);
 end
 
 if (~isempty(infoMsg))
-
    for idMsg = 1:length(infoMsg)
-      newChild = docNode.createElement('info');
+      newChild = createElement(docNode, 'info');
       textNode = infoMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(warningMsg))
-
    for idMsg = 1:length(warningMsg)
-      newChild = docNode.createElement('warning');
+      newChild = createElement(docNode, 'warning');
       textNode = warningMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(errorMsg))
-
    for idMsg = 1:length(errorMsg)
-      newChild = docNode.createElement('error');
+      newChild = createElement(docNode, 'error');
       textNode = errorMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
    o_status = 'nok';
 end
@@ -3430,41 +4015,51 @@ end
 if (~isempty(error))
    o_status = 'nok';
 
-   newChild = docNode.createElement('matlab_error');
+   newChild = createElement(docNode, 'matlab_error');
 
    for idE = 1:length(error)
       errStruct = error(idE);
 
-      newChildBis = docNode.createElement('error_message');
-      textNode = regexprep(errStruct.message, char(10), ': ');
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      newChildBis = createElement(docNode, 'error_message');
+      textNode = regexprep(errStruct.message, newline, ': ');
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
 
       for idS = 1:size(errStruct.stack, 1)
-         newChildBis = docNode.createElement('stack_line');
+         newChildBis = createElement(docNode, 'stack_line');
          textNode = sprintf('Line: %3d File: %s (func: %s)', ...
             errStruct.stack(idS). line, ...
             errStruct.stack(idS). file, ...
             errStruct.stack(idS). name);
-         newChildBis.appendChild(docNode.createTextNode(textNode));
-         newChild.appendChild(newChildBis);
+         appendChild(newChildBis, createTextNode(docNode, textNode));
+         appendChild(newChild, newChildBis);
       end
    end
-   docRootNode.appendChild(newChild);
+   appendChild(docRootNode, newChild);
 end
 
-newChild = docNode.createElement('duration');
-newChild.appendChild(docNode.createTextNode(duration));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'duration');
+textNode = duration;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('status');
-newChild.appendChild(docNode.createTextNode(o_status));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'status');
+textNode = o_status;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % create user reports
 
-for loopNumber = 1:6
+% text on excluded profile information
+exludedProfStr = [];
+
+if (~g_cogeoab_generateOutputAuditFlag)
+   loopNumberList = 6:7;
+else
+   loopNumberList = 1:7;
+end
+for loopNumber = loopNumberList
 
    switch (loopNumber)
       case 1
@@ -3480,20 +4075,43 @@ for loopNumber = 1:6
          datasetName = 'EasyOneArgoPH';
          reportFilePathName = g_cogeoab_reportFilePh;
       case 4
-         nbOutputFiles = nbOutputFilesRadiometry;
-         datasetName = 'EasyOneArgoRADIOMETRY';
-         reportFilePathName = g_cogeoab_reportFileRadiometry;
-      case 5
          nbOutputFiles = nbOutputFilesChlaBbp;
          datasetName = 'EasyOneArgoCHLA_BBP';
          reportFilePathName = g_cogeoab_reportFileChlaBbp;
+      case 5
+         nbOutputFiles = nbOutputFilesRadiometry;
+         datasetName = 'EasyOneArgoRADIOMETRY';
+         reportFilePathName = g_cogeoab_reportFileRadiometry;
       case 6
+         nbOutputFiles = nbOutputFilesBgc;
+         datasetName = 'EasyOneArgoBGC';
+         reportFilePathName = g_cogeoab_reportFileBgc;
+      case 7
          nbOutputFiles = nbOutputFilesBgcLite;
          datasetName = 'EasyOneArgoBGCLite';
          reportFilePathName = g_cogeoab_reportFileBgcLite;
    end
 
    if (nbOutputFiles > 0)
+
+      if (isempty(exludedProfStr))
+
+         if (~isempty(g_cogeoab_excluded_prof))
+            [~, idSort] = sort([g_cogeoab_excluded_prof(:, 3)]);
+            g_cogeoab_excluded_prof = g_cogeoab_excluded_prof(idSort, :);
+         end
+
+         exludedProfStr{end+1} = 'List of profiles excluded from EasyOneArgo dataset (from https://data-argo.ifremer.fr/etc/Report_ObjectiveAnalysisWarning/csv_drift/)';
+         exludedProfStr{end+1} = 'DAC;WMO;PI;First cycle;Last cycle';
+         for idL = 1:size(g_cogeoab_excluded_prof, 1)
+            exludedProfStr{end+1} = sprintf('%s;%d;%s;%d;%d', ...
+               g_cogeoab_excluded_prof{idL, 3}, ...
+               g_cogeoab_excluded_prof{idL, 1}, ...
+               g_cogeoab_excluded_prof{idL, 4}, ...
+               g_cogeoab_excluded_prof{idL, 5}, ...
+               g_cogeoab_excluded_prof{idL, 6});
+         end
+      end
 
       fId = fopen(reportFilePathName, 'wt');
       if (fId == -1)
@@ -3504,13 +4122,106 @@ for loopNumber = 1:6
       fprintf(fId, 'Generator version number: %s\n', g_cogeoab_generateEasyOneArgoBgcVersion);
       fprintf(fId, 'Run date: %s\n', g_cogeoab_nowUtcStr);
       fprintf(fId, 'Run time: %s\n', duration);
-      fprintf(fId, 'Number of input Argo S-PROF NetCDF files: %d\n', nbInputFiles);
-      fprintf(fId, 'Number of input profiles: %d\n', nbInputProfiles);
-      fprintf(fId, 'Number of output CSV files in the %s dataset: %d\n', datasetName, nbOutputFiles);
+      fprintf(fId, 'Number of input Argo single-cycle BGC synthetic files: %d\n', nbInputFiles);
+      % fprintf(fId, 'Number of input profiles: %d\n', nbInputProfiles);
+      fprintf(fId, 'Number of output CSV files in the %s dataset: %d\n\n', datasetName, nbOutputFiles);
+
+      fprintf(fId, '%s\n', exludedProfStr{:});
 
       fclose(fId);
    end
 end
+
+return
+
+% ------------------------------------------------------------------------------
+% Add institution to data center code.
+%
+% SYNTAX :
+%  [o_extendedDataCenter] = get_extended_data_center(a_dataCentre)
+%
+% INPUT PARAMETERS :
+%   a_dataCentre : data centre code
+%
+% OUTPUT PARAMETERS :
+%   o_extendedDataCenter : extended data centre
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   11/21/2025 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_extendedDataCenter] = get_extended_data_center(a_dataCentre)
+
+o_extendedDataCenter = '';
+
+
+switch (a_dataCentre)
+
+   case 'AO'
+      o_extendedDataCenter = 'AOML, USA';
+   case 'BO'
+      o_extendedDataCenter = 'BODC, United Kingdom';
+   case 'CI'
+      o_extendedDataCenter = 'Institute of Ocean Sciences, Canada';
+   case 'CS'
+      o_extendedDataCenter = 'CSIRO, Australia';
+   case 'EA'
+      o_extendedDataCenter = 'Euro-Argo, Europe';
+   case 'GE'
+      o_extendedDataCenter = 'BSH, Germany';
+   case 'GT'
+      o_extendedDataCenter = 'GTS : used for data coming from WMO GTS network';
+   case 'HZ'
+      o_extendedDataCenter = 'CSIO, China Second Institute of Oceanography';
+   case 'IF'
+      o_extendedDataCenter = 'Ifremer, France';
+   case 'IN'
+      o_extendedDataCenter = 'INCOIS, India';
+   case 'JA'
+      o_extendedDataCenter = 'JMA, Japan';
+   case 'JM'
+      o_extendedDataCenter = 'Jamstec, Japan';
+   case 'KM'
+      o_extendedDataCenter = 'KMA, Korea';
+   case 'KO'
+      o_extendedDataCenter = 'KIOST, Korea';
+   case 'LV'
+      o_extendedDataCenter = 'Laboratoire Océanographique de Villefranche, Sorbonne University';
+   case 'MB'
+      o_extendedDataCenter = 'MBARI, USA';
+   case 'ME'
+      o_extendedDataCenter = 'MEDS, Canada';
+   case 'NA'
+      o_extendedDataCenter = 'NAVO, USA';
+   case 'NM'
+      o_extendedDataCenter = 'NMDIS, China';
+   case 'PL'
+      o_extendedDataCenter = 'IOPAN, Institute of Oceanology Polish Academy of Science';
+   case 'PM'
+      o_extendedDataCenter = 'PMEL, USA';
+   case 'RU'
+      o_extendedDataCenter = 'Russia';
+   case 'SI'
+      o_extendedDataCenter = 'SIO, Scripps, USA';
+   case 'SP'
+      o_extendedDataCenter = 'Spain';
+   case 'UW'
+      o_extendedDataCenter = 'University of Washington, USA';
+   case 'VL'
+      o_extendedDataCenter = 'Far Eastern Regional Hydrometeorological Research Institute of Vladivostock, Russia';
+   case 'WH'
+      o_extendedDataCenter = 'Woods Hole Oceanographic Institution, USA';
+
+   otherwise
+      fprintf('ERROR: ''%s'' data centre is not managed in get_extended_data_center\n', a_dataCentre);
+      return
+end
+
+o_extendedDataCenter = [a_dataCentre ' (' o_extendedDataCenter ')'];
 
 return
 

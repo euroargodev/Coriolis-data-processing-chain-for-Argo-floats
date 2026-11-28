@@ -502,6 +502,7 @@ if (a_deepCycle == 1)
                g_JULD_STATUS_2);
             measStruct.paramList = profile.paramList;
             measStruct.paramData = profile.data(idMeas, :);
+            measStruct.profNumForReport = profile.profNumForReport;
             trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
          end
       end
@@ -776,7 +777,8 @@ if (a_deepCycle == 1)
             
             % add parameter data to the structure
             measStruct.paramData = profile.data(idDeepest, :);
-            
+            measStruct.profNumForReport = profile.profNumForReport;
+
             if (profile.direction == 'A')
                tabAscDeepestBin = [tabAscDeepestBin; measStruct];
                tabAscDeepestBinPres = [tabAscDeepestBinPres; profile.data(idDeepest, idPres)];

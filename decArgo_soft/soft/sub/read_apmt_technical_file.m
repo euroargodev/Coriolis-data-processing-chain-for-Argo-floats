@@ -508,11 +508,14 @@ switch (a_decoderId)
    case {129, 130, 131, 132, 133, 137, 141}
       [o_techSectionList, o_techInfoStruct] = init_tech_info_struct_129_to_133_137_141;
 
-   case {135, 138}
-      [o_techSectionList, o_techInfoStruct] = init_tech_info_struct_135_138;
+   case {135, 138, 142}
+      [o_techSectionList, o_techInfoStruct] = init_tech_info_struct_135_138_142;
 
-   case {139, 140}
-      [o_techSectionList, o_techInfoStruct] = init_tech_info_struct_139_140;
+   case {139, 140, 143}
+      [o_techSectionList, o_techInfoStruct] = init_tech_info_struct_139_140_143;
+
+   case {144}
+      [o_techSectionList, o_techInfoStruct] = init_tech_info_struct_144;
 
    otherwise
       fprintf('ERROR: init_tech_info_struct: Don''t know how to parse APMT technical data for techId #%d\n', ...

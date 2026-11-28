@@ -954,6 +954,9 @@ o_updatedCFileProfList = [];
 o_updatedBFileParamList = [];
 o_updatedBFileProfList = [];
 
+% float number
+global g_cocsq_floatNum;
+
 % program version
 global g_cocsq_ncCopySyntheticProfileQcVersion;
 
@@ -1005,6 +1008,25 @@ for idType = 1:2
    end
 
    try
+
+      % check N_HISTORY dimension is UNLIMITED (error encountered in some BDC files)
+
+      % retrieve UNLIMITED dimensions
+      unlimitedDimIds = netcdf.inqUnlimDims(fCdf);
+      if (isempty(unlimitedDimIds))
+         fprintf('ERROR: Float %d: Unable to update file %s (no UNLIMITED dimension, while ''N_HISTORY'' one is expected) - SCOOP QC not reported\n', ...
+            g_cocsq_floatNum, outputFileName);
+         netcdf.close(fCdf);
+         continue
+      else
+         [dimName, ~] = netcdf.inqDim(fCdf, unlimitedDimIds);
+         if (~strcmp(dimName, 'N_HISTORY'))
+            fprintf('ERROR: Float %d: Unable to update file %s (''%s'' is the UNLIMITED dimension, while ''N_HISTORY'' one is expected) - SCOOP QC not reported\n', ...
+               g_cocsq_floatNum, outputFileName, dimName);
+            netcdf.close(fCdf);
+            continue
+         end
+      end
 
       % retrieve the N_LEVELS dimension value
       [~, nbLevels] = netcdf.inqDim(fCdf, netcdf.inqDimID(fCdf, 'N_LEVELS'));

@@ -73,7 +73,8 @@ if (isempty(a_UV_INTENSITY_NITRATE) || isempty(a_UV_INTENSITY_DARK_NITRATE))
 end
 
 % check that the 'fitlm' function is available in the Matlab configuration
-if (isempty(which('fitlm')))
+% (Statistics and Machine Learning Toolbox)
+if (~license('test', 'statistics_toolbox'))
    fprintf('WARNING: Float #%d Cycle #%d Profile #%d: the ''fitlm'' function is not available in your Matlab configuration - NITRATE data set to fill value in ''%c'' profile of SUNA sensor\n', ...
       g_decArgo_floatNum, ...
       a_profSuna.cycleNumber, ...

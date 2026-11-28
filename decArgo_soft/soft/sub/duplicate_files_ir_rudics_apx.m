@@ -598,8 +598,8 @@ if (~isempty(anomalyCyList))
          %             file(1).bytes);
          fileSize(idF) = file(1).bytes;
          filePathNames{end+1} = filePathName;
-         idF = strfind(fileName, '_');
-         fileNames{end+1} = fileName(1:idF(5)-1);
+         idF2 = strfind(fileName, '_');
+         fileNames{end+1} = fileName(1:idF2(5)-1);
       end
       
       [fileSize, idSort] = sort(fileSize, 'descend');

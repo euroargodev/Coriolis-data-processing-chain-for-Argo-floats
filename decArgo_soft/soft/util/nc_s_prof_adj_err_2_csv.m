@@ -20,8 +20,11 @@
 function nc_s_prof_adj_err_2_csv(varargin)
 
 % top directory of the NetCDF files to convert
-DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\IN\multiS_mini\csiro\';
-DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
+DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\TEST_S-PROF\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\TEST_S-PROF_PRES_CORE\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\ONE_ARGO_BGC\IN\';
+% DIR_INPUT_NC_FILES = 'C:\Users\jprannou\_DATA\TEST_S_PROF_GENERATOR\OUT\';
 
 % default list of floats to convert
 FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
@@ -149,8 +152,8 @@ global g_decArgo_paramWithExtraDimList;
 [inputPath, inputName, inputExt] = fileparts(a_inputPathFileName);
 [outputPath, outputName, outputExt] = fileparts(a_outputPathFileName);
 inputFileName = [inputName inputExt];
-ourputFileName = [outputName outputExt];
-fprintf('Converting: %s to %s\n', inputFileName, ourputFileName);
+outputFileName = [outputName outputExt];
+fprintf('Converting: %s to %s\n', inputFileName, outputFileName);
 
 % open NetCDF file
 fCdf = netcdf.open(a_inputPathFileName, 'NC_NOWRITE');
@@ -425,7 +428,7 @@ try
       else
          if (var_is_present_dec_argo(fCdf, paramList{idParam}))
 
-            if ((strncmp(paramList{idParam}, 'RAW_DOWNWELLING_IRRADIANCE', length('RAW_DOWNWELLING_IRRADIANCE')) == 1) || ...
+            if ((strncmp(paramList{idParam}, 'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM', length('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM')) == 1) || ...
                   (strncmp(paramList{idParam}, 'RAW_DOWNWELLING_PAR', length('RAW_DOWNWELLING_PAR')) == 1))
                varValue = netcdf.getVar(fCdf, netcdf.inqVarID(fCdf, paramList{idParam}), 'double');
             else
@@ -433,7 +436,7 @@ try
             end
             paramData = [paramData {varValue}];
             varFormat = netcdf.getAtt(fCdf, netcdf.inqVarID(fCdf, paramList{idParam}), 'C_format');
-            if ((strncmp(paramList{idParam}, 'RAW_DOWNWELLING_IRRADIANCE', length('RAW_DOWNWELLING_IRRADIANCE')) == 1) || ...
+            if ((strncmp(paramList{idParam}, 'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM', length('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM')) == 1) || ...
                   (strncmp(paramList{idParam}, 'RAW_DOWNWELLING_PAR', length('RAW_DOWNWELLING_PAR')) == 1))
                varFormat = '%u';
             else
@@ -862,7 +865,7 @@ try
             a_floatNum, idP, idC);
          for idParam = 1:nParam
             fprintf(fidOut, '; %s', ...
-               strtrim(scientificCalibEquation(:, idParam, idC, idP)'));
+               regexprep(strtrim(scientificCalibEquation(:, idParam, idC, idP)'), ';', '@'));
          end
          fprintf(fidOut, '\n');
 
@@ -870,7 +873,7 @@ try
             a_floatNum, idP, idC);
          for idParam = 1:nParam
             fprintf(fidOut, '; %s', ...
-               strtrim(scientificCalibCoefficient(:, idParam, idC, idP)'));
+               regexprep(strtrim(scientificCalibCoefficient(:, idParam, idC, idP)'), ';', '@'));
          end
          fprintf(fidOut, '\n');
 
@@ -878,7 +881,7 @@ try
             a_floatNum, idP, idC);
          for idParam = 1:nParam
             fprintf(fidOut, '; %s', ...
-               strtrim(scientificCalibComment(:, idParam, idC, idP)'));
+               regexprep(strtrim(scientificCalibComment(:, idParam, idC, idP)'), ';', '@'));
          end
          fprintf(fidOut, '\n');
 

@@ -333,17 +333,17 @@ switch a_inputSensorName
          o_sensorName = [{'RADIOMETER_DOWN_IRR380'} {'RADIOMETER_DOWN_IRR412'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_PAR'}];
          o_sensorDimLevel = [201 202 203 204];
          o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-         o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];
+         o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];
       elseif (okFlag == 2)
          o_sensorName = [{'RADIOMETER_DOWN_IRR443'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_DOWN_IRR555'} {'RADIOMETER_DOWN_IRR670'}];
          o_sensorDimLevel = [205 203 207 208];
          o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-         o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];
+         o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];
       elseif (okFlag == 3)
          o_sensorName = [{'RADIOMETER_DOWN_IRR380'} {'RADIOMETER_DOWN_IRR443'} {'RADIOMETER_DOWN_IRR490'} {'RADIOMETER_DOWN_IRR555'}];
          o_sensorDimLevel = [201 205 203 207];
          o_sensorMaker = [{'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'} {'SATLANTIC'}];
-         o_sensorModel = [{'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'} {'SATLANTIC_OCR504_ICSW'}];
+         o_sensorModel = [{'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'} {'OCR504_ICSW'}];
       elseif (okFlag == -1)
          fprintf('ERROR: unexpected set of OCR calibration coefficients in get_sensor_info\n');
       else
@@ -383,7 +383,7 @@ switch a_inputSensorName
    case 'RAMSES'
       o_sensorName = {'AUX_RADIOMETER_DOWN_IRR'};
       o_sensorDimLevel = [1201];
-      o_sensorMaker = {'TRIOS'};
+      o_sensorMaker = {'TriOS'};
       o_sensorModel = {'RAMSES_ACC'};
       
    otherwise
@@ -1086,9 +1086,9 @@ switch a_inputSensorName
 
    case 'RAMSES'
       o_paramName = [ ...
-         {'RAW_DOWNWELLING_IRRADIANCE'} {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'} ...
-         {'RADIOMETER_DOWN_IRR_TEMP'} {'RADIOMETER_DOWN_IRR_PRES'} ...
-         {'RADIOMETER_DOWN_IRR_PRE_INCLINATION'} {'RADIOMETER_DOWN_IRR_POST_INCLINATION'} ...
+         {'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM'} {'RADIOMETER_DOWN_IRR_INTEGRATION_TIME'} ...
+         {'RADIOMETER_DOWN_IRR_TEMP'} {'RADIOMETER_DOWN_IRR_BEFORE_PRES'} ...
+         {'RADIOMETER_DOWN_IRR_BEFORE_INCLINATION'} {'RADIOMETER_DOWN_IRR_AFTER_INCLINATION'} ...
          ];
       o_paramDimLevel = [1201 1202 1203 1204 1205 1206];
       o_paramSensor = [ ...

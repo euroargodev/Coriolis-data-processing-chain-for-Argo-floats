@@ -192,7 +192,7 @@ try
 catch MException
 
    fprintf('ERROR:\n');
-   fprintf('%s\n', regexprep(MException.message, char(10), ': '));
+   fprintf('%s\n', regexprep(MException.message, newline, ': '));
    for idS = 1:size(MException.stack, 1)
       fprintf('Line: %3d File: %s (func: %s)\n', ...
          MException.stack(idS). line, ...
@@ -252,7 +252,10 @@ else
 end
 
 % save the XML report
-xmlwrite(xmlFileName, g_decArgo_xmlReportDOMNode);
+writer = matlab.io.xml.dom.DOMWriter;
+writer.Configuration.FormatPrettyPrint = true;
+writeToFile(writer, g_decArgo_xmlReportDOMNode, xmlFileName);
+
 % if (strcmp(status, 'nok') == 1)
 %    edit(xmlFileName);
 % end

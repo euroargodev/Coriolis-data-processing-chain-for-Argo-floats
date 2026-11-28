@@ -73,7 +73,7 @@ try
 
    fCdfOut = netcdf.open(trajFileName, 'NC_WRITE');
    if (isempty(fCdfOut))
-      fprintf('RTQC_ERROR: Unable to open NetCDF input file: %s\n', trajFileName);
+      fprintf('RTQC_ERROR: Unable to open NetCDF output file: %s\n', trajFileName);
       return
    end
 
@@ -165,6 +165,8 @@ if (~isempty(idDim))
          a_inputSchema.Variables(idVar).Dimensions(idDims(idDim)).Length = a_dimVal;
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;

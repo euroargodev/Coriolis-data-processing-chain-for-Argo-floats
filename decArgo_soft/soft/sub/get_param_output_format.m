@@ -29,7 +29,8 @@ o_fortranFormat = [];
 
 switch (a_decoderId)
    
-   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, ...
+         135, 136, 137, 138, 139, 140, 141, 142, 143, 144}
       % PROVOR CTS5
       switch (a_paramName)
          case {'PRES', 'PRES_ADJUSTED', 'PRES_ADJUSTED_ERROR'}

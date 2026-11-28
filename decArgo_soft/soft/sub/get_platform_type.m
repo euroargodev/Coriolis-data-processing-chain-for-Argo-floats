@@ -49,7 +49,7 @@ switch (a_decoderId)
       % PROVOR APM-USEA (CTS5)
       o_platformType = 'PROVOR_V';
 
-   case {129, 130, 131, 132, 133, 135, 137, 138, 139, 140, 141}
+   case {129, 130, 131, 132, 133, 135, 137, 138, 139, 140, 141, 142, 143, 144}
       % PROVOR APMT-USEA JUMBO (CTS5)
       o_platformType = 'PROVOR_V_JUMBO';
       
@@ -61,9 +61,13 @@ switch (a_decoderId)
       % ARVOR Iridium
       o_platformType = 'ARVOR';
 
-   case {401, 402}
+   case {401, 402, 404}
       % ARVOR PFV2
-      o_platformType = 'ARVOR';
+      o_platformType = 'ARVOR2';
+      
+   case {403}
+      % DEEP ARVOR PFV2
+      o_platformType = 'ARVOR2';
       
    case {206, 207, 208, 213, 214, 225}
       % Provor-DO Iridium

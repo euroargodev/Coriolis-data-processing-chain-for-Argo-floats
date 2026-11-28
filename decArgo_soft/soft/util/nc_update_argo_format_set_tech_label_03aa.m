@@ -574,7 +574,7 @@ if (~isempty(a_error))
    newChild = docNode.createElement('matlab_error');
 
    newChildBis = docNode.createElement('error_message');
-   textNode = regexprep(a_error.message, char(10), ': ');
+   textNode = regexprep(a_error.message, newline, ': ');
    newChildBis.appendChild(docNode.createTextNode(textNode));
    newChild.appendChild(newChildBis);
 

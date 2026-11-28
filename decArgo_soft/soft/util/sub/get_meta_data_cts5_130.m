@@ -40,7 +40,7 @@ global g_cogj_csvFileCoefPathName;
 
 
 % read meta-data file
-metaData = decode_apmt_metadata_129_to_133_135_138_to_141(a_metaDataXmlFileName);
+metaData = decode_apmt_metadata_129_to_133_135_138_to_144(a_metaDataXmlFileName);
 
 % check meta-data and store meta-data if needed
 if (isfield(metaData, 'profiler'))
@@ -127,7 +127,7 @@ if (isfield(metaData, 'hardware'))
                if (isempty(g_cogj_csvFileBddId) || (g_cogj_csvFileBddId == -1))
                   [g_cogj_csvFileBddId, g_cogj_csvFileBddPathName] = open_csv_file(a_outputCsvDirName, 'B', g_cogj_csvFileBddPathName);
                end
-               fprintf('WARNING: BDD: Float #%d: CONTROLLER_BOARD_TYPE_PRIMARY differ (database: ''%s'' xml:''%s'') - DB contents should be updated (see %s)\n', ...
+               fprintf('WARNING: BDD: Float #%d: CONTROLLER_BOARD_FIRMWARE_VERSION_PRIMARY differ (database: ''%s'' xml:''%s'') - DB contents should be updated (see %s)\n', ...
                   a_floatNum, ...
                   o_metaStruct.FIRMWARE_VERSION, ...
                   metaData.hardware.control_board.firmware, ...
@@ -323,58 +323,139 @@ if (isfield(metaData, 'sensors'))
             end
          end
          if (isfield(metaData.sensors.sensor_sbe41, 'sbe41_board'))
-            if (isfield(metaData.sensors.sensor_sbe41.sbe41_board, 'firmware'))
-               if (~isfield(o_metaStruct, 'META_AUX_SBE41_FIRMWARE_VERSION'))
-                  o_metaStruct.META_AUX_SBE41_FIRMWARE_VERSION = metaData.sensors.sensor_sbe41.sbe41_board.firmware;
+            if (isfield(metaData.sensors.sensor_sbe41.sbe41_board, 'firmware') && ...
+                  ~isempty(metaData.sensors.sensor_sbe41.sbe41_board.firmware))
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PRES_SENSOR_FIRMWARE_VERSION'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_SENSOR_FIRMWARE_VERSION))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PRES_SENSOR_FIRMWARE_VERSION = metaData.sensors.sensor_sbe41.sbe41_board.firmware;
+                     end
+                  end
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_TEMP_SENSOR_FIRMWARE_VERSION'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_SENSOR_FIRMWARE_VERSION))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_SENSOR_FIRMWARE_VERSION = metaData.sensors.sensor_sbe41.sbe41_board.firmware;
+                     end
+                  end
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SENSOR_FIRMWARE_VERSION'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SENSOR_FIRMWARE_VERSION))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SENSOR_FIRMWARE_VERSION = metaData.sensors.sensor_sbe41.sbe41_board.firmware;
+                     end
+                  end
                end
             end
          end
          if (isfield(metaData.sensors.sensor_sbe41, 'temperature_coeff'))
             if (isfield(metaData.sensors.sensor_sbe41.temperature_coeff, 'ta0') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.temperature_coeff.ta0))
-               o_metaStruct.SBE_TEMP_COEF_TA0 = ['a0=' metaData.sensors.sensor_sbe41.temperature_coeff.ta0];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_TEMP_COEF_TA0'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA0))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA0 = metaData.sensors.sensor_sbe41.temperature_coeff.ta0;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.temperature_coeff, 'ta1') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.temperature_coeff.ta1))
-               o_metaStruct.SBE_TEMP_COEF_TA1 = ['a1=' metaData.sensors.sensor_sbe41.temperature_coeff.ta1];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_TEMP_COEF_TA1'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA1))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA1 = metaData.sensors.sensor_sbe41.temperature_coeff.ta1;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.temperature_coeff, 'ta2') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.temperature_coeff.ta2))
-               o_metaStruct.SBE_TEMP_COEF_TA2 = ['a2=' metaData.sensors.sensor_sbe41.temperature_coeff.ta2];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_TEMP_COEF_TA2'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA2))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA2 = metaData.sensors.sensor_sbe41.temperature_coeff.ta2;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.temperature_coeff, 'ta3') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.temperature_coeff.ta3))
-               o_metaStruct.SBE_TEMP_COEF_TA3 = ['a3=' metaData.sensors.sensor_sbe41.temperature_coeff.ta3];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_TEMP_COEF_TA3'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA3))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_TEMP_COEF_TA3 = metaData.sensors.sensor_sbe41.temperature_coeff.ta3;
+                     end
+                  end
+               end
             end
          end
          if (isfield(metaData.sensors.sensor_sbe41, 'conductivity_coeff'))
             if (isfield(metaData.sensors.sensor_sbe41.conductivity_coeff, 'g') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.conductivity_coeff.g))
-               o_metaStruct.SBE_CNDC_COEF_G = ['g=' metaData.sensors.sensor_sbe41.conductivity_coeff.g];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SBE_CNDC_COEF_G'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_G))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_G = metaData.sensors.sensor_sbe41.conductivity_coeff.g;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.conductivity_coeff, 'h') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.conductivity_coeff.h))
-               o_metaStruct.SBE_CNDC_COEF_H = ['h=' metaData.sensors.sensor_sbe41.conductivity_coeff.h];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SBE_CNDC_COEF_H'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_H))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_H = metaData.sensors.sensor_sbe41.conductivity_coeff.h;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.conductivity_coeff, 'i') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.conductivity_coeff.i))
-               o_metaStruct.SBE_CNDC_COEF_I = ['i=' metaData.sensors.sensor_sbe41.conductivity_coeff.i];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SBE_CNDC_COEF_I'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_I))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_I = metaData.sensors.sensor_sbe41.conductivity_coeff.i;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.conductivity_coeff, 'j') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.conductivity_coeff.j))
-               o_metaStruct.SBE_CNDC_COEF_J = ['j=' metaData.sensors.sensor_sbe41.conductivity_coeff.j];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SBE_CNDC_COEF_J'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_J))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_J = metaData.sensors.sensor_sbe41.conductivity_coeff.j;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.conductivity_coeff, 'ctcor') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.conductivity_coeff.ctcor))
-               o_metaStruct.SBE_CNDC_COEF_CTCOR = ['CTcor=' metaData.sensors.sensor_sbe41.conductivity_coeff.ctcor];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SBE_CNDC_COEF_CTCOR'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_CTCOR))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_CTCOR = metaData.sensors.sensor_sbe41.conductivity_coeff.ctcor;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.conductivity_coeff, 'cpcor') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.conductivity_coeff.cpcor))
-               o_metaStruct.SBE_CNDC_COEF_CPCOR = ['CPcor=' metaData.sensors.sensor_sbe41.conductivity_coeff.cpcor];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SBE_CNDC_COEF_CPCOR'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_CPCOR))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_CPCOR = metaData.sensors.sensor_sbe41.conductivity_coeff.cpcor;
+                     end
+                  end
+               end
             end
             if (isfield(metaData.sensors.sensor_sbe41.conductivity_coeff, 'wbotc') && ...
                   ~isempty(metaData.sensors.sensor_sbe41.conductivity_coeff.wbotc))
-               o_metaStruct.SBE_CNDC_COEF_WBOTC = ['WBOTC=' metaData.sensors.sensor_sbe41.conductivity_coeff.wbotc];
+               if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT, 'CTD'))
+                  if (isfield(o_metaStruct.CALIBRATION_COEFFICIENT.CTD, 'SBE_PSAL_SBE_CNDC_COEF_WBOTC'))
+                     if (isempty(o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_WBOTC))
+                        o_metaStruct.CALIBRATION_COEFFICIENT.CTD.SBE_PSAL_SBE_CNDC_COEF_WBOTC = metaData.sensors.sensor_sbe41.conductivity_coeff.wbotc;
+                     end
+                  end
+               end
             end
          end
       end

@@ -174,8 +174,8 @@ global g_decArgo_qcStrUnused2;
 [inputPath, inputName, inputExt] = fileparts(a_inputPathFileName);
 [outputPath, outputName, outputExt] = fileparts(a_outputPathFileName);
 inputFileName = [inputName inputExt];
-ourputFileName = [outputName outputExt];
-fprintf('Converting: %s to %s\n', inputFileName, ourputFileName);
+outputFileName = [outputName outputExt];
+fprintf('Converting: %s to %s\n', inputFileName, outputFileName);
 
 % open NetCDF file
 fCdf = netcdf.open(a_inputPathFileName, 'NC_NOWRITE');

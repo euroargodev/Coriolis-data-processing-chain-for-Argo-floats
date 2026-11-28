@@ -58,16 +58,22 @@ global g_decArgo_nbSelfTestFileReceived;
 global g_decArgo_nbTechFileReceived;
 global g_decArgo_nbEolFileReceived;
 global g_decArgo_nbParamFileReceived;
+global g_decArgo_expectImuDescDataFileReceivedFlag;
 global g_decArgo_expectCtdDescDataFileReceivedFlag;
 global g_decArgo_expectOptodeDescDataFileReceivedFlag;
+global g_decArgo_expectImuParkDriftDataFileReceivedFlag;
 global g_decArgo_expectCtdParkDriftDataFileReceivedFlag;
 global g_decArgo_expectOptodeParkDriftDataFileReceivedFlag;
+global g_decArgo_expectImuDescToProfDataFileReceivedFlag;
 global g_decArgo_expectCtdDescToProfDataFileReceivedFlag;
 global g_decArgo_expectOptodeDescToProfDataFileReceivedFlag;
+global g_decArgo_expectImuProfDriftDataFileReceivedFlag;
 global g_decArgo_expectCtdProfDriftDataFileReceivedFlag;
 global g_decArgo_expectOptodeProfDriftDataFileReceivedFlag;
+global g_decArgo_expectImuAscDataFileReceivedFlag;
 global g_decArgo_expectCtdAscDataFileReceivedFlag;
 global g_decArgo_expectOptodeAscDataFileReceivedFlag;
+global g_decArgo_expectImuInAirDataFileReceivedFlag;
 global g_decArgo_expectCtdInAirDataFileReceivedFlag;
 global g_decArgo_expectOptodeInAirDataFileReceivedFlag;
 
@@ -75,24 +81,32 @@ global g_decArgo_expectOptodeInAirDataFileReceivedFlag;
 switch (a_decoderId)
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-   case {401, 402}
-      % Arvor PFV2 8.01
-      % Arvor PFV2 8.02
+   case {401, 402, 403, 404}
+      % Arvor PFV2 8.01.S
+      % Arvor PFV2 8.02.S
+      % Arvor PFV2 8.51.R
+      % Arvor PFV2 8.03.S
 
       g_decArgo_nbSelfTestFileReceived = 0;
       g_decArgo_nbTechFileReceived = 0;
       g_decArgo_nbEolFileReceived = 0;
       g_decArgo_nbParamFileReceived = 0;
+      g_decArgo_expectImuDescDataFileReceivedFlag = 0;
       g_decArgo_expectCtdDescDataFileReceivedFlag = 0;
       g_decArgo_expectOptodeDescDataFileReceivedFlag = 0;
+      g_decArgo_expectImuParkDriftDataFileReceivedFlag = 0;
       g_decArgo_expectCtdParkDriftDataFileReceivedFlag = 0;
       g_decArgo_expectOptodeParkDriftDataFileReceivedFlag = 0;
+      g_decArgo_expectImuDescToProfDataFileReceivedFlag = 0;
       g_decArgo_expectCtdDescToProfDataFileReceivedFlag = 0;
       g_decArgo_expectOptodeDescToProfDataFileReceivedFlag = 0;
+      g_decArgo_expectImuProfDriftDataFileReceivedFlag = 0;
       g_decArgo_expectCtdProfDriftDataFileReceivedFlag = 0;
       g_decArgo_expectOptodeProfDriftDataFileReceivedFlag = 0;
+      g_decArgo_expectImuAscDataFileReceivedFlag = 0;
       g_decArgo_expectCtdAscDataFileReceivedFlag = 0;
       g_decArgo_expectOptodeAscDataFileReceivedFlag = 0;
+      g_decArgo_expectImuInAirDataFileReceivedFlag = 0;
       g_decArgo_expectCtdInAirDataFileReceivedFlag = 0;
       g_decArgo_expectOptodeInAirDataFileReceivedFlag = 0;
 
@@ -124,7 +138,9 @@ switch (a_decoderId)
             case 20
                % desc2Park file
                o_dataDesc2Park = [o_dataDesc2Park; a_decDataTab(idFile, 5:7)];
-               if (a_decDataTab{idFile, 5} == 2)
+               if (a_decDataTab{idFile, 5} == 0)
+                  g_decArgo_expectImuDescDataFileReceivedFlag = 1;
+               elseif (a_decDataTab{idFile, 5} == 2)
                   g_decArgo_expectOptodeDescDataFileReceivedFlag = 1;
                else
                   g_decArgo_expectCtdDescDataFileReceivedFlag = 1;
@@ -133,7 +149,9 @@ switch (a_decoderId)
             case 21
                % parkDrift file
                o_dataParkDrift = [o_dataParkDrift; a_decDataTab(idFile, 5:7)];
-               if (a_decDataTab{idFile, 5} == 2)
+               if (a_decDataTab{idFile, 5} == 0)
+                  g_decArgo_expectImuParkDriftDataFileReceivedFlag = 1;
+               elseif (a_decDataTab{idFile, 5} == 2)
                   g_decArgo_expectOptodeParkDriftDataFileReceivedFlag = 1;
                else
                   g_decArgo_expectCtdParkDriftDataFileReceivedFlag = 1;
@@ -142,7 +160,9 @@ switch (a_decoderId)
             case 22
                % desc2Prof file
                o_dataDesc2Prof = [o_dataDesc2Prof; a_decDataTab(idFile, 5:7)];
-               if (a_decDataTab{idFile, 5} == 2)
+               if (a_decDataTab{idFile, 5} == 0)
+                  g_decArgo_expectImuDescToProfDataFileReceivedFlag = 1;
+               elseif (a_decDataTab{idFile, 5} == 2)
                   g_decArgo_expectOptodeDescToProfDataFileReceivedFlag = 1;
                else
                   g_decArgo_expectCtdDescToProfDataFileReceivedFlag = 1;
@@ -151,7 +171,9 @@ switch (a_decoderId)
             case 23
                % profDrift file
                o_dataProfDrift = [o_dataProfDrift; a_decDataTab(idFile, 5:7)];
-               if (a_decDataTab{idFile, 5} == 2)
+               if (a_decDataTab{idFile, 5} == 0)
+                  g_decArgo_expectImuProfDriftDataFileReceivedFlag = 1;
+               elseif (a_decDataTab{idFile, 5} == 2)
                   g_decArgo_expectOptodeProfDriftDataFileReceivedFlag = 1;
                else
                   g_decArgo_expectCtdProfDriftDataFileReceivedFlag = 1;
@@ -160,7 +182,9 @@ switch (a_decoderId)
             case 24
                % asc file
                o_dataAsc = [o_dataAsc; a_decDataTab(idFile, 5:7)];
-               if (a_decDataTab{idFile, 5} == 2)
+               if (a_decDataTab{idFile, 5} == 0)
+                  g_decArgo_expectImuAscDataFileReceivedFlag = 1;
+               elseif (a_decDataTab{idFile, 5} == 2)
                   g_decArgo_expectOptodeAscDataFileReceivedFlag = 1;
                else
                   g_decArgo_expectCtdAscDataFileReceivedFlag = 1;
@@ -169,7 +193,9 @@ switch (a_decoderId)
             case 25
                % inAir
                o_dataInAir = [o_dataInAir; a_decDataTab(idFile, 5:7)];
-               if (a_decDataTab{idFile, 5} == 2)
+               if (a_decDataTab{idFile, 5} == 0)
+                  g_decArgo_expectImuInAirDataFileReceivedFlag = 1;
+               elseif (a_decDataTab{idFile, 5} == 2)
                   g_decArgo_expectOptodeInAirDataFileReceivedFlag = 1;
                else
                   g_decArgo_expectCtdInAirDataFileReceivedFlag = 1;

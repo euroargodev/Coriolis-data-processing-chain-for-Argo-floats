@@ -10,38 +10,41 @@
 %   a_ramsesData, a_ramses2Data, a_ramsesV2Data, a_ramses2V2Data, ...
 %   a_mpeData, a_hydrocMData, a_hydrocCData, ...
 %   a_imuRawData, a_imuTiltHeadingData, a_imuWaveData, ...
+%   a_apmtPalHighDynamicRange, a_apmtPalFullSpectrum, ...
 %   a_apmtTridente3, a_apmtTridente9)
 %
 % INPUT PARAMETERS :
-%   a_timeDataFromApmtTech : times from APMT technical data
-%   a_ctdData              : CTS5-USEA CTD data
-%   a_doData               : CTS5-USEA DO data
-%   a_ecoData              : CTS5-USEA ECO data
-%   a_ocrData              : CTS5-USEA OCR data
-%   a_uvpLpmData           : CTS5-USEA UVP-LPM data
-%   a_uvpLpmV2Data         : CTS5-USEA UVP-LPM V2 data
-%   a_uvpBlackData         : CTS5-USEA UVP-BLACK data
-%   a_uvpBlackV2Data       : CTS5-USEA UVP-BLACK V2 data
-%   a_uvpTaxoV2Data        : CTS5-USEA UVP-TAXO V2 data
-%   a_sbephData            : CTS5-USEA SBEPH data
-%   a_croverData           : CTS5-USEA CROVER data
-%   a_sunaData             : CTS5-USEA SUNA data
-%   a_opusLigthData        : CTS5-USEA OPUS-LIGHT data
-%   a_opusLightV2Data      : CTS5-USEA OPUS-LIGHT V2 data
-%   a_opusBlackData        : CTS5-USEA OPUS-BLACK data
-%   a_opusBlackV2Data      : CTS5-USEA OPUS-BLACK V2 data
-%   a_ramsesData           : CTS5-USEA RAMSES data
-%   a_ramses2Data          : CTS5-USEA RAMSES2 data
-%   a_ramsesV2Data         : CTS5-USEA RAMSES V2 data
-%   a_ramses2V2Data        : CTS5-USEA RAMSES2 V2 data
-%   a_mpeData              : CTS5-USEA MPE data
-%   a_hydrocMData          : CTS5-USEA HYDROC M data
-%   a_hydrocCData          : CTS5-USEA HYDROC C data
-%   a_imuRawData           : CTS5-USEA IMU Raw data
-%   a_imuTiltHeadingData   : CTS5-USEA IMU Tilt & Heading data
-%   a_imuWaveData          : CTS5-USEA IMU Wave data
-%   a_apmtTridente3        : CTS5-USEA TRIDENTE (3 channels) data
-%   a_apmtTridente9        : CTS5-USEA TRIDENTE (9 channels) data
+%   a_timeDataFromApmtTech    : times from APMT technical data
+%   a_ctdData                 : CTS5-USEA CTD data
+%   a_doData                  : CTS5-USEA DO data
+%   a_ecoData                 : CTS5-USEA ECO data
+%   a_ocrData                 : CTS5-USEA OCR data
+%   a_uvpLpmData              : CTS5-USEA UVP-LPM data
+%   a_uvpLpmV2Data            : CTS5-USEA UVP-LPM V2 data
+%   a_uvpBlackData            : CTS5-USEA UVP-BLACK data
+%   a_uvpBlackV2Data          : CTS5-USEA UVP-BLACK V2 data
+%   a_uvpTaxoV2Data           : CTS5-USEA UVP-TAXO V2 data
+%   a_sbephData               : CTS5-USEA SBEPH data
+%   a_croverData              : CTS5-USEA CROVER data
+%   a_sunaData                : CTS5-USEA SUNA data
+%   a_opusLigthData           : CTS5-USEA OPUS-LIGHT data
+%   a_opusLightV2Data         : CTS5-USEA OPUS-LIGHT V2 data
+%   a_opusBlackData           : CTS5-USEA OPUS-BLACK data
+%   a_opusBlackV2Data         : CTS5-USEA OPUS-BLACK V2 data
+%   a_ramsesData              : CTS5-USEA RAMSES data
+%   a_ramses2Data             : CTS5-USEA RAMSES2 data
+%   a_ramsesV2Data            : CTS5-USEA RAMSES V2 data
+%   a_ramses2V2Data           : CTS5-USEA RAMSES2 V2 data
+%   a_mpeData                 : CTS5-USEA MPE data
+%   a_hydrocMData             : CTS5-USEA HYDROC M data
+%   a_hydrocCData             : CTS5-USEA HYDROC C data
+%   a_imuRawData              : CTS5-USEA IMU Raw data
+%   a_imuTiltHeadingData      : CTS5-USEA IMU Tilt & Heading data
+%   a_imuWaveData             : CTS5-USEA IMU Wave data
+%   a_apmtPalHighDynamicRange : CTS5-USEA PAL High Dynamic Range data
+%   a_apmtPalFullSpectrum     : CTS5-USEA PAL Full Spectrum data
+%   a_apmtTridente3           : CTS5-USEA TRIDENTE (3 channels) data
+%   a_apmtTridente9           : CTS5-USEA TRIDENTE (9 channels) data
 %
 % OUTPUT PARAMETERS :
 %
@@ -61,6 +64,7 @@ function print_dates_in_csv_file_ir_rudics_cts5_usea(a_timeDataFromApmtTech, ...
    a_ramsesData, a_ramses2Data, a_ramsesV2Data, a_ramses2V2Data, ...
    a_mpeData, a_hydrocMData, a_hydrocCData, ...
    a_imuRawData, a_imuTiltHeadingData, a_imuWaveData, ...
+   a_apmtPalHighDynamicRange, a_apmtPalFullSpectrum, ...
    a_apmtTridente3, a_apmtTridente9)
 
 % current float WMO number
@@ -142,6 +146,8 @@ sensorDataList = [ ...
    {'a_imuRawData'} ...
    {'a_imuTiltHeadingData'} ...
    {'a_imuWaveData'} ...
+   {'a_apmtPalHighDynamicRange'} ...
+   {'a_apmtPalFullSpectrum'} ...
    {'a_apmtTridente3'} ...
    {'a_apmtTridente9'} ...
    ];
@@ -172,6 +178,8 @@ sensorNameList = [ ...
    {'IMU Raw'} ...
    {'IMU Tilt & Heading'} ...
    {'IMU Wave'} ...
+   {'PAL High Dynamic Range'} ...
+   {'PAL Full Spectrum'} ...
    {'TRIDENTE (3 cannels)'} ...
    {'TRIDENTE (9 cannels)'} ...
    ];

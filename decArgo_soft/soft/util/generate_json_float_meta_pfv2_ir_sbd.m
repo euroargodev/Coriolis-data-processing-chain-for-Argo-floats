@@ -37,10 +37,10 @@ if (CORIOLIS_CONFIGURATION_FLAG)
    FLOAT_LIST_FILE_NAME = '/home/idmtmp7/vincent/matlab/list/new_iridium.txt';
 
    % directory of launch configuration for each float
-   CONFIG_DIR_NAME = TBD;
+   CONFIG_DIR_NAME = 'TBD';
 
-   % directory of RBR CTD metadata files
-   RBR_META_DATA_DIR_NAME = '/home/coriolis_dev/gestion/exploitation/argo/flotteurs-coriolis/RBR_metadata';
+   % directory of CTD calibration files
+   CTD_CONFIG_DIR_NAME = 'TBD';
 
    % directory of individual json float meta-data files
    OUTPUT_DIR_NAME = ['/home/idmtmp7/vincent/matlab/generate_json_float_meta_' datestr(now, 'yyyymmddTHHMMSS')];
@@ -63,19 +63,24 @@ else
    % JPR CONFIGURATION - START
 
    % meta-data file exported from Coriolis data base
-   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\6990728_PFV2_8.02_dbExport.txt';
+   FLOAT_META_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\new_iridium_meta.txt';
+   % FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\_configParamNames\DB_Export\3902763_dbexport_Arvor_pfv2_8.03.S.txt';
 
    % list of sensors mounted on floats
-   SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_info\_float_sensor_list\float_sensor_list.txt';
+   SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\float_sensor_list.txt';
+   % SENSOR_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_info\_float_sensor_list\float_sensor_list.txt';
 
    % list of concerned floats
-   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmpPfv2.txt';
+   % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmpPfv2_sbd.txt';
+   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
 
    % directory of launch configuration for each float
-   CONFIG_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_ARVOR\PFV2_ConfigAtLaunch\';
+   CONFIG_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
+   % CONFIG_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\ARVOR_PFV2\_ARVOR_PFV2_ConfigAtLaunch\';
 
-   % directory of RBR CTD metadata files
-   RBR_META_DATA_DIR_NAME = 'C:\Users\jprannou\_RNU\DecPrv_info\PROVOR_WITH_RBR\RBR_META_DATA_FILES\';
+   % directory of CTD calibration files
+   % CTD_CONFIG_DIR_NAME = 'C:\Users\jprannou\Desktop\SOS_VB\';
+   CTD_CONFIG_DIR_NAME = 'TBD';
 
    % directory of individual json float meta-data files
    OUTPUT_DIR_NAME = ['C:\Users\jprannou\_RNU\DecArgo_soft\work\generate_json_float_meta_' datestr(now, 'yyyymmddTHHMMSS')];
@@ -84,7 +89,7 @@ else
    DIR_LOG_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\log\';
 
    % directory of Iridium email files
-   DIR_INPUT_RSYNC_DATA = 'C:\Users\jprannou\_DATA\IN\RSYNC\CTS3\rsync_data\';
+   DIR_INPUT_RSYNC_DATA = 'C:\Users\jprannou\_DATA\IN\RSYNC\ARVOR_PFV2_SBD\rsync_data\';
 
    % temporary directory used to decode received XML settings files
    TMP_DIR_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\tmp\';
@@ -93,6 +98,9 @@ else
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 end
+
+% default values initialization
+init_default_values;
 
 % store the start time of the run
 currentTime = datestr(now, 'yyyymmddTHHMMSSZ');
@@ -110,7 +118,7 @@ generate_json_float_meta_pfv2_ir_sbd_(...
    SENSOR_LIST_FILE_NAME, ...
    FLOAT_LIST_FILE_NAME, ...
    CONFIG_DIR_NAME, ...
-   RBR_META_DATA_DIR_NAME, ...
+   CTD_CONFIG_DIR_NAME, ...
    OUTPUT_DIR_NAME, ...
    DIR_INPUT_RSYNC_DATA, ...
    TMP_DIR_NAME, ...

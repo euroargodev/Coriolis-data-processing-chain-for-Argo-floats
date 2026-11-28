@@ -36,7 +36,7 @@ o_excludedCycleList = [];
 global g_decArgo_floatTransType;
 
 % lists of managed decoders
-global g_decArgo_decoderIdListNkeCts5;
+global g_decArgo_decoderIdListNkeCts4;
 global g_decArgo_decoderIdListApexApf9IridiumRudics;
 global g_decArgo_decoderIdListNavis;
 
@@ -52,13 +52,10 @@ elseif (g_decArgo_floatTransType == 2)
    
    if (a_decoderId < 1000)
       
-      % PROVOR floats
-      if (~ismember(a_decoderId, g_decArgo_decoderIdListNkeCts5))
+      % PROVOR floats (cycle list needed for PROVOR CTS4 only)
+      if (ismember(a_decoderId, g_decArgo_decoderIdListNkeCts4))
          % PROVOR CTS4 Iridium RUDICS floats
          [o_cycleList] = get_float_cycle_list_iridium_rudics_cts4(a_floatNum, char(a_floatArgosIridiumId));
-      else
-         % PROVOR CTS5 Iridium RUDICS floats
-         [o_cycleList] = get_float_cycle_list_iridium_rudics_cts5(a_floatNum, char(a_floatArgosIridiumId));
       end
       
    elseif ((a_decoderId > 1000) && (a_decoderId < 2000))

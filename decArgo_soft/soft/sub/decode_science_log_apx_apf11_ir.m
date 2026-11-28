@@ -516,10 +516,10 @@ paramRafosRawToa = get_netcdf_param_attributes('RAW_TOA');
 
 paramRadiometerDownIrrIntegrationTime = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_INTEGRATION_TIME');
 paramRadiometerDownIrrTemp = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_TEMP');
-paramRadiometerDownIrrPres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRES');
-paramRadiometerDownIrrPreInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_PRE_INCLINATION');
-paramRadiometerDownIrrPostInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_POST_INCLINATION');
-paramRawDownwellingIrradiance = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE');
+paramRadiometerDownIrrBeforePres = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_PRES');
+paramRadiometerDownIrrBeforeInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_BEFORE_INCLINATION');
+paramRadiometerDownIrrAfterInclination = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_AFTER_INCLINATION');
+paramRawDownwellingIrradianceSpectrum = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM');
 
 if (~isempty(ctdP))
    o_profCtdP = get_apx_profile_data_init_struct;
@@ -857,9 +857,9 @@ if (~isempty(ramses) && ~isempty(ramsesSpectrum))
    o_profRamses.dates = dates;
    o_profRamses.paramList = [paramPres ...
       paramRadiometerDownIrrIntegrationTime ...
-      paramRadiometerDownIrrTemp paramRadiometerDownIrrPres ...
-      paramRadiometerDownIrrPreInclination paramRadiometerDownIrrPostInclination ...
-      paramRawDownwellingIrradiance];
+      paramRadiometerDownIrrTemp paramRadiometerDownIrrBeforePres ...
+      paramRadiometerDownIrrBeforeInclination paramRadiometerDownIrrAfterInclination ...
+      paramRawDownwellingIrradianceSpectrum];
    o_profRamses.paramNumberWithSubLevels = 7;
    o_profRamses.paramNumberOfSubLevels = 255;
    o_profRamses.data = [ones(size(data, 1), 1)*paramPres.fillValue data];

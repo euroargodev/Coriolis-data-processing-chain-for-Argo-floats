@@ -63,6 +63,9 @@ global g_decArgo_floatNum;
 % current cycle number
 global g_decArgo_cycleNum;
 
+% SPECTRAL QC temporary test
+global g_decArgo_tempSpectralQc;
+
 
 switch (a_decoderId)
    
@@ -967,56 +970,53 @@ switch (a_decoderId)
       end
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-      % DOWN_IRRADIANCE_SPECTRUM & DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS
+      % DOWN_IRRADIANCE_SPECTRUM
       % (RAMSES_ACC derived parameter)
 
       if (~isempty(o_profRamses))
 
          paramDownIrrSpectrum = get_netcdf_param_attributes('DOWN_IRRADIANCE_SPECTRUM');
-         paramDownIrrSpectrumWavelength = get_netcdf_param_attributes('DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS');
 
          paramDownIrrIntegTime = get_netcdf_param_attributes('RADIOMETER_DOWN_IRR_INTEGRATION_TIME');
-         paramRawDownIrr = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE');
+         paramRawDownIrrSpectrum = get_netcdf_param_attributes('RAW_DOWNWELLING_IRRADIANCE_SPECTRUM');
 
-         % add DOWN_IRRADIANCE_SPECTRUM and DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS
-         % to the RAMSES profile
-         o_profRamses.paramList = [o_profRamses.paramList paramDownIrrSpectrum paramDownIrrSpectrumWavelength];
+         % add DOWN_IRRADIANCE_SPECTRUM to the RAMSES profile
+         o_profRamses.paramList = [o_profRamses.paramList paramDownIrrSpectrum];
          o_profRamses.data = [o_profRamses.data ...
-            ones(size(o_profRamses.data, 1), 255)*paramDownIrrSpectrum.fillValue ...
-            ones(size(o_profRamses.data, 1), 255)*paramDownIrrSpectrumWavelength.fillValue];
+            ones(size(o_profRamses.data, 1), 255)*paramDownIrrSpectrum.fillValue];
          if (~isempty(o_profRamses.dataAdj))
-            o_profRamses.paramDataMode = [o_profRamses.paramDataMode '  '];
+            o_profRamses.paramDataMode = [o_profRamses.paramDataMode ' '];
             o_profRamses.dataAdj = [o_profRamses.dataAdj ...
-               ones(size(o_profRamses.dataAdj, 1), 255)*paramDownIrrSpectrum.fillValue ...
-               ones(size(o_profRamses.dataAdj, 1), 255)*paramDownIrrSpectrumWavelength.fillValue];
+               ones(size(o_profRamses.dataAdj, 1), 255)*paramDownIrrSpectrum.fillValue];
          end
 
-         % DOWN_IRRADIANCE_SPECTRUM & DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS
+         % DOWN_IRRADIANCE_SPECTRUM
          idDownIrrIntegTime = find(strcmp({o_profRamses.paramList.name}, 'RADIOMETER_DOWN_IRR_INTEGRATION_TIME') == 1, 1);
-         idRawDownIrr = find(strcmp({o_profRamses.paramList.name}, 'RAW_DOWNWELLING_IRRADIANCE') == 1, 1);
+         idRawDownIrrSpectrum = find(strcmp({o_profRamses.paramList.name}, 'RAW_DOWNWELLING_IRRADIANCE_SPECTRUM') == 1, 1);
 
-         if (~isempty(idDownIrrIntegTime) && ~isempty(idRawDownIrr))
-            % compute DOWN_IRRADIANCE_SPECTRUM & DOWN_IRRADIANCE_SPECTRUM_WAVELENGTHS
-            [downIrrSpectrum, downIrrSpectrumWavelengths] = ...
+         if (~isempty(idDownIrrIntegTime) && ~isempty(idRawDownIrrSpectrum))
+            % compute DOWN_IRRADIANCE_SPECTRUM
+            [downIrrSpectrum] = ...
                compute_DOWN_IRRADIANCE_SPECTRUM_apx_apf11( ...
                o_profRamses.data(:, idDownIrrIntegTime), ...
-               o_profRamses.data(:, idRawDownIrr:idRawDownIrr+o_profRamses.paramNumberOfSubLevels-1), ...
+               o_profRamses.data(:, idRawDownIrrSpectrum:idRawDownIrrSpectrum+o_profRamses.paramNumberOfSubLevels-1), ...
                paramDownIrrIntegTime.fillValue, ...
-               paramRawDownIrr.fillValue, ...
+               paramRawDownIrrSpectrum.fillValue, ...
                paramDownIrrSpectrum.fillValue, ...
-               paramDownIrrSpectrumWavelength.fillValue, ...
                o_profRamses);
 
-            colStart = length(o_profRamses.paramList)-2 + o_profRamses.paramNumberOfSubLevels;
+            colStart = length(o_profRamses.paramList)-1 + o_profRamses.paramNumberOfSubLevels;
             colStop = colStart + 254;
             o_profRamses.data(:, colStart:colStop) = downIrrSpectrum;
-            colStart = colStop + 1;
-            colStop = colStart + 254;
-            o_profRamses.data(:, colStart:colStop) = downIrrSpectrumWavelengths;
          end
 
-         o_profRamses.paramNumberWithSubLevels = [o_profRamses.paramNumberWithSubLevels length(o_profRamses.paramList)-1 length(o_profRamses.paramList)];
-         o_profRamses.paramNumberOfSubLevels = [o_profRamses.paramNumberOfSubLevels 255 255];
+         o_profRamses.paramNumberWithSubLevels = [o_profRamses.paramNumberWithSubLevels length(o_profRamses.paramList)];
+         o_profRamses.paramNumberOfSubLevels = [o_profRamses.paramNumberOfSubLevels 255];
+
+         if (g_decArgo_tempSpectralQc == 1)
+            o_profRamses.paramQcNumberWithSubLevels = [o_profRamses.paramQcNumberWithSubLevels length(o_profRamses.paramList)];
+            o_profRamses.paramQcNumberOfSubLevels = [o_profRamses.paramQcNumberOfSubLevels size(downIrrSpectrum, 2)];
+         end
       end
       
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

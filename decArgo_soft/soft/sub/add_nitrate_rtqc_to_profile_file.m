@@ -233,7 +233,8 @@ if (~isempty(idNoDef))
    % check RMS Error
 
    % check that the 'fitlm' function is available in the Matlab configuration
-   if (~isempty(which('fitlm')))
+   % (Statistics and Machine Learning Toolbox)
+   if (license('test', 'statistics_toolbox'))
 
       % Equation #2
       tCorrCoef = [g_decArgo_nitrate_a g_decArgo_nitrate_b g_decArgo_nitrate_c g_decArgo_nitrate_d g_decArgo_nitrate_e];

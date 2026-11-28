@@ -316,7 +316,7 @@
       "TECH_PARAM_DEC_ID" : "134",
       "TECH_PARAM_MSG_ID" : "TECH_AUX",
       "TECH_PARAM_MSG_LABEL" : "Débit moyen",
-      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateFileSentPreviousSession_kbyte/minute",
+      "TECH_PARAM_NAME" : "TECH_AUX_RATE_FlowRateFileSentPreviousSession_kbyteminute^-1",
       "TECH_PARAM_DESCRIPTION" : "Mean output flow rate to send files of the previous Iridium RUDICS session."
    },
    "TECH_PARAM_41" :

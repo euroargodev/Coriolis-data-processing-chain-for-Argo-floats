@@ -68,12 +68,13 @@ launchDate = g_decArgo_dateDef;
 idVal = find(strcmp('LAUNCH_DATE', metaData) == 1);
 if (~isempty(idVal))
    valueStr = char(metaData{idVal+1});
-   if (~isempty(valueStr))
+   if (~isempty(strtrim(valueStr)))
       launchDate = datenum(valueStr, 'dd/mm/yyyy HH:MM:SS') - g_decArgo_janFirst1950InMatlab;
    end
 end
 if (launchDate == g_decArgo_dateDef)
-   launchDate = datenum(a_floatLaunchDate, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+   % launchDate = datenum(a_floatLaunchDate, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+   launchDate = a_floatLaunchDate;
 end
 
 % configuration parameters

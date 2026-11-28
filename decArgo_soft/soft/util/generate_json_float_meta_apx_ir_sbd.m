@@ -27,6 +27,9 @@ FLOAT_META_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\TEMPO_check_gen
 % FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_apex_ir_sbd_090215.txt';
 FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\TEMPO_check_generate_meta\database_export\apex_float_list.txt';
 
+% directory of CTD calibration files
+CTD_CONFIG_DIR_NAME = 'TBD';
+
 % directory of individual json float meta-data files
 OUTPUT_DIR_NAME = ['C:\Users\jprannou\_RNU\DecArgo_soft\work\generate_json_float_meta_' datestr(now, 'yyyymmddTHHMMSS')];
 
@@ -48,6 +51,7 @@ rtVersionFlag = 0;
 generate_json_float_meta_apx_ir_sbd_(...
    FLOAT_META_FILE_NAME, ...
    FLOAT_LIST_FILE_NAME, ...
+   CTD_CONFIG_DIR_NAME, ...
    OUTPUT_DIR_NAME, ...
    rtVersionFlag);
 

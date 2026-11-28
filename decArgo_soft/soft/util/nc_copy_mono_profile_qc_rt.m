@@ -249,7 +249,10 @@ else
 end
 
 % save the XML report
-xmlwrite(xmlFileName, g_cocq_xmlReportDOMNode);
+writer = matlab.io.xml.dom.DOMWriter;
+writer.Configuration.FormatPrettyPrint = true;
+writeToFile(writer, g_cocq_xmlReportDOMNode, xmlFileName);
+
 % if (strcmp(status, 'nok') == 1)
 %    edit(xmlFileName);
 % end
@@ -277,6 +280,8 @@ return
 % ------------------------------------------------------------------------------
 function init_xml_report(a_time)
 
+import matlab.io.xml.dom.*
+
 % DOM node of XML report
 global g_cocq_xmlReportDOMNode;
 
@@ -285,24 +290,28 @@ global g_cocq_ncCopyMonoProfileQcVersion;
 
 
 % initialize XML report
-docNode = com.mathworks.xml.XMLUtils.createDocument('coriolis_function_report');
-docRootNode = docNode.getDocumentElement;
+docNode = Document('coriolis_function_report');
+docRootNode = getDocumentElement(docNode);
 
-newChild = docNode.createElement('function');
-newChild.appendChild(docNode.createTextNode('co041403'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'function');
+textNode = 'co041403';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('comment');
-newChild.appendChild(docNode.createTextNode('Argo Coriolis Qc reporting tool (nc_copy_mono_profile_qc_rt)'));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'comment');
+textNode = 'Argo Coriolis Qc reporting tool (nc_copy_mono_profile_qc_rt)';
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('tool_version');
-newChild.appendChild(docNode.createTextNode(g_cocq_ncCopyMonoProfileQcVersion));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'tool_version');
+textNode = g_cocq_ncCopyMonoProfileQcVersion;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('date');
-newChild.appendChild(docNode.createTextNode(datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS')));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'date');
+textNode = datestr(datenum(a_time, 'yyyymmddTHHMMSSZ'), 'dd/mm/yyyy HH:MM:SS');
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 g_cocq_xmlReportDOMNode = docNode;
 
@@ -434,83 +443,81 @@ o_status = 'ok';
 
 % finalize the report
 docNode = g_cocq_xmlReportDOMNode;
-docRootNode = docNode.getDocumentElement;
+docRootNode = getDocumentElement(docNode);
 
 % list of processings done
 for idFloat = 1:length(g_cocq_reportData)
    
    reportStruct = g_cocq_reportData(idFloat);
    
-   newChild = docNode.createElement(sprintf('float_%d', idFloat));
+   newChild = createElement(docNode, sprintf('float_%d', idFloat));
    
-   newChildBis = docNode.createElement('float_wmo');
-   newChildBis.appendChild(docNode.createTextNode(num2str(reportStruct.floatNum)));
-   newChild.appendChild(newChildBis);
+   newChildBis = createElement(docNode, 'float_wmo');
+   textNode = num2str(reportStruct.floatNum);
+   appendChild(newChildBis, createTextNode(docNode, textNode));
+   appendChild(newChild, newChildBis);
    
    for idFile = 1:length(reportStruct.input_ok)
-      newChildBis = docNode.createElement('ok_file_in');
+      newChildBis = createElement(docNode, 'ok_file_in');
       textNode = reportStruct.input_ok{idFile};
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
    end
    
    for idFile = 1:length(reportStruct.output_ok)
-      newChildBis = docNode.createElement('ok_file_out');
+      newChildBis = createElement(docNode, 'ok_file_out');
       textNode = reportStruct.output_ok{idFile};
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
    end
    
    for idFile = 1:length(reportStruct.profNum_ok)
-      newChildBis = docNode.createElement('ok_prof_num');
+      newChildBis = createElement(docNode, 'ok_prof_num');
       textNode = num2str(reportStruct.profNum_ok{idFile});
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
    end
    
    for idFile = 1:length(reportStruct.input_ko)
-      newChildBis = docNode.createElement('ko_file_in');
+      newChildBis = createElement(docNode, 'ko_file_in');
       textNode = reportStruct.input_ko{idFile};
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
    end
    if (~isempty(reportStruct.input_ko))
       o_status = 'nok';
    end
    
-   docRootNode.appendChild(newChild);
+   appendChild(docRootNode, newChild);
 end
 
 % retrieve information from the log file
 [infoMsg, warningMsg, errorMsg] = parse_log_file(a_logFileName);
 
 if (~isempty(infoMsg))
-   
    for idMsg = 1:length(infoMsg)
-      newChild = docNode.createElement('info');
+      newChild = createElement(docNode, 'info');
       textNode = infoMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(warningMsg))
-   
    for idMsg = 1:length(warningMsg)
-      newChild = docNode.createElement('warning');
+      newChild = createElement(docNode, 'warning');
       textNode = warningMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
 end
 
 if (~isempty(errorMsg))
-   
    for idMsg = 1:length(errorMsg)
-      newChild = docNode.createElement('error');
+      newChild = createElement(docNode, 'error');
       textNode = errorMsg{idMsg};
-      newChild.appendChild(docNode.createTextNode(textNode));
-      docRootNode.appendChild(newChild);
+      appendChild(newChild, createTextNode(docNode, textNode));
+      appendChild(docRootNode, newChild);
    end
    o_status = 'nok';
 end
@@ -519,33 +526,38 @@ end
 if (~isempty(a_error))
    o_status = 'nok';
    
-   newChild = docNode.createElement('matlab_error');
-   
-   newChildBis = docNode.createElement('error_message');
-   textNode = regexprep(a_error.message, char(10), ': ');
-   newChildBis.appendChild(docNode.createTextNode(textNode));
-   newChild.appendChild(newChildBis);
-   
-   for idS = 1:size(a_error.stack, 1)
-      newChildBis = docNode.createElement('stack_line');
-      textNode = sprintf('Line: %3d File: %s (func: %s)', ...
-         a_error.stack(idS). line, ...
-         a_error.stack(idS). file, ...
-         a_error.stack(idS). name);
-      newChildBis.appendChild(docNode.createTextNode(textNode));
-      newChild.appendChild(newChildBis);
+   newChild = createElement(docNode, 'matlab_error');
+
+   for idE = 1:length(a_error)
+      errStruct = a_error(idE);
+
+      newChildBis = createElement(docNode, 'error_message');
+      textNode = regexprep(errStruct.message, newline, ': ');
+      appendChild(newChildBis, createTextNode(docNode, textNode));
+      appendChild(newChild, newChildBis);
+
+      for idS = 1:size(errStruct.stack, 1)
+         newChildBis = createElement(docNode, 'stack_line');
+         textNode = sprintf('Line: %3d File: %s (func: %s)', ...
+            errStruct.stack(idS). line, ...
+            errStruct.stack(idS). file, ...
+            errStruct.stack(idS). name);
+         appendChild(newChildBis, createTextNode(docNode, textNode));
+         appendChild(newChild, newChildBis);
+      end
    end
-   
-   docRootNode.appendChild(newChild);
+   appendChild(docRootNode, newChild);
 end
 
-newChild = docNode.createElement('duration');
-newChild.appendChild(docNode.createTextNode(format_time(toc(a_ticStartTime)/3600)));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'duration');
+textNode = format_time(toc(a_ticStartTime)/3600);
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
-newChild = docNode.createElement('status');
-newChild.appendChild(docNode.createTextNode(o_status));
-docRootNode.appendChild(newChild);
+newChild = createElement(docNode, 'status');
+textNode = o_status;
+appendChild(newChild, createTextNode(docNode, textNode));
+appendChild(docRootNode, newChild);
 
 return
 

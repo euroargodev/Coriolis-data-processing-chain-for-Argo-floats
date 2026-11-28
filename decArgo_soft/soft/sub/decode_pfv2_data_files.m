@@ -24,24 +24,23 @@ function [o_floatData] = decode_pfv2_data_files(a_fileInfo, a_decoderId)
 % output parameters initialization
 o_floatData = [];
 
-% default values
-global g_decArgo_janFirst1950InMatlab;
-
 % current float WMO number
 global g_decArgo_floatNum;
 
+% sensor Id list
+global g_decArgo_pfv2SensorIdList;
+g_decArgo_pfv2SensorIdList = [];
 
-if (isempty(a_fileInfo))
-   return
-end
 
 % add decoding data to file information
+NB_LINES = size(a_fileInfo, 1)*6; % for RUDICS format where we can have one line for each of the 6 PHASEs
 floatData = cat(2, ...
-   cat(2, repmat({nan}, size(a_fileInfo, 1), 10), cell(size(a_fileInfo, 1), 1)), ...
-   a_fileInfo);
+   cat(2, repmat({nan}, NB_LINES, 10), cell(NB_LINES, 1)), ...
+   cell(NB_LINES, size(a_fileInfo, 2)));
 floatFileList = a_fileInfo(:, 2);
+cpt = 1;
 for idFile = 1:length(floatFileList)
-   
+
    fileName = floatFileList{idFile};
 
    if (any(strfind(fileName,'_selftest.hex')))
@@ -49,6 +48,8 @@ for idFile = 1:length(floatFileList)
    elseif (any(strfind(fileName,'_setting.xml')))
       fileTypeStr = 'Config';
    elseif (any(strfind(fileName,'_SBD_cmd.txt')))
+      fileTypeStr = 'Command';
+   elseif (any(strfind(fileName,'_script.txt')))
       fileTypeStr = 'Command';
    elseif (any(strfind(fileName,'TEC')))
       fileTypeStr = 'Tech';
@@ -68,43 +69,52 @@ for idFile = 1:length(floatFileList)
          % NetCDF output: techData = [fileType missionNum cycleNum {fileName} reportedDate {tabTech} {tabTechTime} {tabTraj} {tabBuoy} {tabSpy} {tabTechBis}];
 
          if (~isempty(techData))
-            floatData{idFile, 1} = techData{1}; % fileType
-            floatData{idFile, 2} = techData{2}; % missionNum
-            floatData{idFile, 3} = techData{3}; % cycleNum
-            floatData{idFile, 4} = techData{4}; % fileName
+            floatData{cpt, 1} = techData{1}; % fileType
+            floatData{cpt, 2} = techData{2}; % missionNum
+            floatData{cpt, 3} = techData{3}; % cycleNum
+            floatData{cpt, 4} = techData{4}; % fileName
 
-            floatData{idFile, 5} = techData{6}; % tabTechEvt or tabTech
-            floatData{idFile, 6} = techData{7}; % tabTechTime
-            floatData{idFile, 7} = techData{8}; % tabTechTraj
-            floatData{idFile, 8} = techData{9}; % tabTechBuoy
-            floatData{idFile, 9} = techData{10}; % tabTechSpy
+            floatData{cpt, 5} = techData{6}; % tabTechEvt or tabTech
+            floatData{cpt, 6} = techData{7}; % tabTechTime
+            floatData{cpt, 7} = techData{8}; % tabTechTraj
+            floatData{cpt, 8} = techData{9}; % tabTechBuoy
+            floatData{cpt, 9} = techData{10}; % tabTechSpy
 
-            floatData{idFile, 10} = techData{5}; % selfTestDate or cycleLastDate
+            floatData{cpt, 10} = techData{5}; % selfTestDate or cycleLastDate
 
-            floatData{idFile, 11} = techData{11}; % tabTechBis (i.e. tech data but not for the current mission or cycle)
+            floatData{cpt, 11} = techData{11}; % tabTechBis (i.e. tech data but not for the current mission or cycle)
          else
-            floatData{idFile, 1} = -1; % fileType
-            floatData{idFile, 4} = floatData{idFile, 12}; % fileName
+            floatData{cpt, 1} = -1; % fileType
          end
+
+         floatData(cpt, 12:end) = a_fileInfo(idFile, :);
+         cpt = cpt + 1;
 
       case {'DataMeas'}
 
-         measData = decode_pfv2_data_file(fileName);
+         measData = decode_pfv2_data_file(fileName, a_decoderId);
 
-         % measData = [fileType missionNum cycleNum {fileName} sensorNum formatNum measData];
+         % measData = [fileType missionNum cycleNum {fileName} sensorNum formatNum measData measLastDate];
 
-         if (~isempty(measData))
-            floatData{idFile, 1} = measData{1}; % fileType
-            floatData{idFile, 2} = measData{2}; % missionNum
-            floatData{idFile, 3} = measData{3}; % cycleNum
-            floatData{idFile, 4} = measData{4}; % fileName
+         for idData = 1: size(measData, 1)
+            measDataOne = measData(idData, :);
+            if (~isempty(measData))
+               floatData{cpt, 1} = measDataOne{1}; % fileType
+               floatData{cpt, 2} = measDataOne{2}; % missionNum
+               floatData{cpt, 3} = measDataOne{3}; % cycleNum
+               floatData{cpt, 4} = measDataOne{4}; % fileName
 
-            floatData{idFile, 5} = measData{5}; % sensorNum
-            floatData{idFile, 6} = measData{6}; % formatNum
-            floatData{idFile, 7} = measData{7}; % measData
-         else
-            floatData{idFile, 1} = -1; % fileType
-            floatData{idFile, 4} = floatData{idFile, 12}; % fileName
+               floatData{cpt, 5} = measDataOne{5}; % sensorNum
+               floatData{cpt, 6} = measDataOne{6}; % formatNum
+               floatData{cpt, 7} = measDataOne{7}; % measData
+
+               floatData{cpt, 10} = measDataOne{8}; % measLastDate
+            else
+               floatData{cpt, 1} = -1; % fileType
+            end
+
+            floatData(cpt, 12:end) = a_fileInfo(idFile, :);
+            cpt = cpt + 1;
          end
 
       case {'Config'}
@@ -114,25 +124,31 @@ for idFile = 1:length(floatFileList)
          % confData = [fileType missionNum cycleNum {fileName} settingDate {confLabels} {confValues}];
 
          if (~isempty(confData))
-            floatData{idFile, 1} = confData{1}; % fileType
-            floatData{idFile, 2} = confData{2}; % missionNum
-            floatData{idFile, 3} = confData{3}; % cycleNum
-            floatData{idFile, 4} = confData{4}; % fileName
+            floatData{cpt, 1} = confData{1}; % fileType
+            floatData{cpt, 2} = confData{2}; % missionNum
+            floatData{cpt, 3} = confData{3}; % cycleNum
+            floatData{cpt, 4} = confData{4}; % fileName
 
-            floatData{idFile, 5} = confData{6}; % confLabels
-            floatData{idFile, 6} = confData{7}; % confValues
+            floatData{cpt, 5} = confData{6}; % confLabels
+            floatData{cpt, 6} = confData{7}; % confValues
 
-            floatData{idFile, 10} = confData{5}; % settingDate
+            floatData{cpt, 10} = confData{5}; % settingDate
+
+            floatData(cpt, 12:end) = a_fileInfo(idFile, :);
+            cpt = cpt + 1;
          end
 
       case {'Command'}
          % not used
-         fileType = 40;
-         floatData{idFile, 1} = fileType; % fileType
-         floatData{idFile, 4} = floatData{idFile, 12}; % fileName
-
-         fileNameDate = datenum(fileName(1:12), 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
-         floatData{idFile, 10} = fileNameDate; % date found in file name
+         
+         % fileType = 40;
+         % floatData{cpt, 1} = fileType; % fileType
+         % 
+         % fileNameDate = datenum(fileName(1:12), 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
+         % floatData{cpt, 10} = fileNameDate; % date found in file name
+         % 
+         % floatData(cpt, 12:end) = a_fileInfo(idFile, :);
+         % cpt = cpt + 1;
 
       otherwise
          fprintf('ERROR: Float #%d: File type (%s) not implemented yet for file %s\n', ...
@@ -142,6 +158,7 @@ for idFile = 1:length(floatFileList)
          break
    end
 end
+floatData(cpt:end, :) = [];
 
 % remove inconsistent data files
 idDel = find([floatData{:, 1}] == -1);
@@ -158,7 +175,7 @@ for idT = idTechList'
    if (~isempty(idF))
       floatData(idF, 5) = {[floatData{idF, 5} techStructTab]};
    else
-      fprintf('ERROR: Float #%d: Cannot assign delayed TECH data to the correct mission (#%d) and cycle (#%d)\n', ...
+      fprintf('WARNING: Float #%d: Cannot assign (yet) delayed TECH data to the correct mission (#%d) and cycle (#%d)\n', ...
          g_decArgo_floatNum, ...
          missionNum, ...
          cycleNum);
@@ -176,67 +193,315 @@ if (length(missionNum) > 1)
    return
 end
 
-% sort received files cycle (and date for configuration files)
-floatDataSorted = cell(size(floatData));
-cycleNumList = unique([floatData{:, 3}]);
-cycleNumList = cycleNumList(~isnan(cycleNumList));
-cpt = 1;
-for cyNum = cycleNumList
-   idF = find(([floatData{:, 3}] == cyNum) & ([floatData{:, 1}] == 11)); % TECH #1
-   if (~isempty(idF))
-      floatDataSorted(cpt, :) = floatData(idF, :);
-      cpt = cpt + 1;
-   end
-   idF = find(([floatData{:, 3}] == cyNum) & ([floatData{:, 1}] == 12)); % TECH #2
-   if (~isempty(idF))
-      floatDataSorted(cpt, :) = floatData(idF, :);
-      cpt = cpt + 1;
-   end
-   idF = find(([floatData{:, 3}] == cyNum) & ([floatData{:, 1}] ~= 11) & ([floatData{:, 1}] ~= 12) & ([floatData{:, 1}] ~= 13)); % remaining files (but EOL)
-   if (~isempty(idF))
-      floatDataSorted(cpt:cpt+length(idF)-1, :) = floatData(idF, :);
-      cpt = cpt + length(idF);
-   end
-   idF = find(([floatData{:, 3}] == cyNum) & ([floatData{:, 1}] == 13)); % EOL
-   if (~isempty(idF))
-      [~, sortId] = sort([floatData{idF, 10}]);
-      floatDataSorted(cpt:cpt+length(idF)-1, :) = floatData(idF(sortId), :);
-      cpt = cpt + length(idF);
-   end
-end
-% insert remaining dated files (10-self test, 40-command, 30-configuration)
-datedId = find(ismember([floatData{:, 1}], [10 30 40]));
-for id = datedId
-   tech2Id = find([floatDataSorted{:, 1}] == 12);
-   idF = find([floatDataSorted{tech2Id, 10}] <= floatData{id, 10}, 1, 'last');
-   if (isempty(idF))
-      idF = 1;
-   end
-   floatDataSorted(idF+1:end, :) = floatDataSorted(idF:end-1, :);
-   floatDataSorted(idF, :) = floatData(id, :);
-   cpt = cpt + 1;
-end
-if (cpt - 1 ~= size(floatData, 1))
-   fprintf('ERROR: Float #%d: Error in sorting received data\n', ...
+% in case some files have no date
+if (any(isnan([floatData{:, 10}])))
+   fprintf('ERROR: Float #%d: Some files are not dated - need to check why to improve the code\n', ...
       g_decArgo_floatNum);
-   return
 end
-floatData = floatDataSorted;
+
+% sort received files cycle (according to their associated date)
+[~, idSort] = sort([floatData{:, 10}]);
+floatData = floatData(idSort, :);
 
 % set missionNum and cycleNum to configuration data
-% the one of the previous TECH #2 file
+% the one of the previous TECH #2 or data file
 confId = find([floatData{:, 1}] == 30);
-tech2Id = find([floatData{:, 1}] == 12);
+refId = find(ismember([floatData{:, 1}], [12 20:25]));
 for id = confId
    floatData{id, 2} = missionNum;
-   idF = find([floatData{tech2Id, 10}] <= floatData{id, 10}, 1, 'last');
+   idF = find([floatData{refId, 10}] <= floatData{id, 10}, 1, 'last');
    if (isempty(idF))
       floatData{id, 3} = 0;
    else
-      floatData{id, 3} = floatData{tech2Id(idF), 3};
+      floatData{id, 3} = floatData{refId(idF), 3};
    end
 end
 
+% set missionNum and cycleNum to selftest data
+% the one + 1 of the previous TECH #2 or data file
+selfTestId = find([floatData{:, 1}] == 10);
+refId = find(ismember([floatData{:, 1}], [12 20:25]));
+for id = selfTestId
+   floatData{id, 2} = missionNum;
+   idF = find([floatData{refId, 10}] <= floatData{id, 10}, 1, 'last');
+   if (isempty(idF))
+      floatData{id, 3} = 0;
+   else
+      floatData{id, 3} = floatData{refId(idF), 3} + 1;
+   end
+end
+
+% manage known anomalies of the first Arvor PFV2 Deep prototype firmware
+if (a_decoderId == 403)
+   floatData = create_drift_data_403(floatData);
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% specific PFV2
+if (g_decArgo_floatNum == 9999998)
+   % desc2park sampled data of cycle #1 have been transmitted 5 times for CTD
+   % data and 6 times for DO data
+   idF1 = find(([floatData{:, 1}] == 20) & ([floatData{:, 3}] == 1));
+   idF2 = find([floatData{idF1, 5}] == 4);
+   idF = idF1(idF2);
+   % CTD: 270 values transmitted 5 times
+   floatData{idF, 7} = floatData{idF, 7}(1:270, :);
+   idF2 = find([floatData{idF1, 5}] == 2);
+   idF = idF1(idF2);
+   % DO: 295 values transmitted 6 times
+   floatData{idF, 7} = floatData{idF, 7}(1:295, :);
+end
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% list of sensor Ids
+idData = find(ismember([floatData{:, 1}], [20:25]));
+g_decArgo_pfv2SensorIdList = unique([floatData{idData, 5}]);
+
 o_floatData = floatData;
+
+return
+
+% ------------------------------------------------------------------------------
+% Create drift phase (park drift, deep park drift and surface drift) data
+% (because all the sampled measurements are assigned to ascend and descend
+% profiles).
+%
+% SYNTAX :
+%  [o_floatData] = create_drift_data_403(a_floatData)
+%
+% INPUT PARAMETERS :
+%   a_floatData : input float data information
+%
+% OUTPUT PARAMETERS :
+%   o_floatData : output float data information
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHORS  : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   01/15/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_floatData] = create_drift_data_403(a_floatData)
+
+% output parameters initialization
+o_floatData = [];
+
+% current float WMO number
+global g_decArgo_floatNum;
+
+
+% collect list of cycles with data measurements
+idData = find(ismember([a_floatData{:, 1}], 20:25));
+cyNumList = unique([a_floatData{idData, 3}]);
+floatDataNewTab = [];
+for cyNumId = 1:length(cyNumList)
+
+   cyNum = cyNumList(cyNumId);
+
+   % get the number of data sampled for each phase and sensor
+   nbMeasTab = get_expected_number_of_samples_pfv2(cyNum, a_floatData);
+   if (isnan(nbMeasTab))
+      fprintf('ERROR: Float #%d Cycle#%d: TECH #2 message not received - unable to create drift data\n', ...
+         g_decArgo_floatNum, cyNum);
+      continue
+   end
+
+   % process descending measurements
+   idDataDescCycle = find(([a_floatData{:, 3}] == cyNum) & ismember([a_floatData{:, 1}], 20:23));
+   sensorNumList = unique([a_floatData{idDataDescCycle, 5}], 'stable');
+   for sensorNum = sensorNumList
+      idDataDesc = find([a_floatData{idDataDescCycle, 5}] == sensorNum);
+      data = [];
+      for idL = idDataDesc
+         data = cat(1, data, a_floatData{idDataDescCycle(idL), 7});
+      end
+
+      idF = find(nbMeasTab(:, end) == sensorNum);
+      if (isempty(idF))
+         fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+            g_decArgo_floatNum, cyNum);
+         continue
+      end
+      nbMeas = nbMeasTab(idF, 1:end-1);
+      if (sum(nbMeas(1:4)) ~= size(data, 1))
+         fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+            g_decArgo_floatNum, cyNum);
+         continue
+      end
+
+      % split data according to expected numbers
+      cpt = 1;
+      for idPhase = 0:3
+         if (nbMeas(idPhase+1) ~= 0)
+            floatDataNew = a_floatData(idDataDescCycle(idDataDesc(1)), :);
+            floatDataNew{1} = idPhase + 20;
+            dataNew = data(cpt:cpt+nbMeas(idPhase+1)-1, :);
+            cpt = cpt+nbMeas(idPhase+1);
+            floatDataNew{7} = dataNew;
+
+            floatDataNewTab = [floatDataNewTab; ...
+               {nan {idDataDescCycle(idDataDesc)} floatDataNew}];
+         end
+      end
+   end
+
+   % process ascending measurements
+   idDataDescCycle = find(([a_floatData{:, 3}] == cyNum) & ismember([a_floatData{:, 1}], 24:25));
+   sensorNumList = unique([a_floatData{idDataDescCycle, 5}], 'stable');
+   for sensorNum = sensorNumList
+      idDataDesc = find([a_floatData{idDataDescCycle, 5}] == sensorNum);
+      data = [];
+      for idL = idDataDesc
+         data = cat(1, data, a_floatData{idDataDescCycle(idL), 7});
+      end
+
+      idF = find(nbMeasTab(:, end) == sensorNum);
+      if (isempty(idF))
+         fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+            g_decArgo_floatNum, cyNum);
+         continue
+      end
+      nbMeas = nbMeasTab(idF, 1:end-1);
+      if (sum(nbMeas(5:6)) ~= size(data, 1))
+         fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+            g_decArgo_floatNum, cyNum);
+         continue
+      end
+
+      % split data according to expected numbers
+      cpt = 1;
+      for idPhase = 4:5
+         if (nbMeas(idPhase+1) ~= 0)
+            floatDataNew = a_floatData(idDataDescCycle(idDataDesc(1)), :);
+            floatDataNew{1} = idPhase + 20;
+            dataNew = data(cpt:cpt+nbMeas(idPhase+1)-1, :);
+            cpt = cpt+nbMeas(idPhase+1);
+            floatDataNew{7} = dataNew;
+
+            floatDataNewTab = [floatDataNewTab; ...
+               {nan {idDataDescCycle(idDataDesc)} floatDataNew}];
+         end
+      end
+   end
+
+   % % process descending measurements
+   % idDataDesc = find(([a_floatData{:, 3}] == cyNum) & ismember([a_floatData{:, 1}], 20:23));
+   % for idL = idDataDesc
+   %    floatData = a_floatData(idL, :);
+   %    sensorNum = floatData{5};
+   %    data = floatData{7};
+   % 
+   %    idF = find(nbMeasTab(:, end) == sensorNum);
+   %    if (isempty(idF))
+   %       fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+   %          g_decArgo_floatNum, cyNum);
+   %       continue
+   %    end
+   %    nbMeas = nbMeasTab(idF, 1:end-1);
+   %    if (sum(nbMeas(1:4)) ~= size(data, 1))
+   %       fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+   %          g_decArgo_floatNum, cyNum);
+   %       continue
+   %    end
+   % 
+   %    % split data according to expected numbers
+   %    cpt = 1;
+   %    for idPhase = 0:3
+   %       if (nbMeas(idPhase+1) ~= 0)
+   %          floatDataNew = a_floatData(idL, :);
+   %          floatDataNew{1} = idPhase + 20;
+   %          dataNew = data(cpt:cpt+nbMeas(idPhase+1)-1, :);
+   %          cpt = cpt+nbMeas(idPhase+1);
+   %          floatDataNew{7} = dataNew;
+   % 
+   %          floatDataNewTab = [floatDataNewTab; ...
+   %             {idL {floatDataNew}}];
+   %       end
+   %    end
+   % end
+   % 
+   % % process ascending measurements
+   % idDataDesc = find(([a_floatData{:, 3}] == cyNum) & ismember([a_floatData{:, 1}], 24:25));
+   % for idL = idDataDesc
+   %    floatData = a_floatData(idL, :);
+   %    sensorNum = floatData{5};
+   %    data = floatData{7};
+   % 
+   %    idF = find(nbMeasTab(:, end) == sensorNum);
+   %    if (isempty(idF))
+   %       fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+   %          g_decArgo_floatNum, cyNum);
+   %       continue
+   %    end
+   %    nbMeas = nbMeasTab(idF, 1:end-1);
+   %    if (sum(nbMeas(5:6)) ~= size(data, 1))
+   %       fprintf('ERROR: Float #%d Cycle#%d: Inconsistent data - unable to create drift data\n', ...
+   %          g_decArgo_floatNum, cyNum);
+   %       continue
+   %    end
+   % 
+   %    % split data according to expected numbers
+   %    cpt = 1;
+   %    for idPhase = 4:5
+   %       if (nbMeas(idPhase+1) ~= 0)
+   %          floatDataNew = a_floatData(idL, :);
+   %          floatDataNew{1} = idPhase + 20;
+   %          dataNew = data(cpt:cpt+nbMeas(idPhase+1)-1, :);
+   %          cpt = cpt+nbMeas(idPhase+1);
+   %          floatDataNew{7} = dataNew;
+   % 
+   %          floatDataNewTab = [floatDataNewTab; ...
+   %             {idL {floatDataNew}}];
+   %       end
+   %    end
+   % end
+end
+
+% check consistency
+id1 = 1;
+while (id1 <= size(floatDataNewTab, 1))
+   delList1 = floatDataNewTab{id1, 2}{:};
+   if (length(delList1) > 1)
+      for id2 = id1+1:id1+length(delList1)-1
+         delList2 = floatDataNewTab{id2, 2}{:};
+         if ~((length(delList2) == length(delList1)) && ...
+               (sum(delList2 == delList1) == length(delList1)))
+            fprintf('ERROR: Float #%d: Inconsistent data - unable to create drift data\n', ...
+               g_decArgo_floatNum);
+            o_floatData = a_floatData;
+            return
+         end
+      end
+      for id3 = id1:id1+length(delList1)-1
+         floatDataNewTab{id3, 1} = delList1(id3-id1+1);
+      end
+      id1 = id1 + length(delList1);
+   else
+      floatDataNewTab{id1, 1} = delList1;
+      id1 = id1 + 1;
+   end
+end
+
+% insert split data in output float data
+if (~isempty(floatDataNewTab))
+   insertId = [floatDataNewTab{:, 1}];
+   nbLines = size(a_floatData, 1) + size(floatDataNewTab, 1) - length(unique(insertId));
+   o_floatData = cell(nbLines, size(a_floatData, 2));
+   cpt = 1;
+   for idL = 1:size(a_floatData, 1)
+      idF = find(insertId == idL);
+      if (isempty(idF))
+         o_floatData(cpt, :) = a_floatData(idL, :);
+         cpt = cpt + 1;
+      else
+         for id = idF
+            o_floatData(cpt, :) = {floatDataNewTab{id, 3}{:}};
+            cpt = cpt + 1;
+         end
+      end
+   end
+end
 
 return

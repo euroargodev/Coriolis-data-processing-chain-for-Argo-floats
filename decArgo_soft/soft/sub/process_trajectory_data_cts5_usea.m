@@ -125,6 +125,8 @@ global g_JULD_STATUS_2;
 global g_decArgo_iridiumMailData;
 
 
+NB_LINES = 10000;
+
 % fill value for JULD parameter
 paramJuld = get_netcdf_param_attributes('JULD');
 
@@ -140,7 +142,8 @@ for idCyc = 1:length(cycleNumList)
       trajNMeasStruct = get_traj_n_meas_init_struct(cycleNum, profNum);
       trajNMeasStructRpp = get_traj_n_meas_init_struct(cycleNum, profNum);
 
-      measData = [];
+      measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
+      lineNum = 1;
 
       %%%%%%%%%%%%%%%%%%%%%%
       % data before the dive
@@ -165,20 +168,26 @@ for idCyc = 1:length(cycleNumList)
                0, ...
                1);
             measStruct.cyclePhase = g_decArgo_phasePreMission;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
+      measData(lineNum:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+      else
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
       end
+      lineNum = 1;
 
       %%%%%%%%%%%%%%%%%%%%%%
       % data during the dive
@@ -195,7 +204,11 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % descent to park start time
@@ -210,7 +223,11 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % spy pressure measurements during descent to park
@@ -219,7 +236,6 @@ for idCyc = 1:length(cycleNumList)
          (a_tabTrajIndex(:, 2) == cycleNum) & ...
          (a_tabTrajIndex(:, 3) == profNum) & ...
          (a_tabTrajIndex(:, 4) == g_decArgo_phaseSatTrans));
-      measDataTab = repmat(get_traj_one_meas_init_struct, length(idPackData), 1);
       for idspyMeas = 1:length(idPackData)
          id = idPackData(idspyMeas);
          data = a_tabTrajData{id};
@@ -234,9 +250,12 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = paramPres;
          measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measDataTab(idspyMeas) = measStruct;
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
-      measData = [measData; measDataTab];
 
       % first stabilization time and pressure
       idPackTech  = find( ...
@@ -263,7 +282,11 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = paramPres;
          measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % dated measurements during descent to park
@@ -283,22 +306,27 @@ for idCyc = 1:length(cycleNumList)
             datesAdj = a_tabTrajData{id}{:}.datesAdj;
             data = a_tabTrajData{id}{:}.data;
 
-            measDataTab = repmat(get_traj_one_meas_init_struct, length(dates), 1);
             for idM = 1:length(dates)
                [measStruct, ~] = create_one_meas_float_time_bis(g_MC_DescProf, ...
                   dates(idM), datesAdj(idM), g_JULD_STATUS_2);
                measStruct.paramList = a_tabTrajData{id}{:}.paramList;
                measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+               measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+               measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                measStruct.paramData = data(idM, :);
                if (~isempty(a_tabTrajData{id}{:}.ptsForDoxy))
                   measStruct.ptsForDoxy = a_tabTrajData{id}{:}.ptsForDoxy(idM, :);
                end
                measStruct.cyclePhase = g_decArgo_phaseDsc2Prk;
                measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-               measDataTab(idM) = measStruct;
+               measStruct.profNumForReport = a_tabTrajData{id}{:}.profNumForReport;
+               measData(lineNum) = measStruct;
+               lineNum = lineNum + 1;
+               if (lineNum > size(measData, 1))
+                  measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+               end
             end
-            measData = [measData; measDataTab];
          else
             data = a_tabTrajData{id};
             paramName = cell2mat(data);
@@ -312,20 +340,26 @@ for idCyc = 1:length(cycleNumList)
             measStruct.paramList = paramPres;
             measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
             measStruct.cyclePhase = g_decArgo_phaseDsc2Prk;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
+      measData(lineNum:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+      else
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
       end
+      lineNum = 1;
 
       % deepest bin measurements
       idPackData  = find( ...
@@ -347,10 +381,13 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = a_tabTrajData{idPackData}{:}.paramList;
          measStruct.paramNumberWithSubLevels = a_tabTrajData{idPackData}{:}.paramNumberWithSubLevels;
          measStruct.paramNumberOfSubLevels = a_tabTrajData{idPackData}{:}.paramNumberOfSubLevels;
+         measStruct.paramQcNumberWithSubLevels = a_tabTrajData{idPackData}{:}.paramQcNumberWithSubLevels;
+         measStruct.paramQcNumberOfSubLevels = a_tabTrajData{idPackData}{:}.paramQcNumberOfSubLevels;
          measStruct.paramData = a_tabTrajData{idPackData}{:}.data;
          measStruct.ptsForDoxy = a_tabTrajData{idPackData}{:}.ptsForDoxy;
          measStruct.cyclePhase = g_decArgo_phaseDsc2Prk;
          measStruct.sensorNumber = a_tabTrajData{idPackData}{:}.sensorNumber;
+         measStruct.profNumForReport = a_tabTrajData{idPackData}{:}.profNumForReport;
          trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
       end
 
@@ -366,7 +403,11 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % spy pressure measurements during drift at park
@@ -375,7 +416,6 @@ for idCyc = 1:length(cycleNumList)
          (a_tabTrajIndex(:, 2) == cycleNum) & ...
          (a_tabTrajIndex(:, 3) == profNum) & ...
          (a_tabTrajIndex(:, 4) == g_decArgo_phaseSatTrans));
-      measDataTab = repmat(get_traj_one_meas_init_struct, length(idPackData), 1);
       for idspyMeas = 1:length(idPackData)
          id = idPackData(idspyMeas);
          data = a_tabTrajData{id};
@@ -390,9 +430,12 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = paramPres;
          measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measDataTab(idspyMeas) = measStruct;
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
-      measData = [measData; measDataTab];
 
       % measurements during drift at park
       idPackData  = find( ...
@@ -402,7 +445,8 @@ for idCyc = 1:length(cycleNumList)
          ((a_tabTrajIndex(:, 4) == g_decArgo_phaseParkDrift) | ...
          (a_tabTrajIndex(:, 4) == g_decArgo_phaseSatTrans))); % g_decArgo_phaseSatTrans is the phase of pressure checks retrieved from events
 
-      measData2 = [];
+      measData2 = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
+      lineNum2 = 1;
       for idMeas = 1:length(idPackData)
          id = idPackData(idMeas);
          if (a_tabTrajIndex(id, 4) ~= g_decArgo_phaseSatTrans)
@@ -418,6 +462,8 @@ for idCyc = 1:length(cycleNumList)
                   measStruct.paramDataMode = a_tabTrajData{id}{:}.paramDataMode;
                   measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                   measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+                  measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+                  measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                   measStruct.paramData = data(idM, :);
                   if (~isempty(dataAdj))
                      measStruct.paramDataAdj = dataAdj(idM, :);
@@ -427,7 +473,11 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseParkDrift;
                   measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-                  measData2 = [measData2; measStruct];
+                  measData2(lineNum) = measStruct;
+                  lineNum2 = lineNum2 + 1;
+                  if (lineNum2 > size(measData2, 1))
+                     measData2 = cat(1, measData2, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+                  end
                else
                   [measStruct, ~] = create_one_meas_float_time_bis(g_MC_DriftAtPark, ...
                      dates(idM), datesAdj(idM), g_JULD_STATUS_2);
@@ -435,6 +485,8 @@ for idCyc = 1:length(cycleNumList)
                   measStruct.paramDataMode = a_tabTrajData{id}{:}.paramDataMode;
                   measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                   measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+                  measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+                  measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                   measStruct.paramData = data(idM, :);
                   if (~isempty(dataAdj))
                      measStruct.paramDataAdj = dataAdj(idM, :);
@@ -444,7 +496,11 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseParkDrift;
                   measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-                  measData = [measData; measStruct];
+                  measData(lineNum) = measStruct;
+                  lineNum = lineNum + 1;
+                  if (lineNum > size(measData, 1))
+                     measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+                  end
                end
             end
          else
@@ -462,20 +518,29 @@ for idCyc = 1:length(cycleNumList)
                measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
             end
             measStruct.cyclePhase = g_decArgo_phaseParkDrift;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
+      measData(lineNum:end, :) = [];
+      measData2(lineNum2:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData) || ~isempty(measData2))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData; measData2];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData2);
       end
+      if (isempty(measData))
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
+      end
+      lineNum = 1;
 
       % drift park end time
       idPackTech  = find( ...
@@ -539,6 +604,8 @@ for idCyc = 1:length(cycleNumList)
       paramDataMode = [];
       paramNumberWithSubLevels = [];
       paramNumberOfSubLevels = [];
+      paramQcNumberWithSubLevels = [];
+      paramQcNumberOfSubLevels = [];
       paramData = [];
       paramDataAdj = [];
       for idMeas = 1:length(idPackData)
@@ -575,6 +642,13 @@ for idCyc = 1:length(cycleNumList)
                      paramNumberWithSubLevels = [paramNumberWithSubLevels length(paramList)];
                      nbSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels(idF2);
                      paramNumberOfSubLevels = [paramNumberOfSubLevels nbSubLevels];
+                  end
+
+                  idF2 = find(a_tabTrajData{id}{:}.paramQcNumberWithSubLevels == idParam);
+                  if (~isempty(idF2))
+                     paramQcNumberWithSubLevels = [paramQcNumberWithSubLevels length(paramList)];
+                     nbQcSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels(idF2);
+                     paramQcNumberOfSubLevels = [paramQcNumberOfSubLevels nbQcSubLevels];
                   end
 
                   paramData = [paramData {a_tabTrajData{id}{:}.data(:, ...
@@ -629,6 +703,13 @@ for idCyc = 1:length(cycleNumList)
                   paramNumberWithSubLevels = [paramNumberWithSubLevels length(paramList)];
                   nbSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels(idF2);
                   paramNumberOfSubLevels = [paramNumberOfSubLevels nbSubLevels];
+               end
+
+               idF2 = find(a_tabTrajData{id}{:}.paramQcNumberWithSubLevels == idParam);
+               if (~isempty(idF2))
+                  paramQcNumberWithSubLevels = [paramQcNumberWithSubLevels length(paramList)];
+                  nbQcSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels(idF2);
+                  paramQcNumberOfSubLevels = [paramQcNumberOfSubLevels nbQcSubLevels];
                end
 
                paramData = [paramData {a_tabTrajData{id}{:}.data(:, ...
@@ -698,6 +779,8 @@ for idCyc = 1:length(cycleNumList)
       paramDataModeRpp = [];
       paramNumberWithSubLevelsRpp = [];
       paramNumberOfSubLevelsRpp = [];
+      paramQcNumberWithSubLevelsRpp = [];
+      paramQcNumberOfSubLevelsRpp = [];
       paramDataRpp = [];
       paramDataAdjRpp = [];
       for idParam = 1:length(paramList)
@@ -706,6 +789,12 @@ for idCyc = 1:length(cycleNumList)
          idF = find(paramNumberWithSubLevels == idParam, 1);
          if (~isempty(idF))
             nbSubLevels = paramNumberOfSubLevels(idF);
+         end
+
+         nbQcSubLevels = 1;
+         idF = find(paramQcNumberWithSubLevels == idParam, 1);
+         if (~isempty(idF))
+            nbQcSubLevels = paramQcNumberOfSubLevels(idF);
          end
 
          data = paramData{idParam};
@@ -727,7 +816,11 @@ for idCyc = 1:length(cycleNumList)
                paramNumberWithSubLevelsRpp = [paramNumberWithSubLevelsRpp nbParamRpp];
                paramNumberOfSubLevelsRpp = [paramNumberOfSubLevelsRpp nbSubLevels];
             end
-            paramDataRpp = [paramDataRpp meanData];
+            if (nbQcSubLevels > 1)
+               paramQcNumberWithSubLevelsRpp = [paramQcNumberWithSubLevelsRpp nbParamRpp];
+               paramQcNumberOfSubLevelsRpp = [paramQcNumberOfSubLevelsRpp nbQcSubLevels];
+            end
+            paramDataRpp = [paramDataRpp double(meanData)];
          end
 
          if (~isempty(strtrim(paramDataMode)))
@@ -746,7 +839,7 @@ for idCyc = 1:length(cycleNumList)
 
             if (~isempty(meanDataAdj))
                paramDataModeRpp = [paramDataModeRpp paramDataMode(idParam)];
-               paramDataAdjRpp = [paramDataAdjRpp meanDataAdj];
+               paramDataAdjRpp = [paramDataAdjRpp double(meanDataAdj)];
             end
          end
       end
@@ -759,6 +852,8 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramDataMode = paramDataModeRpp;
          measStruct.paramNumberWithSubLevels = paramNumberWithSubLevelsRpp;
          measStruct.paramNumberOfSubLevels = paramNumberOfSubLevelsRpp;
+         measStruct.paramQcNumberWithSubLevels = paramQcNumberWithSubLevelsRpp;
+         measStruct.paramQcNumberOfSubLevels = paramQcNumberOfSubLevelsRpp;
          measStruct.paramData = paramDataRpp;
          measStruct.paramDataAdj = paramDataAdjRpp;
          measStruct.cyclePhase = g_decArgo_phaseParkDrift;
@@ -787,19 +882,25 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = paramPres;
          measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
+      measData(lineNum:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+      else
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
       end
+      lineNum = 1;
 
       % measurements during descent 2 prof
       idPackData  = find( ...
@@ -809,7 +910,8 @@ for idCyc = 1:length(cycleNumList)
          ((a_tabTrajIndex(:, 4) == g_decArgo_phaseDsc2Prof) | ...
          (a_tabTrajIndex(:, 4) == g_decArgo_phaseSatTrans))); % g_decArgo_phaseSatTrans is the phase of pressure checks retrieved from events
 
-      measData2 = [];
+      measData2 = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
+      lineNum2 = 1;
       for idMeas = 1:length(idPackData)
          id = idPackData(idMeas);
          if (a_tabTrajIndex(id, 4) ~= g_decArgo_phaseSatTrans)
@@ -825,6 +927,8 @@ for idCyc = 1:length(cycleNumList)
                   measStruct.paramDataMode = a_tabTrajData{id}{:}.paramDataMode;
                   measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                   measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+                  measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+                  measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                   measStruct.paramData = data(idM, :);
                   if (~isempty(dataAdj))
                      measStruct.paramDataAdj = dataAdj(idM, :);
@@ -834,7 +938,11 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseDsc2Prof;
                   measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-                  measData2 = [measData2; measStruct];
+                  measData2(lineNum) = measStruct;
+                  lineNum2 = lineNum2 + 1;
+                  if (lineNum2 > size(measData2, 1))
+                     measData2 = cat(1, measData2, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+                  end
                else
                   [measStruct, ~] = create_one_meas_float_time_bis(g_MC_Desc2Prof, ...
                      dates(idM), datesAdj(idM), g_JULD_STATUS_2);
@@ -842,6 +950,8 @@ for idCyc = 1:length(cycleNumList)
                   measStruct.paramDataMode = a_tabTrajData{id}{:}.paramDataMode;
                   measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                   measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+                  measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+                  measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                   measStruct.paramData = data(idM, :);
                   if (~isempty(dataAdj))
                      measStruct.paramDataAdj = dataAdj(idM, :);
@@ -851,7 +961,11 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseDsc2Prof;
                   measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-                  measData = [measData; measStruct];
+                  measData(lineNum) = measStruct;
+                  lineNum = lineNum + 1;
+                  if (lineNum > size(measData, 1))
+                     measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+                  end
                end
             end
          else
@@ -867,20 +981,29 @@ for idCyc = 1:length(cycleNumList)
             measStruct.paramList = paramPres;
             measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
             measStruct.cyclePhase = g_decArgo_phaseDsc2Prof;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
+      measData(lineNum:end, :) = [];
+      measData2(lineNum2:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData) || ~isempty(measData2))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData; measData2];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData2);
       end
+      if (isempty(measData))
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
+      end
+      lineNum = 1;
 
       % max pressure during descent to prof
       idPackTech  = find( ...
@@ -911,7 +1034,11 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % spy pressure measurements during drift at prof
@@ -920,7 +1047,6 @@ for idCyc = 1:length(cycleNumList)
          (a_tabTrajIndex(:, 2) == cycleNum) & ...
          (a_tabTrajIndex(:, 3) == profNum) & ...
          (a_tabTrajIndex(:, 4) == g_decArgo_phaseSatTrans));
-      measDataTab = repmat(get_traj_one_meas_init_struct, length(idPackData), 1);
       for idspyMeas = 1:length(idPackData)
          id = idPackData(idspyMeas);
          data = a_tabTrajData{id};
@@ -935,9 +1061,12 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = paramPres;
          measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measDataTab(idspyMeas) = measStruct;
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
-      measData = [measData; measDataTab];
 
       % measurements during drift at prof
       idPackData  = find( ...
@@ -947,7 +1076,8 @@ for idCyc = 1:length(cycleNumList)
          ((a_tabTrajIndex(:, 4) == g_decArgo_phaseProfDrift) | ...
          (a_tabTrajIndex(:, 4) == g_decArgo_phaseSatTrans))); % g_decArgo_phaseSatTrans is the phase of pressure checks retrieved from events
 
-      measData2 = [];
+      measData2 = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
+      lineNum2 = 1;
       for idMeas = 1:length(idPackData)
          id = idPackData(idMeas);
          if (a_tabTrajIndex(id, 4) ~= g_decArgo_phaseSatTrans)
@@ -963,6 +1093,8 @@ for idCyc = 1:length(cycleNumList)
                   measStruct.paramDataMode = a_tabTrajData{id}{:}.paramDataMode;
                   measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                   measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+                  measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+                  measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                   measStruct.paramData = data(idM, :);
                   if (~isempty(dataAdj))
                      measStruct.paramDataAdj = dataAdj(idM, :);
@@ -972,7 +1104,11 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseProfDrift;
                   measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-                  measData2 = [measData2; measStruct];
+                  measData2(lineNum) = measStruct;
+                  lineNum2 = lineNum2 + 1;
+                  if (lineNum2 > size(measData2, 1))
+                     measData2 = cat(1, measData2, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+                  end
                else
                   [measStruct, ~] = create_one_meas_float_time_bis(g_MC_DriftAtProf, ...
                      dates(idM), datesAdj(idM), g_JULD_STATUS_2);
@@ -980,6 +1116,8 @@ for idCyc = 1:length(cycleNumList)
                   measStruct.paramDataMode = a_tabTrajData{id}{:}.paramDataMode;
                   measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                   measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+                  measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+                  measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                   measStruct.paramData = data(idM, :);
                   if (~isempty(dataAdj))
                      measStruct.paramDataAdj = dataAdj(idM, :);
@@ -989,7 +1127,11 @@ for idCyc = 1:length(cycleNumList)
                   end
                   measStruct.cyclePhase = g_decArgo_phaseProfDrift;
                   measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-                  measData = [measData; measStruct];
+                  measData(lineNum) = measStruct;
+                  lineNum = lineNum + 1;
+                  if (lineNum > size(measData, 1))
+                     measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+                  end
                end
             end
          else
@@ -1005,20 +1147,28 @@ for idCyc = 1:length(cycleNumList)
             measStruct.paramList = paramPres;
             measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
             measStruct.cyclePhase = g_decArgo_phaseProfDrift;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
+      measData(lineNum:end, :) = [];
+      measData2(lineNum2:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData) || ~isempty(measData2))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData; measData2];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData2);
+      else
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
       end
+      lineNum = 1;
 
       % min pressure during drift at prof
       idPackTech  = find( ...
@@ -1066,19 +1216,25 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
+      measData(lineNum:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+      else
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
       end
+      lineNum = 1;
 
       % deepest bin measurements
       idPackData  = find( ...
@@ -1100,10 +1256,13 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = a_tabTrajData{idPackData}{:}.paramList;
          measStruct.paramNumberWithSubLevels = a_tabTrajData{idPackData}{:}.paramNumberWithSubLevels;
          measStruct.paramNumberOfSubLevels = a_tabTrajData{idPackData}{:}.paramNumberOfSubLevels;
+         measStruct.paramQcNumberWithSubLevels = a_tabTrajData{idPackData}{:}.paramQcNumberWithSubLevels;
+         measStruct.paramQcNumberOfSubLevels = a_tabTrajData{idPackData}{:}.paramQcNumberOfSubLevels;
          measStruct.paramData = a_tabTrajData{idPackData}{:}.data;
          measStruct.ptsForDoxy = a_tabTrajData{idPackData}{:}.ptsForDoxy;
          measStruct.cyclePhase = g_decArgo_phaseAscProf;
          measStruct.sensorNumber = a_tabTrajData{idPackData}{:}.sensorNumber;
+         measStruct.profNumForReport = a_tabTrajData{idPackData}{:}.profNumForReport;
          trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
       end
 
@@ -1113,7 +1272,6 @@ for idCyc = 1:length(cycleNumList)
          (a_tabTrajIndex(:, 2) == cycleNum) & ...
          (a_tabTrajIndex(:, 3) == profNum) & ...
          (a_tabTrajIndex(:, 4) == g_decArgo_phaseSatTrans));
-      measDataTab = repmat(get_traj_one_meas_init_struct, length(idPackData), 1);
       for idspyMeas = 1:length(idPackData)
          id = idPackData(idspyMeas);
          data = a_tabTrajData{id};
@@ -1128,9 +1286,12 @@ for idCyc = 1:length(cycleNumList)
          measStruct.paramList = paramPres;
          measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measDataTab(idspyMeas) = measStruct;
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
-      measData = [measData; measDataTab];
 
       % dated measurements during ascent to surface
 
@@ -1149,22 +1310,27 @@ for idCyc = 1:length(cycleNumList)
             datesAdj = a_tabTrajData{id}{:}.datesAdj;
             data = a_tabTrajData{id}{:}.data;
 
-            measDataTab = repmat(get_traj_one_meas_init_struct, length(dates), 1);
             for idM = 1:length(dates)
                [measStruct, ~] = create_one_meas_float_time_bis(g_MC_AscProf, ...
                   dates(idM), datesAdj(idM), g_JULD_STATUS_2);
                measStruct.paramList = a_tabTrajData{id}{:}.paramList;
                measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
                measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+               measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+               measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
                measStruct.paramData = data(idM, :);
                if (~isempty(a_tabTrajData{id}{:}.ptsForDoxy))
                   measStruct.ptsForDoxy = a_tabTrajData{id}{:}.ptsForDoxy(idM, :);
                end
                measStruct.cyclePhase = g_decArgo_phaseAscProf;
                measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-               measDataTab(idM) = measStruct;
+               measStruct.profNumForReport = a_tabTrajData{id}{:}.profNumForReport;
+               measData(lineNum) = measStruct;
+               lineNum = lineNum + 1;
+               if (lineNum > size(measData, 1))
+                  measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+               end
             end
-            measData = [measData; measDataTab];
          else
             data = a_tabTrajData{id};
             paramName = cell2mat(data);
@@ -1178,7 +1344,11 @@ for idCyc = 1:length(cycleNumList)
             measStruct.paramList = paramPres;
             measStruct.paramData = single(data{find(strcmp(paramName, 'PRES'), 1)}.value);
             measStruct.cyclePhase = g_decArgo_phaseAscProf;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
 
@@ -1202,7 +1372,11 @@ for idCyc = 1:length(cycleNumList)
             end
             measStruct.cyclePhase = g_decArgo_phaseSatTrans;
             measStruct.sensorNumber = 0;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
 
@@ -1218,7 +1392,11 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % final pump action start time
@@ -1233,7 +1411,11 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % IN AIR measurements
@@ -1248,22 +1430,26 @@ for idCyc = 1:length(cycleNumList)
          datesAdj = a_tabTrajData{id}{:}.datesAdj;
          data = a_tabTrajData{id}{:}.data;
 
-         measDataTab = repmat(get_traj_one_meas_init_struct, length(dates), 1);
          for idM = 1:length(dates)
             [measStruct, ~] = create_one_meas_float_time_bis(g_MC_InAirSeriesOfMeasPartOfSurfaceSequenceRelativeToTST, ...
                dates(idM), datesAdj(idM), g_JULD_STATUS_2);
             measStruct.paramList = a_tabTrajData{id}{:}.paramList;
             measStruct.paramNumberWithSubLevels = a_tabTrajData{id}{:}.paramNumberWithSubLevels;
             measStruct.paramNumberOfSubLevels = a_tabTrajData{id}{:}.paramNumberOfSubLevels;
+            measStruct.paramQcNumberWithSubLevels = a_tabTrajData{id}{:}.paramQcNumberWithSubLevels;
+            measStruct.paramQcNumberOfSubLevels = a_tabTrajData{id}{:}.paramQcNumberOfSubLevels;
             measStruct.paramData = data(idM, :);
             if (~isempty(a_tabTrajData{id}{:}.ptsForDoxy))
                measStruct.ptsForDoxy = a_tabTrajData{id}{:}.ptsForDoxy(idM, :);
             end
             measStruct.cyclePhase = g_decArgo_phaseSatTrans;
             measStruct.sensorNumber = a_tabTrajData{id}{:}.sensorNumber;
-            measDataTab(idM) = measStruct;
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
-         measData = [measData; measDataTab];
       end
 
       % transmission start time
@@ -1278,7 +1464,11 @@ for idCyc = 1:length(cycleNumList)
             a_tabTrajData{idPackTech}{:}.valueAdj, ...
             g_JULD_STATUS_2);
          measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-         measData = [measData; measStruct];
+         measData(lineNum) = measStruct;
+         lineNum = lineNum + 1;
+         if (lineNum > size(measData, 1))
+            measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+         end
       end
 
       % GPS Locations
@@ -1301,7 +1491,11 @@ for idCyc = 1:length(cycleNumList)
                0, ...
                1);
             measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
 
@@ -1324,21 +1518,27 @@ for idCyc = 1:length(cycleNumList)
                   ' ', ...
                   1);
                measStruct.cyclePhase = g_decArgo_phaseSatTrans;
-               measData = [measData; measStruct];
+               measData(lineNum) = measStruct;
+               lineNum = lineNum + 1;
+               if (lineNum > size(measData, 1))
+                  measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+               end
             end
          end
       end
+      measData(lineNum:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
+      else
+         measData = repmat(get_traj_one_meas_init_struct, NB_LINES, 1);
       end
+      lineNum = 1;
 
       % surface temperature
       idPackTech  = find( ...
@@ -1438,24 +1638,27 @@ for idCyc = 1:length(cycleNumList)
                0, ...
                1);
             measStruct.cyclePhase = g_decArgo_phaseEndOfLife;
-            measData = [measData; measStruct];
+            measData(lineNum) = measStruct;
+            lineNum = lineNum + 1;
+            if (lineNum > size(measData, 1))
+               measData = cat(1, measData, repmat(get_traj_one_meas_init_struct, NB_LINES, 1));
+            end
          end
       end
+      measData(lineNum:end, :) = [];
 
       % sort the data by date
       if (~isempty(measData))
-         measDates = [measData.juld];
-         [measDates, idSort] = sort(measDates);
+         [~, idSort] = sort([measData.juld]);
          measData = measData(idSort);
 
          % store the data
-         trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measData];
-         measData = [];
+         trajNMeasStruct.tabMeas = cat(1, trajNMeasStruct.tabMeas, measData);
       end
 
-      o_tabTrajNMeas = [o_tabTrajNMeas trajNMeasStruct];
+      o_tabTrajNMeas = cat(2, o_tabTrajNMeas, trajNMeasStruct);
       if (~isempty(trajNMeasStructRpp.tabMeas))
-         o_tabTrajNMeasRpp = [o_tabTrajNMeasRpp trajNMeasStructRpp];
+         o_tabTrajNMeasRpp = cat(2, o_tabTrajNMeasRpp, trajNMeasStructRpp);
       end
    end
 end
@@ -1793,14 +1996,8 @@ for idCyPr = 1:size(cycleProfList, 1)
       if (~isempty(idNMeasRpp))
          tabMeas = a_tabTrajNMeasRpp(idNMeasRpp).tabMeas;
 
-         idF1 = find(strcmp('PRES', {tabMeas.paramList.name}) == 1, 1);
-         if (~isempty(idF1))
-            presCol = idF1;
-            idF2 = find(tabMeas.paramNumberWithSubLevels < idF1);
-            if (~isempty(idF2))
-               presCol = presCol + sum(tabMeas.paramNumberOfSubLevels(idF2)) - length(idF2);
-            end
-
+         [~, presCol, ~] = get_param_data_index(tabMeas, 'PRES');
+         if (~isempty(presCol))
             trajNCycleStruct.repParkPres = tabMeas.paramData(presCol);
             trajNCycleStruct.repParkPresStatus = g_RPP_STATUS_1;
          end

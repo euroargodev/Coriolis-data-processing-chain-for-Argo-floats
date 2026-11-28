@@ -58,10 +58,7 @@ global g_decArgo_reportStruct;
 
 % configuration values
 global g_decArgo_floatInformationFileName;
-global g_decArgo_dirInputJsonTechLabelFile;
-global g_decArgo_dirInputJsonConfLabelFile;
-global g_decArgo_generateNcTraj31;
-global g_decArgo_generateNcTraj32;
+global g_decArgo_generateNcTraj;
 global g_decArgo_generateNcMultiProf;
 global g_decArgo_generateNcMonoProf;
 global g_decArgo_generateNcTech;
@@ -106,6 +103,9 @@ global g_decArgo_decIdCheckFlag;
 % Provor/Arvor hydraulic type check flag
 global g_decArgo_provorArvorHydraulicTypeCheckFlag;
 
+% Arvor PFV2 sensor list check flag
+global g_decArgo_pfv2SensorListCheckFlag;
+
 % to store information parameter RT adjustment
 global g_decArgo_paramProfAdjInfo;
 global g_decArgo_paramProfAdjId;
@@ -115,8 +115,13 @@ global g_decArgo_juldTrajAdjInfo;
 global g_decArgo_juldTrajAdjId;
 
 % lists of managed decoders
+global g_decArgo_decoderIdListNkePfv2IridiumSbd;
+global g_decArgo_decoderIdListNkePfv2IridiumRudics;
+global g_decArgo_decoderIdListNkeCts4NotIce;
 global g_decArgo_decoderIdListNkeCts4Ice;
+global g_decArgo_decoderIdListNkeCts4;
 global g_decArgo_decoderIdListNkeCts5Osean;
+global g_decArgo_decoderIdListNkeCts5Usea;
 global g_decArgo_decoderIdListNkeCts5;
 
 % parameter added "on the fly" to meta-data file
@@ -129,6 +134,9 @@ global g_decArgo_addParamListCdom;
 global g_decArgo_addParamListRadiometry;
 global g_decArgo_addParamListCp;
 global g_decArgo_addParamListTurbidity;
+global g_decArgo_addParamListPal;
+global g_decArgo_addParamListRamsesAcc;
+global g_decArgo_addParamListImu;
 
 % directory of json meta-data files
 global g_decArgo_dirInputJsonFloatMetaDataFile;
@@ -166,6 +174,7 @@ for idFloat = 1:nbFloats
    
    g_decArgo_decIdCheckFlag = 0;
    g_decArgo_provorArvorHydraulicTypeCheckFlag = 0;
+   g_decArgo_pfv2SensorListCheckFlag = 0;
    
    g_decArgo_paramProfAdjInfo = [];
    g_decArgo_paramProfAdjId = 1;
@@ -183,6 +192,9 @@ for idFloat = 1:nbFloats
    g_decArgo_addParamListRadiometry = [];
    g_decArgo_addParamListCp = [];
    g_decArgo_addParamListTurbidity = [];
+   g_decArgo_addParamListPal = [];
+   g_decArgo_addParamListRamsesAcc = [];
+   g_decArgo_addParamListImu = [];
 
    g_decArgo_sensorMountedOnFloat = [];
 
@@ -292,14 +304,14 @@ for idFloat = 1:nbFloats
       
       % get NetCDF technical parameter list
       [g_decArgo_outputNcParamId, g_decArgo_outputNcParamLabel, g_decArgo_outputNcParamDescription] = ...
-         get_nc_tech_parameters_json(g_decArgo_dirInputJsonTechLabelFile, floatDecId);
+         get_nc_tech_parameters_json(floatDecId);
       
       g_decArgo_outputNcParamLabelInfo = [];
       g_decArgo_outputNcParamLabelInfoCounter = 2;
       
       % get NetCDF configuration parameter list
       [g_decArgo_outputNcConfParamId, g_decArgo_outputNcConfParamLabel, g_decArgo_outputNcConfParamDescription] = ...
-         get_nc_config_parameters_json(g_decArgo_dirInputJsonConfLabelFile, floatDecId);
+         get_nc_config_parameters_json(floatDecId);
    end
    
    % create list of cycles to decode
@@ -367,44 +379,11 @@ for idFloat = 1:nbFloats
          g_decArgo_gpsData{13} = 0;
       end
       
-      if (~ismember(floatDecId, g_decArgo_decoderIdListNkeCts5))
-         % CTS4 Iridium RUDICS floats
-         if (ismember(floatDecId, g_decArgo_decoderIdListNkeCts4Ice))
-            % ICE floats
-            [tabProfiles, ...
-               tabTrajNMeas, tabTrajNCycle, ...
-               tabNcTechIndex, tabNcTechVal, tabTechAuxNMeas, ...
-               structConfig] = decode_provor_iridium_rudics_cts4_delayed( ...
-               floatNum, floatCycleList, ...
-               floatDecId, floatArgosId, ...
-               floatLaunchDate, floatRefDay, floatEndDate);
-         else
-            [tabProfiles, ...
-               tabTrajNMeas, tabTrajNCycle, ...
-               tabNcTechIndex, tabNcTechVal, tabTechAuxNMeas, ...
-               structConfig] = decode_provor_iridium_rudics_cts4( ...
-               floatNum, floatCycleList, ...
-               floatDecId, floatArgosId, ...
-               floatLaunchDate, floatRefDay, floatDelay, floatDmFlag);
-         end
-      else
-         
+      if (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5))
+
          % CTS5 Iridium RUDICS floats
-         if (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5Osean))
-            % APMT + OSEAN
-            [tabProfiles, ...
-               tabTrajNMeas, tabTrajNCycle, ...
-               tabNcTechIndex, tabNcTechVal, tabTechAuxNMeas, ...
-               structConfig] = decode_provor_iridium_rudics_cts5_payload( ...
-               floatNum, floatDecId, floatArgosId, ...
-               floatLaunchDate);
+         if (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5Usea))
 
-            %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-            % check consistency between ICE algorithm and float behaviour
-            [tabTrajNMeas, tabTrajNCycle, tabNcTechIndex, tabNcTechVal] = ...
-               check_ice_algorithm_cts5_osean(tabTrajNMeas, tabTrajNCycle, tabNcTechIndex, tabNcTechVal);
-
-         else
             % APMT + USEA
             [tabProfiles, ...
                tabTrajNMeas, tabTrajNCycle, ...
@@ -417,6 +396,63 @@ for idFloat = 1:nbFloats
             % check consistency between ICE algorithm and float behaviour
             [tabTrajNMeas, tabTrajNCycle, tabNcTechIndex, tabNcTechVal] = ...
                check_ice_algorithm_cts5_usea(tabTrajNMeas, tabTrajNCycle, tabNcTechIndex, tabNcTechVal);
+         
+         elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5Osean))
+
+            % APMT + OSEAN
+            [tabProfiles, ...
+               tabTrajNMeas, tabTrajNCycle, ...
+               tabNcTechIndex, tabNcTechVal, tabTechAuxNMeas, ...
+               structConfig] = decode_provor_iridium_rudics_cts5_payload( ...
+               floatNum, floatDecId, floatArgosId, ...
+               floatLaunchDate);
+
+            %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+            % check consistency between ICE algorithm and float behaviour
+            [tabTrajNMeas, tabTrajNCycle, tabNcTechIndex, tabNcTechVal] = ...
+               check_ice_algorithm_cts5_osean(tabTrajNMeas, tabTrajNCycle, tabNcTechIndex, tabNcTechVal);
+         end
+
+      elseif (ismember(floatDecId, g_decArgo_decoderIdListNkePfv2IridiumRudics))
+
+         if (isfield(g_decArgo_jsonMetaData, 'SENSOR_MOUNTED_ON_FLOAT') && ~isempty(g_decArgo_jsonMetaData.SENSOR_MOUNTED_ON_FLOAT))
+            g_decArgo_sensorMountedOnFloat = struct2cell(g_decArgo_jsonMetaData.SENSOR_MOUNTED_ON_FLOAT)';
+         else
+            fprintf('ERROR: Float #%d: No information on sensor mounted on the float - check float_sensor_list\n', ...
+               g_decArgo_floatNum);
+         end
+
+         % Arvor PFV2 Iridium RUDICS
+         [tabProfiles, ...
+            tabTrajNMeas, tabTrajNCycle, ...
+            tabNcTechIndex, tabNcTechVal, tabTechNMeas, tabTechAuxNMeas, ...
+            structConfig] = decode_arvor_pfv2_iridium_rudics( ...
+            floatNum, floatDecId, floatArgosId, floatLaunchDate, floatEndDate);
+
+      elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts4))
+
+         % CTS4 Iridium RUDICS floats
+         if (ismember(floatDecId, g_decArgo_decoderIdListNkeCts4Ice))
+
+            % ICE floats
+            [tabProfiles, ...
+               tabTrajNMeas, tabTrajNCycle, ...
+               tabNcTechIndex, tabNcTechVal, tabTechAuxNMeas, ...
+               structConfig] = decode_provor_iridium_rudics_cts4_delayed( ...
+               floatNum, floatCycleList, ...
+               floatDecId, floatArgosId, ...
+               floatLaunchDate, floatRefDay, floatEndDate);
+
+         elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts4NotIce))
+
+            % not ICE floats
+            [tabProfiles, ...
+               tabTrajNMeas, tabTrajNCycle, ...
+               tabNcTechIndex, tabNcTechVal, tabTechAuxNMeas, ...
+               structConfig] = decode_provor_iridium_rudics_cts4( ...
+               floatNum, floatCycleList, ...
+               floatDecId, floatArgosId, ...
+               floatLaunchDate, floatRefDay, floatDelay, floatDmFlag);
          end
       end
       
@@ -439,9 +475,9 @@ for idFloat = 1:nbFloats
          g_decArgo_gpsData{13} = 0;
       end
       
-      if (ismember(floatDecId, [401, 402]))
+      if (ismember(floatDecId, g_decArgo_decoderIdListNkePfv2IridiumSbd))
 
-         % PFV2 floats
+         % Arvor PFV2 Iridium SBD
 
          if (isfield(g_decArgo_jsonMetaData, 'SENSOR_MOUNTED_ON_FLOAT') && ~isempty(g_decArgo_jsonMetaData.SENSOR_MOUNTED_ON_FLOAT))
             g_decArgo_sensorMountedOnFloat = struct2cell(g_decArgo_jsonMetaData.SENSOR_MOUNTED_ON_FLOAT)';
@@ -513,6 +549,8 @@ for idFloat = 1:nbFloats
 
       else
          
+         % non ICE floats
+
          [tabProfiles, ...
             tabTrajNMeas, tabTrajNCycle, ...
             tabNcTechIndex, tabNcTechVal, tabTechAuxNMeas, ...
@@ -602,7 +640,7 @@ for idFloat = 1:nbFloats
       end
       
       % NetCDF TRAJ file
-      if (((g_decArgo_generateNcTraj31 ~= 0) || (g_decArgo_generateNcTraj32 ~= 0)) && ~isempty(tabTrajNMeas))
+      if ((g_decArgo_generateNcTraj ~= 0) && ~isempty(tabTrajNMeas))
          create_nc_traj_file(floatDecId, ...
             tabTrajNMeas, tabTrajNCycle, additionalMetaData);
       end

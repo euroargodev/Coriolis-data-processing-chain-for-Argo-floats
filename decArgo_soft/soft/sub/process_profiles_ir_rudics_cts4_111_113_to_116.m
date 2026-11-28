@@ -295,6 +295,31 @@ for idDataType = 1:length(dataTypeList)
       case 24
          % SUNA (APF)
          if (a_decoderId ~= 113)
+
+            % specific
+            if (g_decArgo_floatNum == 5907194)
+               if (~isempty(a_dataSUNAAPF2))
+                  measOutSpec1 = a_dataSUNAAPF{13};
+                  measOutSpec2 = a_dataSUNAAPF2{13};
+                  measOutSpec = zeros(size(measOutSpec1, 1), 48);
+                  if (size(measOutSpec1, 1) == size(measOutSpec2, 1))
+                     measOutSpec(:, 1:30) = measOutSpec1(:, [1:3 22:size(measOutSpec1, 2)]);
+                     measOutSpec(:, 31:44) = measOutSpec2(:, 4:17);
+                  else
+                     dataSUNAAPFCTDPres1 = a_dataSUNAAPF{3};
+                     dataSUNAAPFCTDPres1 = dataSUNAAPFCTDPres1(:, end);
+                     dataSUNAAPFCTDPres2 = a_dataSUNAAPF2{3};
+                     dataSUNAAPFCTDPres2 = dataSUNAAPFCTDPres2(:, end);
+                     idLev = 1:min(size(measOutSpec1, 1), size(measOutSpec2, 1));
+                     idLev2 = find(dataSUNAAPFCTDPres1(idLev) == dataSUNAAPFCTDPres2(idLev));
+                     measOutSpec(idLev2, 1:30) = measOutSpec1(idLev2, [1:3 22:size(measOutSpec1, 2)]);
+                     measOutSpec(idLev2, 31:44) = measOutSpec2(idLev2, 4:17);
+                     idLev3 = setdiff(1:size(measOutSpec1, 1), idLev2);
+                     measOutSpec(idLev3, 1:3) = repmat(measOutSpec1(max(idLev2), 1:3), length(idLev3), 1);
+                  end
+                  a_dataSUNAAPF{13} = measOutSpec;
+               end
+            end
             [prof, drift] = process_profile_SUNA_APF_1xx_5_to_9_11_12_14_to_16_21_to_25( ...
                a_dataSUNAAPF, ...
                a_descentToParkStartDate, a_ascentEndDate, ...

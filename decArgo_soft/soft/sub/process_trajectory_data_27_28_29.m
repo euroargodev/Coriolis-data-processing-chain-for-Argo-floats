@@ -310,6 +310,7 @@ for idProf = 1:length(a_cycleProfiles)
          measStruct = create_one_meas_float_time(measCode, profDates(idMeas), g_JULD_STATUS_2, floatClockDrift);
          measStruct.paramList = profile.paramList;
          measStruct.paramData = profile.data(idMeas, :);
+         measStruct.profNumForReport = profile.profNumForReport;
          trajNMeasStruct.tabMeas = [trajNMeasStruct.tabMeas; measStruct];
       end
    end
@@ -473,7 +474,8 @@ for idProf = 1:length(a_cycleProfiles)
          
          % add parameter data to the structure
          measStruct.paramData = profile.data(idDeepest, :);
-         
+         measStruct.profNumForReport = profile.profNumForReport;
+
          if (profile.direction == 'A')
             tabAscDeepestBin = [tabAscDeepestBin; measStruct];
             tabAscDeepestBinPres = [tabAscDeepestBinPres; profile.data(idDeepest, idPres)];

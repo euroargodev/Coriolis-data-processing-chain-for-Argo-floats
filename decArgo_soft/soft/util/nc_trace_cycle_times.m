@@ -54,22 +54,18 @@ else
 
    % top directory of NetCDF files to plot (TRAJ and META)
    g_NTCT_NC_DIR = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
-   % g_NTCT_NC_DIR = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\ARV_IR_212\';
-   % g_NTCT_NC_DIR = 'C:\Users\jprannou\_DATA\TRAJ_DM_2024\nc_output_decArgo_traj_dm\';
+   % g_NTCT_NC_DIR = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\cts5\';
 
    % top directory of NetCDF auxiliary files to plot (TECH_AUX)
    g_NTCT_NC_DIR_AUX = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\';
-   % g_NTCT_NC_DIR_AUX = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\ARV_IR_212\';
-   % g_NTCT_NC_DIR_AUX = 'C:\Users\jprannou\_DATA\TRAJ_DM_2024\nc_output_decArgo_traj_dm\';
+   % g_NTCT_NC_DIR_AUX = 'C:\Users\jprannou\_DATA\OUT\nc_output_decArgo\cts5\';
 
    % directory to store pdf output
    g_NTCT_PDF_DIR = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\pdf\';
 
    % default list of floats to plot
    FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp.txt';
-   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_cts57.24_OGS_tridente_pal.txt';
-   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\Desktop\SOS_VB_apx_olaf2\_apex_olaf2.txt';
-   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmpPfv2.txt';
+   FLOAT_LIST_FILE_NAME = 'C:\Users\jprannou\_RNU\DecArgo_soft\lists\_tmp_cts5_usea_2RAMSES.txt';
 
    % JPR CONFIGURATION - END
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -914,14 +910,14 @@ if (isempty(g_NTCT_FLOAT_ID) || (a_idFloat ~= g_NTCT_FLOAT_ID) || (a_reload == 1
          idF = find((cycleNumber == g_NTCT_cycles(idC)) & (measCode == g_MC_FMT));
          if (~isempty(idF))
             if (length(idF) > 1)
-               idF = idF(1)
+               idF = idF(1);
             end
             g_NTCT_FMT_juld(idC) = juld(idF);
          end
          idF = find((cycleNumber == g_NTCT_cycles(idC)) & (measCode == g_MC_LMT));
          if (~isempty(idF))
             if (length(idF) > 1)
-               idF = idF(1)
+               idF = idF(1);
             end
             g_NTCT_LMT_juld(idC) = juld(idF);
          end

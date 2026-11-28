@@ -36,8 +36,12 @@
 %                                    CTS4 Ice
 %   03/24/2022 - RNU - 2 rsync directories are available for PROVOR CTS5 floats
 %   07/08/2023 - RNU - added Apex APF9 Iridium Rudics floats
-%   06/20/2025 - RNU - added floats: Arvor PFV2 8.01
-%                                    Arvor PFV2 8.02
+%   06/20/2025 - RNU - added floats: Arvor PFV2 8.01.S
+%                                    Arvor PFV2 8.02.S
+%   04/03/2026 - RNU - added floats: Arvor PFV2 8.03.S
+%   07/16/2026 - RNU - issue with uninitialized global variables for Arvor PFV2
+%                      decoding
+%   09/16/2026 - RNU - added floats: Arvor PFV2 8.51.R
 % ------------------------------------------------------------------------------
 function decode_float_locations(varargin)
 
@@ -154,6 +158,21 @@ if (CORIOLIS_CONFIGURATION_FLAG)
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % ARVOR PFV2 RUDICS CONFIGURATION - START
+
+   % rsync directory
+   DIR_INPUT_RSYNC_DATA_PFV2_RUDICS = 'TBD';
+
+   % spool directory
+   DIR_INPUT_SPOOL_DATA_PFV2_RUDICS = 'TBD';
+
+   % directory to store duplicated mail files
+   DIR_OUTPUT_DATA_PFV2_RUDICS = 'TBD';
+
+   % ARVOR PFV2 CONFIGURATION - END
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % CORIOLIS CONFIGURATION - END
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -164,7 +183,7 @@ else
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
    % directory of JSON float information files
-   DIR_INPUT_JSON_FLOAT_INFORMATION_FILES = 'C:/Users/jprannou/_DATA/IN/decArgo_config_floats/json_float_info/';
+   DIR_INPUT_JSON_FLOAT_INFORMATION_FILES = 'C:\Users\jprannou\_DATA\IN\decArgo_config_floats\json_float_info\';
 
    % directory to store the log file
    DIR_LOG_FILE = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\log\';
@@ -174,7 +193,7 @@ else
 
    % maximum age of input files to consider (in hours)
    MAX_FILE_AGE_IN_HOUR = 10*365*24;
-   MAX_FILE_AGE_IN_HOUR = 30*24;
+   % MAX_FILE_AGE_IN_HOUR = 30*24;
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % IRIDIUM SBD CONFIGURATION - START
@@ -182,6 +201,7 @@ else
    % rsync directory
    DIR_INPUT_RSYNC_DATA_IRIDIUM_SBD = 'C:\Users\jprannou\_DATA\IN\RSYNC\CTS3\rsync_data\';
    DIR_INPUT_RSYNC_DATA_IRIDIUM_SBD = 'C:\Users\jprannou\_DATA\TEST_FLOAT_RECOVERY\TEST_RSYNC\';
+   DIR_INPUT_RSYNC_DATA_IRIDIUM_SBD = 'C:\Users\jprannou\_DATA\IN\RSYNC\ARVOR_PFV2_SBD\rsync_data\';
 
    % spool directory
    DIR_INPUT_SPOOL_DATA_IRIDIUM_SBD = 'C:\Users\jprannou\_DATA\TEST_FLOAT_RECOVERY\TEST_SPOOL\';
@@ -269,6 +289,21 @@ else
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+   % ARVOR PFV2 RUDICS CONFIGURATION - START
+
+   % rsync directory
+   DIR_INPUT_RSYNC_DATA_PFV2_RUDICS = 'C:\Users\jprannou\_DATA\IN\RSYNC\ARVOR_PFV2_RUDICS\rsync_data\';
+
+   % spool directory
+   DIR_INPUT_SPOOL_DATA_PFV2_RUDICS = 'C:\Users\jprannou\_RNU\DecArgo_soft\work\FLOAT_RECOVERY\TEST_SPOOL\';
+
+   % directory to store duplicated mail files
+   DIR_OUTPUT_DATA_PFV2_RUDICS = 'C:\Users\jprannou\_DATA\TEST_FLOAT_RECOVERY\OUTPUT\';
+
+   % ARVOR PFV2 CONFIGURATION - END
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+   %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % JPR CONFIGURATION - END
    %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -282,11 +317,20 @@ global g_decArgo_decoderIdListNkeCts4NotIce;
 global g_decArgo_decoderIdListNkeCts4Ice;
 global g_decArgo_decoderIdListNkeCts4;
 global g_decArgo_decoderIdListNkeCts5;
+global g_decArgo_decoderIdListNkePfv2IridiumRudics;
 global g_decArgo_decoderIdListApexApf9IridiumRudics;
 global g_decArgo_decoderIdListApexApf11IridiumRudics;
 
 % default values
 global g_decArgo_janFirst1950InMatlab;
+
+% list of sensors mounted on the float
+global g_decArgo_pfv2SensorListFromTech;
+g_decArgo_pfv2SensorListFromTech = '';
+
+% Arvor PFV2 sensor list check flag
+global g_decArgo_pfv2SensorListCheckFlag;
+g_decArgo_pfv2SensorListCheckFlag = 1;
 
 % default values initialization
 init_default_values;
@@ -313,8 +357,10 @@ decIdManagedList = [ ...
    227 ... % Arvor-ARN-Ice RBR 1 Hz + auto corrected PSAL Iridium 5.52
    231 ... % Arvor-ARN-Ice SBE Iridium 5.53
    232 ... % Arvor-ARN-Ice Iridium 5.54
-   401 ... % Arvor PFV2 8.01
-   402 ... % Arvor PFV2 8.02
+   401 ... % Arvor PFV2 8.01.S
+   402 ... % Arvor PFV2 8.02.S
+   404 ... % Arvor PFV2 8.03.S
+   403 ... % Arvor PFV2 8.51.R
    g_decArgo_decoderIdListNkeCts4 ... % all versions of Provor CTS4
    g_decArgo_decoderIdListNkeCts5 ... % all versions of Provor CTS5
    g_decArgo_decoderIdListApexApf11IridiumRudics ... % all versions of Apex APF11 Iridium Rudics
@@ -402,7 +448,8 @@ else
    diary off;
    return
 end
-if (ismember(floatDecId, g_decArgo_decoderIdListApexApf9IridiumRudics))
+if (ismember(floatDecId, g_decArgo_decoderIdListApexApf9IridiumRudics) || ...
+      ismember(floatDecId, g_decArgo_decoderIdListNkePfv2IridiumRudics))
    if (isfield(fileContents, 'LAUNCH_DATE'))
       floatLaunchDate = fileContents.LAUNCH_DATE;
       floatLaunchDate = datenum(floatLaunchDate, 'yyyymmddHHMMSS') - g_decArgo_janFirst1950InMatlab;
@@ -463,7 +510,7 @@ elseif (ismember(floatDecId, g_decArgo_decoderIdListApexApf11IridiumRudics))
       DIR_OUTPUT_DATA_APF11_RUDICS, ...
       MAX_FILE_AGE_IN_HOUR);
 elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5))
-   duplicate_cts5_files_float_to_recover( ...
+   duplicate_provor_cts5_files_float_to_recover( ...
       floatWmo, ...
       floatPtt, ...
       DIR_INPUT_RSYNC_DATA_CTS5_1, ...
@@ -471,13 +518,21 @@ elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5))
       DIR_INPUT_SPOOL_DATA_CTS5, ...
       DIR_OUTPUT_DATA_CTS5, ...
       MAX_FILE_AGE_IN_HOUR);
+elseif (ismember(floatDecId, g_decArgo_decoderIdListNkePfv2IridiumRudics))
+   duplicate_arvor_pfv2_files_float_to_recover( ...
+      floatWmo, ...
+      floatPtt, ...
+      DIR_INPUT_RSYNC_DATA_PFV2_RUDICS, ...
+      DIR_INPUT_SPOOL_DATA_PFV2_RUDICS, ...
+      DIR_OUTPUT_DATA_PFV2_RUDICS, ...
+      MAX_FILE_AGE_IN_HOUR);
 else
    switch (floatDecId)
       case {219, ...
             210, 211, 212, 217, 222, 223, 224, 226, 227, 231, 232, ...
             203, 215, 218, 221, ...
             213, 214, 225, 230, ...
-            401, 402}
+            401, 402, 404}
          duplicate_iridium_mail_files_float_to_recover( ...
             floatWmo, ...
             floatPtt, ...
@@ -502,6 +557,8 @@ elseif (ismember(floatDecId, g_decArgo_decoderIdListApexApf11IridiumRudics))
    [decodedDataTab] = decode_float_location_apf11_rudics(floatWmo, floatPtt, DIR_OUTPUT_DATA_APF11_RUDICS);
 elseif (ismember(floatDecId, g_decArgo_decoderIdListNkeCts5))
    [decodedDataTab] = decode_float_location_cts5(floatDecId, floatWmo, floatPtt, DIR_OUTPUT_DATA_CTS5);
+elseif (ismember(floatDecId, g_decArgo_decoderIdListNkePfv2IridiumRudics))
+   [decodedDataTab] = decode_float_location_pfv2_iridium_rudics(floatDecId, floatWmo, floatPtt, floatLaunchDate, DIR_OUTPUT_DATA_CTS5);
 else
    switch (floatDecId)
       case {219, ...
@@ -509,7 +566,7 @@ else
             203, 215, 218, 221, ...
             213, 214, 225, 230}
          [decodedDataTab] = decode_float_location_iridium_sbd(floatDecId, floatWmo, floatPtt, DIR_OUTPUT_DATA_IRIDIUM_SBD);
-      case {401, 402}
+      case {401, 402, 404}
          [decodedDataTab] = decode_float_location_pfv2_iridium_sbd(floatDecId, floatWmo, floatPtt, DIR_OUTPUT_DATA_IRIDIUM_SBD);
    end
 end
@@ -1309,7 +1366,7 @@ fprintf('DEC_INFO: %d sbd files received\n', cptSbd);
 
 fprintf('\nDEC_INFO: generating float files\n');
 
-fileInfo = create_data_files_pfv2(tabMailFileName, tabMailFileDate, ...
+fileInfo = create_data_files_pfv2_sbd(tabMailFileName, tabMailFileDate, ...
    archiveSbdDirectory, ...
    archiveDataDirectory, archiveDataGzDirectory);
 
@@ -1329,6 +1386,102 @@ o_decodedDataTab = decode_pfv2_data_file_location(fileInfo, a_decoderId, a_float
 
 % remove temporary directories
 rmdir(archiveSbdDirectory, 's');
+rmdir(archiveDataGzDirectory, 's');
+rmdir(archiveDataDirectory, 's');
+
+return
+
+% ------------------------------------------------------------------------------
+% Decode GPS location for Arvor PFV2 Iridium RUDICS floats.
+%
+% SYNTAX :
+% function [o_decodedDataTab] = decode_float_location_pfv2_iridium_rudics(a_decoderId, ...
+%    a_floatNum, a_floatImei, a_launchDate, a_inputFileDir)
+%
+% INPUT PARAMETERS :
+%   a_decoderId    : float decoder Id
+%   a_floatNum     : float WMO number
+%   a_floatImei    : float IMEI
+%   a_launchDate   : launch date
+%   a_inputFileDir : top directory of files to be decoded
+%
+% OUTPUT PARAMETERS :
+%   o_decodedDataTab : GPS data
+%
+% EXAMPLES :
+%
+% SEE ALSO :
+% AUTHOR : Jean-Philippe Rannou (Capgemini) (jean.philippe.rannou@partenaire-exterieur.ifremer.fr)
+% ------------------------------------------------------------------------------
+% RELEASES :
+%   09/16/2026 - RNU - creation
+% ------------------------------------------------------------------------------
+function [o_decodedDataTab] = decode_float_location_pfv2_iridium_rudics(a_decoderId, ...
+   a_floatNum, a_floatImei, a_launchDate, a_inputFileDir)
+
+% output parameters initialization
+o_decodedDataTab = [];
+
+% default values
+global g_decArgo_dateDef;
+
+% array to store Iridium mail contents
+global g_decArgo_iridiumMailData;
+g_decArgo_iridiumMailData = [];
+
+% current float WMO number
+global g_decArgo_floatNum;
+g_decArgo_floatNum = a_floatNum;
+
+% debug mode (to avoid creating float files from SBD)
+global g_decArgo_pfv2DebugMode
+g_decArgo_pfv2DebugMode = 0;
+
+
+% set useful directories
+floatIriDirName = [a_inputFileDir '/' num2str(a_floatImei) '_' num2str(a_floatNum) '/'];
+archiveDirectory = [floatIriDirName 'archive/'];
+archiveDataGzDirectory = [floatIriDirName 'archive/data_gz/'];
+if (exist(archiveDataGzDirectory, 'dir') == 7)
+   rmdir(archiveDataGzDirectory, 's');
+end
+mkdir(archiveDataGzDirectory);
+archiveDataDirectory = [floatIriDirName 'archive/data/'];
+if (exist(archiveDataDirectory, 'dir') == 7)
+   rmdir(archiveDataDirectory, 's');
+end
+mkdir(archiveDataDirectory);
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% create float files from available files
+
+% fileInfo : float file information
+% 1: file number
+% 2: file final name
+% 3: file original name
+% 4: file split number
+% 5: file date
+
+fprintf('\nDEC_INFO: generating float files\n');
+
+fileInfo = create_data_files_pfv2_rudics(a_launchDate, g_decArgo_dateDef, ...
+   archiveDirectory, ...
+   archiveDataDirectory, archiveDataGzDirectory, 0);
+
+if (isempty(fileInfo))
+   fprintf('DEC_INFO: Float #%d: No data\n', ...
+      g_decArgo_floatNum);
+   rmdir(archiveDataGzDirectory, 's');
+   rmdir(archiveDataDirectory, 's');
+   return
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% decode float files
+
+o_decodedDataTab = decode_pfv2_data_file_location(fileInfo, a_decoderId, a_floatNum, archiveDataDirectory);
+
+% remove temporary directories
 rmdir(archiveDataGzDirectory, 's');
 rmdir(archiveDataDirectory, 's');
 

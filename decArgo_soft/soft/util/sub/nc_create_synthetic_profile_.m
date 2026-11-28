@@ -6,7 +6,7 @@
 %    a_createOnlyMultiProfFlag, ...
 %    a_cProfFileName, a_bProfFileName, a_metaFileName, ...
 %    a_createMultiProfFlag, ...
-%    a_outputDir, ...
+%    a_outputDir, a_outputPresCoreDir, ...
 %    a_monoProfRefFile, a_multiProfRefFile, ...
 %    a_tmpDir)
 %
@@ -17,6 +17,7 @@
 %   a_metaFileName            : input meta file path name
 %   a_createMultiProfFlag     : generate S multi-prof flag
 %   a_outputDir               : output S prof file directory
+%   a_outputPresCoreDir       : output PRES_CORE S prof file directory
 %   a_monoProfRefFile         : netCDF synthetic mono-profile file schema
 %   a_multiProfRefFile        : netCDF synthetic multi-profile file schema
 %   a_tmpDir                  : base name of the temporary directory
@@ -36,7 +37,7 @@ function nc_create_synthetic_profile_( ...
    a_createOnlyMultiProfFlag, ...
    a_cProfFileName, a_bProfFileName, a_metaFileName, ...
    a_createMultiProfFlag, ...
-   a_outputDir, ...
+   a_outputDir, a_outputPresCoreDir, ...
    a_monoProfRefFile, a_multiProfRefFile, ...
    a_tmpDir, a_bgcFloatFlag)
 
@@ -74,6 +75,14 @@ if (a_createOnlyMultiProfFlag == 0)
       mkdir(outputFloatDirName);
    end
 
+   if (g_cocs_addPresCoreFlag == 1)
+      % create output PRES_CORE file directory
+      outputPresCoreFloatDirName = [a_outputPresCoreDir '/' floatWmoStr '/profiles/'];
+      if ~(exist(outputPresCoreFloatDirName, 'dir') == 7)
+         mkdir(outputPresCoreFloatDirName);
+      end
+   end
+
    % retrieve PROF data
    profDataStruct = get_prof_data(a_cProfFileName, a_bProfFileName);
 
@@ -86,11 +95,17 @@ if (a_createOnlyMultiProfFlag == 0)
 
    % create S-PROF file
    if (~isempty(syntProfDataStruct))
+
+      % create S-PROF file without PRES_CORE
+      create_synthetic_mono_profile_file(g_cocs_floatNum, syntProfDataStruct, tmpDirName, a_outputDir, a_monoProfRefFile, 0);
+
       % add PRES_CORE data in the data structure
       if (g_cocs_addPresCoreFlag == 1)
          syntProfDataStruct = add_pres_core_data(syntProfDataStruct, profDataStruct);
+
+         % create S-PROF file with PRES_CORE
+         create_synthetic_mono_profile_file(g_cocs_floatNum, syntProfDataStruct, tmpDirName, a_outputPresCoreDir, a_monoProfRefFile, 1);
       end
-      create_synthetic_mono_profile_file(g_cocs_floatNum, syntProfDataStruct, tmpDirName, a_outputDir, a_monoProfRefFile);
    end
 end
 
@@ -1424,9 +1439,9 @@ for idProf = 1:length(a_profData)
             scientificCalibDateParam(1:length(tmpEquationParam)) = tmpDateParam;
 
             scientificCalibEquation{idParam} = scientificCalibEquationParam;
-            scientificCalibCoefficient{idParam} = scientificCalibEquationParam;
-            scientificCalibComment{idParam} = scientificCalibEquationParam;
-            scientificCalibDate{idParam} = scientificCalibEquationParam;
+            scientificCalibCoefficient{idParam} = scientificCalibCoefficientParam;
+            scientificCalibComment{idParam} = scientificCalibCommentParam;
+            scientificCalibDate{idParam} = scientificCalibDateParam;
          end
 
          % checke if the array need to be updated
@@ -1609,14 +1624,16 @@ return
 % Create synthetic mono-profile NetCDF file.
 %
 % SYNTAX :
-%  create_synthetic_mono_profile_file(a_floatWmo, a_profData, a_tmpDir, a_outputDir, a_refFile)
+% create_synthetic_mono_profile_file(a_floatWmo, a_profData, a_tmpDir, ...
+%   a_outputDir, a_refFile, a_presCoreFlag)
 %
 % INPUT PARAMETERS :
-%   a_floatWmo  : float WMO number
-%   a_profData  : synthetic profile data
-%   a_tmpDir    : temporary directory
-%   a_outputDir : output directory
-%   a_refFile   : synthetic profile reference file
+%   a_floatWmo     : float WMO number
+%   a_profData     : synthetic profile data
+%   a_tmpDir       : temporary directory
+%   a_outputDir    : output directory
+%   a_refFile      : synthetic profile reference file
+%   a_presCoreFlag : flag to include PRES_CORE in the file
 %
 % OUTPUT PARAMETERS :
 %
@@ -1628,7 +1645,8 @@ return
 % RELEASES :
 %   06/15/2018 - RNU - creation
 % ------------------------------------------------------------------------------
-function create_synthetic_mono_profile_file(a_floatWmo, a_profData, a_tmpDir, a_outputDir, a_refFile)
+function create_synthetic_mono_profile_file(a_floatWmo, a_profData, a_tmpDir, ...
+   a_outputDir, a_refFile, a_presCoreFlag)
 
 % current float and cycle identification
 global g_cocs_cycleNum;
@@ -1643,9 +1661,6 @@ global g_cocs_netCDF4DeflateLevel;
 % report information structure
 global g_cocs_reportData;
 
-% deflate levels
-DEFLATE_LEVEL = g_cocs_netCDF4DeflateLevel;
-
 % shuffle flag
 SHUFFLE_FLAG = true;
 
@@ -1656,18 +1671,30 @@ if (any(a_profData.paramDataMode == 'D'))
 else
    modeCode = 'R';
 end
-outputFileName = ['S' modeCode num2str(a_floatWmo) '_' sprintf('%03d%c', g_cocs_cycleNum, g_cocs_cycleDir) '.nc'];
+if (a_presCoreFlag == 1)
+   outputFileName = ['S' modeCode num2str(a_floatWmo) '_' sprintf('%03d%c', g_cocs_cycleNum, g_cocs_cycleDir) '_PRES_CORE.nc'];
+else
+   outputFileName = ['S' modeCode num2str(a_floatWmo) '_' sprintf('%03d%c', g_cocs_cycleNum, g_cocs_cycleDir) '.nc'];
+end
 outputFilePathName = [a_tmpDir '/' outputFileName];
 
 % retrieve the synthetic profile file schema
 outputFileSchema = ncinfo(a_refFile);
+
 if (g_cocs_netCDF4FlagForMonoProf)
-   % set the deflate level of the variables
+
+   % assign a deflate function to the variables indexed by dimensions of the
+   % deflateDimList
+   deflateDimList = [{'N_PARAM'} {'N_LEVELS'}];
    for idVar = 1:length(outputFileSchema.Variables)
-      var = outputFileSchema.Variables(idVar);
-      var.DeflateLevel = DEFLATE_LEVEL;
-      var.Shuffle = SHUFFLE_FLAG;
-      outputFileSchema.Variables(idVar) = var;
+      if (~isempty(outputFileSchema.Variables(idVar).Dimensions))
+         dimList = {outputFileSchema.Variables(idVar).Dimensions.Name};
+         if (~isempty(intersect(dimList, deflateDimList)))
+            outputFileSchema.Variables(idVar).ChunkSize = [];
+            outputFileSchema.Variables(idVar).DeflateLevel = g_cocs_netCDF4DeflateLevel;
+            outputFileSchema.Variables(idVar).Shuffle = SHUFFLE_FLAG;
+         end
+      end
    end
 end
 
@@ -1695,13 +1722,17 @@ end
 ncwriteschema(outputFilePathName, outputFileSchema);
 
 % fill synthetic profile file
-fill_synthetic_mono_profile_file(outputFilePathName, a_profData);
+fill_synthetic_mono_profile_file(outputFilePathName, a_profData, a_presCoreFlag);
 
 % update output file
 move_file(outputFilePathName, [a_outputDir '/' num2str(a_floatWmo) '/profiles/' outputFileName]);
 
 % report information structure
-g_cocs_reportData.outputSMonoProfFile = [a_outputDir '/' num2str(a_floatWmo) '/profiles/' outputFileName];
+if (a_presCoreFlag == 1)
+   g_cocs_reportData.outputPresCoreSMonoProfFile = [a_outputDir '/' num2str(a_floatWmo) '/profiles/' outputFileName];
+else
+   g_cocs_reportData.outputSMonoProfFile = [a_outputDir '/' num2str(a_floatWmo) '/profiles/' outputFileName];
+end
 
 return
 
@@ -1749,6 +1780,8 @@ if (~isempty(idDim))
          a_inputSchema.Variables(idVar).Dimensions(idDims(idDim)).Length = a_dimVal;
       end
    end
+else
+   fprintf('ERROR: %s is not a dimension of the input schema\n', a_dimName);
 end
 
 o_outputSchema = a_inputSchema;
@@ -1759,11 +1792,12 @@ return
 % Fill synthetic mono-profile NetCDF file.
 %
 % SYNTAX :
-%  fill_synthetic_mono_profile_file(a_fileName, a_profData)
+%  fill_synthetic_mono_profile_file(a_fileName, a_profData, a_presCoreFlag)
 %
 % INPUT PARAMETERS :
-%   a_fileName : synthetic mono-profile NetCDF file path name
-%   a_profData : synthetic profile data
+%   a_fileName     : synthetic mono-profile NetCDF file path name
+%   a_profData     : synthetic profile data
+%   a_presCoreFlag : flag to include PRES_CORE in the file
 %
 % OUTPUT PARAMETERS :
 %
@@ -1775,7 +1809,7 @@ return
 % RELEASES :
 %   06/15/2018 - RNU - creation
 % ------------------------------------------------------------------------------
-function fill_synthetic_mono_profile_file(a_fileName, a_profData)
+function fill_synthetic_mono_profile_file(a_fileName, a_profData, a_presCoreFlag)
 
 % current float and cycle identification
 global g_cocs_floatNum;
@@ -1800,15 +1834,6 @@ global g_cocs_netCDF4FlagForMonoProf;
 
 % deflate level to use
 global g_cocs_netCDF4DeflateLevel;
-
-% to add PRES_CORE variable in the generated S-PROF file
-global g_cocs_addPresCoreFlag;
-
-% deflate levels
-DEFLATE_LEVEL = g_cocs_netCDF4DeflateLevel;
-
-% shuffle flag
-SHUFFLE_FLAG = true;
 
 
 % open NetCDF file
@@ -1866,7 +1891,7 @@ try
    netcdf.putAtt(fCdf, netcdf.inqVarID(fCdf, 'JULD'), 'resolution', a_profData.juldResolution);
    netcdf.putAtt(fCdf, netcdf.inqVarID(fCdf, 'JULD_LOCATION'), 'resolution', a_profData.juldLocationResolution);
 
-   % create parameter variables
+   % retrieve parameter variables
    nProfDimId = netcdf.inqDimID(fCdf, 'N_PROF');
    nLevelsDimId = netcdf.inqDimID(fCdf, 'N_LEVELS');
    paramList = a_profData.paramList;
@@ -1877,17 +1902,10 @@ try
       profParamQcName = ['PROFILE_' paramName '_QC'];
 
       profileParamQcVarId = netcdf.defVar(fCdf, profParamQcName, 'NC_CHAR', nProfDimId);
-      if (g_cocs_netCDF4FlagForMonoProf)
-         netcdf.defVarDeflate(fCdf, profileParamQcVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-      end
 
       netcdf.putAtt(fCdf, profileParamQcVarId, 'long_name', sprintf('Global quality flag of %s profile', paramName));
       netcdf.putAtt(fCdf, profileParamQcVarId, 'conventions', 'Argo reference table 2a');
-      if (g_cocs_netCDF4FlagForMonoProf)
-         netcdf.defVarFill(fCdf, profileParamQcVarId, false, ' ')
-      else
-         netcdf.putAtt(fCdf, profileParamQcVarId, '_FillValue', ' ');
-      end
+      netcdf.putAtt(fCdf, profileParamQcVarId, '_FillValue', ' ');
    end
 
    % PARAM profile
@@ -1901,9 +1919,6 @@ try
       if (~var_is_present_dec_argo(fCdf, paramName))
 
          paramVarId = netcdf.defVar(fCdf, paramName, paramInfo.paramNcType, fliplr([nProfDimId nLevelsDimId]));
-         if (g_cocs_netCDF4FlagForMonoProf)
-            netcdf.defVarDeflate(fCdf, paramVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-         end
 
          if (~isempty(paramInfo.longName))
             netcdf.putAtt(fCdf, paramVarId, 'long_name', paramInfo.longName);
@@ -1912,11 +1927,7 @@ try
             netcdf.putAtt(fCdf, paramVarId, 'standard_name', paramInfo.standardName);
          end
          if (~isempty(paramInfo.fillValue))
-            if (g_cocs_netCDF4FlagForMonoProf)
-               netcdf.defVarFill(fCdf, paramVarId, false, paramInfo.fillValue)
-            else
-               netcdf.putAtt(fCdf, paramVarId, '_FillValue', paramInfo.fillValue);
-            end
+            netcdf.putAtt(fCdf, paramVarId, '_FillValue', paramInfo.fillValue);
          end
          if (~isempty(paramInfo.units))
             netcdf.putAtt(fCdf, paramVarId, 'units', paramInfo.units);
@@ -1957,17 +1968,10 @@ try
       if (~var_is_present_dec_argo(fCdf, paramQcName))
 
          paramQcVarId = netcdf.defVar(fCdf, paramQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
-         if (g_cocs_netCDF4FlagForMonoProf)
-            netcdf.defVarDeflate(fCdf, paramQcVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-         end
 
          netcdf.putAtt(fCdf, paramQcVarId, 'long_name', 'quality flag');
          netcdf.putAtt(fCdf, paramQcVarId, 'conventions', 'Argo reference table 2');
-         if (g_cocs_netCDF4FlagForMonoProf)
-            netcdf.defVarFill(fCdf, paramQcVarId, false, ' ')
-         else
-            netcdf.putAtt(fCdf, paramQcVarId, '_FillValue', ' ');
-         end
+         netcdf.putAtt(fCdf, paramQcVarId, '_FillValue', ' ');
       else
          fprintf('WARNING: Float #%d Cycle #%d%c: Parameter ''%s'' already exists in the nc file\n', ...
             g_cocs_floatNum, g_cocs_cycleNum, g_cocs_cycleDir, paramQcName);
@@ -1991,11 +1995,7 @@ try
             netcdf.putAtt(fCdf, paramDPresVarId, 'long_name', [paramName ' pressure displacement from original sampled value']);
 
             if (~isempty(paramInfo.fillValue))
-               if (g_cocs_netCDF4FlagForMonoProf)
-                  netcdf.defVarFill(fCdf, paramDPresVarId, false, paramPresInfo.fillValue)
-               else
-                  netcdf.putAtt(fCdf, paramDPresVarId, '_FillValue', paramPresInfo.fillValue);
-               end
+               netcdf.putAtt(fCdf, paramDPresVarId, '_FillValue', paramPresInfo.fillValue);
             end
             if (~isempty(paramInfo.units))
                netcdf.putAtt(fCdf, paramDPresVarId, 'units', paramPresInfo.units);
@@ -2019,9 +2019,6 @@ try
       if (~var_is_present_dec_argo(fCdf, paramAdjName))
 
          paramAdjVarId = netcdf.defVar(fCdf, paramAdjName, paramInfo.paramNcType, fliplr([nProfDimId nLevelsDimId]));
-         if (g_cocs_netCDF4FlagForMonoProf)
-            netcdf.defVarDeflate(fCdf, paramAdjVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-         end
 
          if (~isempty(paramInfo.longName))
             netcdf.putAtt(fCdf, paramAdjVarId, 'long_name', paramInfo.longName);
@@ -2030,11 +2027,7 @@ try
             netcdf.putAtt(fCdf, paramAdjVarId, 'standard_name', paramInfo.standardName);
          end
          if (~isempty(paramInfo.fillValue))
-            if (g_cocs_netCDF4FlagForMonoProf)
-               netcdf.defVarFill(fCdf, paramAdjVarId, false, paramInfo.fillValue)
-            else
-               netcdf.putAtt(fCdf, paramAdjVarId, '_FillValue', paramInfo.fillValue);
-            end
+            netcdf.putAtt(fCdf, paramAdjVarId, '_FillValue', paramInfo.fillValue);
          end
          if (~isempty(paramInfo.units))
             netcdf.putAtt(fCdf, paramAdjVarId, 'units', paramInfo.units);
@@ -2075,17 +2068,10 @@ try
       if (~var_is_present_dec_argo(fCdf, paramAdjQcName))
 
          paramAdjQcVarId = netcdf.defVar(fCdf, paramAdjQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
-         if (g_cocs_netCDF4FlagForMonoProf)
-            netcdf.defVarDeflate(fCdf, paramAdjQcVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-         end
 
          netcdf.putAtt(fCdf, paramAdjQcVarId, 'long_name', 'quality flag');
          netcdf.putAtt(fCdf, paramAdjQcVarId, 'conventions', 'Argo reference table 2');
-         if (g_cocs_netCDF4FlagForMonoProf)
-            netcdf.defVarFill(fCdf, paramAdjQcVarId, false, ' ')
-         else
-            netcdf.putAtt(fCdf, paramAdjQcVarId, '_FillValue', ' ');
-         end
+         netcdf.putAtt(fCdf, paramAdjQcVarId, '_FillValue', ' ');
       else
          fprintf('WARNING: Float #%d Cycle #%d%c: Parameter ''%s'' already exists in the nc file\n', ...
             g_cocs_floatNum, g_cocs_cycleNum, g_cocs_cycleDir, paramAdjQcName);
@@ -2104,17 +2090,10 @@ try
       if (~var_is_present_dec_argo(fCdf, paramAdjErrName))
 
          paramAdjErrVarId = netcdf.defVar(fCdf, paramAdjErrName, paramInfo.paramNcType, fliplr([nProfDimId nLevelsDimId]));
-         if (g_cocs_netCDF4FlagForMonoProf)
-            netcdf.defVarDeflate(fCdf, paramAdjErrVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-         end
 
          netcdf.putAtt(fCdf, paramAdjErrVarId, 'long_name', g_decArgo_longNameOfParamAdjErr);
          if (~isempty(paramInfo.fillValue))
-            if (g_cocs_netCDF4FlagForMonoProf)
-               netcdf.defVarFill(fCdf, paramAdjErrVarId, false, paramInfo.fillValue)
-            else
-               netcdf.putAtt(fCdf, paramAdjErrVarId, '_FillValue', paramInfo.fillValue);
-            end
+            netcdf.putAtt(fCdf, paramAdjErrVarId, '_FillValue', paramInfo.fillValue);
          end
          if (~isempty(paramInfo.units))
             netcdf.putAtt(fCdf, paramAdjErrVarId, 'units', paramInfo.units);
@@ -2143,11 +2122,8 @@ try
    end
 
    % add PRES_CORE variable in the file
-   if (g_cocs_addPresCoreFlag == 1)
+   if (a_presCoreFlag == 1)
       presCoreVarId = netcdf.defVar(fCdf, 'PRES_CORE', 'NC_BYTE', fliplr([nProfDimId nLevelsDimId]));
-      if (g_cocs_netCDF4FlagForMonoProf)
-         netcdf.defVarDeflate(fCdf, presCoreVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-      end
 
       netcdf.putAtt(fCdf, presCoreVarId, 'valid_min', int8(0));
       netcdf.putAtt(fCdf, presCoreVarId, 'valid_max', int8(1));
@@ -2156,6 +2132,18 @@ try
       netcdf.putAtt(fCdf, presCoreVarId, '_FillValue', int8(-127));
       netcdf.putAtt(fCdf, presCoreVarId, 'long_name', 'Indicator of pressure level from core profile');
       netcdf.putAtt(fCdf, presCoreVarId, 'coordinates', 'TIME LATITUDE LONGITUDE PRES TRAJECTORY');
+   end
+
+   % set deflate mechanism to selected parameters
+   if (g_cocs_netCDF4FlagForMonoProf)
+
+      % list of dimensions to deflate
+      deflateDimIdList = [nLevelsDimId];
+
+      % assign a deflate function to the variables indexed by dimensions of the
+      % deflateDimList
+      fCdf = set_deflate_to_vars(fCdf, deflateDimIdList, ...
+         g_cocs_netCDF4DeflateLevel, nan, a_fileName);
    end
 
    netcdf.endDef(fCdf);
@@ -2306,7 +2294,7 @@ try
    end
 
    % fill PRES_CORE variable data
-   if (g_cocs_addPresCoreFlag == 1)
+   if (a_presCoreFlag == 1)
       presCoreData = a_profData.PRES_CORE;
       netcdf.putVar(fCdf, netcdf.inqVarID(fCdf, 'PRES_CORE'), fliplr([0 0]), fliplr([1 length(presCoreData)]), presCoreData);
    end
@@ -2772,9 +2760,6 @@ global g_cocs_netCDF4DeflateLevel;
 % report information structure
 global g_cocs_reportData;
 
-% deflate levels
-DEFLATE_LEVEL = g_cocs_netCDF4DeflateLevel;
-
 % shuffle flag
 SHUFFLE_FLAG = true;
 
@@ -2785,13 +2770,21 @@ outputFilePathName = [a_tmpDir '/' outputFileName];
 
 % retrieve the synthetic profile file schema
 outputFileSchema = ncinfo(a_refFile);
+
 if (g_cocs_netCDF4FlagForMultiProf)
-   % set the deflate level of the variables
+
+   % assign a deflate function to the variables indexed by dimensions of the
+   % deflateDimList
+   deflateDimList = [{'N_PROF'} {'N_PARAM'} {'N_LEVELS'} {'N_CALIB'}];
    for idVar = 1:length(outputFileSchema.Variables)
-      var = outputFileSchema.Variables(idVar);
-      var.DeflateLevel = DEFLATE_LEVEL;
-      var.Shuffle = SHUFFLE_FLAG;
-      outputFileSchema.Variables(idVar) = var;
+      if (~isempty(outputFileSchema.Variables(idVar).Dimensions))
+         dimList = {outputFileSchema.Variables(idVar).Dimensions.Name};
+         if (~isempty(intersect(dimList, deflateDimList)))
+            outputFileSchema.Variables(idVar).ChunkSize = [];
+            outputFileSchema.Variables(idVar).DeflateLevel = g_cocs_netCDF4DeflateLevel;
+            outputFileSchema.Variables(idVar).Shuffle = SHUFFLE_FLAG;
+         end
+      end
    end
 end
 
@@ -2879,12 +2872,6 @@ global g_cocs_netCDF4FlagForMultiProf;
 % deflate level to use
 global g_cocs_netCDF4DeflateLevel;
 
-% deflate levels
-DEFLATE_LEVEL = g_cocs_netCDF4DeflateLevel;
-
-% shuffle flag
-SHUFFLE_FLAG = true;
-
 
 % open NetCDF file
 fCdf = netcdf.open(a_fileName, 'NC_WRITE');
@@ -2941,7 +2928,7 @@ try
    netcdf.putAtt(fCdf, netcdf.inqVarID(fCdf, 'JULD'), 'resolution', a_profData(1).juldResolution);
    netcdf.putAtt(fCdf, netcdf.inqVarID(fCdf, 'JULD_LOCATION'), 'resolution', a_profData(1).juldLocationResolution);
 
-   % create parameter variables
+   % retrieve parameter variables
    nProfDimId = netcdf.inqDimID(fCdf, 'N_PROF');
    nLevelsDimId = netcdf.inqDimID(fCdf, 'N_LEVELS');
    paramPresInfo = get_netcdf_param_attributes_extended('PRES', g_cocs_floatNum);
@@ -2957,17 +2944,10 @@ try
 
          if (~var_is_present_dec_argo(fCdf, profParamQcName))
             profileParamQcVarId = netcdf.defVar(fCdf, profParamQcName, 'NC_CHAR', nProfDimId);
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarDeflate(fCdf, profileParamQcVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-            end
 
             netcdf.putAtt(fCdf, profileParamQcVarId, 'long_name', sprintf('Global quality flag of %s profile', paramName));
             netcdf.putAtt(fCdf, profileParamQcVarId, 'conventions', 'Argo reference table 2a');
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarFill(fCdf, profileParamQcVarId, false, ' ')
-            else
-               netcdf.putAtt(fCdf, profileParamQcVarId, '_FillValue', ' ');
-            end
+            netcdf.putAtt(fCdf, profileParamQcVarId, '_FillValue', ' ');
          end
       end
 
@@ -2981,9 +2961,6 @@ try
          if (~var_is_present_dec_argo(fCdf, paramName))
 
             paramVarId = netcdf.defVar(fCdf, paramName, paramInfo.paramNcType, fliplr([nProfDimId nLevelsDimId]));
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarDeflate(fCdf, paramVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-            end
 
             if (~isempty(paramInfo.longName))
                netcdf.putAtt(fCdf, paramVarId, 'long_name', paramInfo.longName);
@@ -2992,11 +2969,7 @@ try
                netcdf.putAtt(fCdf, paramVarId, 'standard_name', paramInfo.standardName);
             end
             if (~isempty(paramInfo.fillValue))
-               if (g_cocs_netCDF4FlagForMultiProf)
-                  netcdf.defVarFill(fCdf, paramVarId, false, paramInfo.fillValue)
-               else
-                  netcdf.putAtt(fCdf, paramVarId, '_FillValue', paramInfo.fillValue);
-               end
+               netcdf.putAtt(fCdf, paramVarId, '_FillValue', paramInfo.fillValue);
             end
             if (~isempty(paramInfo.units))
                netcdf.putAtt(fCdf, paramVarId, 'units', paramInfo.units);
@@ -3026,17 +2999,10 @@ try
          if (~var_is_present_dec_argo(fCdf, paramQcName))
 
             paramQcVarId = netcdf.defVar(fCdf, paramQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarDeflate(fCdf, paramQcVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-            end
 
             netcdf.putAtt(fCdf, paramQcVarId, 'long_name', 'quality flag');
             netcdf.putAtt(fCdf, paramQcVarId, 'conventions', 'Argo reference table 2');
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarFill(fCdf, paramQcVarId, false, ' ')
-            else
-               netcdf.putAtt(fCdf, paramQcVarId, '_FillValue', ' ');
-            end
+            netcdf.putAtt(fCdf, paramQcVarId, '_FillValue', ' ');
          end
 
          % parameter displacement variable and attributes
@@ -3049,11 +3015,7 @@ try
                netcdf.putAtt(fCdf, paramDPresVarId, 'long_name', [paramName ' pressure displacement from original sampled value']);
 
                if (~isempty(paramInfo.fillValue))
-                  if (g_cocs_netCDF4FlagForMultiProf)
-                     netcdf.defVarFill(fCdf, paramDPresVarId, false, paramPresInfo.fillValue)
-                  else
-                     netcdf.putAtt(fCdf, paramDPresVarId, '_FillValue', paramPresInfo.fillValue);
-                  end
+                  netcdf.putAtt(fCdf, paramDPresVarId, '_FillValue', paramPresInfo.fillValue);
                end
                if (~isempty(paramInfo.units))
                   netcdf.putAtt(fCdf, paramDPresVarId, 'units', paramPresInfo.units);
@@ -3066,9 +3028,6 @@ try
          if (~var_is_present_dec_argo(fCdf, paramAdjName))
 
             paramAdjVarId = netcdf.defVar(fCdf, paramAdjName, paramInfo.paramNcType, fliplr([nProfDimId nLevelsDimId]));
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarDeflate(fCdf, paramAdjVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-            end
 
             if (~isempty(paramInfo.longName))
                netcdf.putAtt(fCdf, paramAdjVarId, 'long_name', paramInfo.longName);
@@ -3077,11 +3036,7 @@ try
                netcdf.putAtt(fCdf, paramAdjVarId, 'standard_name', paramInfo.standardName);
             end
             if (~isempty(paramInfo.fillValue))
-               if (g_cocs_netCDF4FlagForMultiProf)
-                  netcdf.defVarFill(fCdf, paramAdjVarId, false, paramInfo.fillValue)
-               else
-                  netcdf.putAtt(fCdf, paramAdjVarId, '_FillValue', paramInfo.fillValue);
-               end
+               netcdf.putAtt(fCdf, paramAdjVarId, '_FillValue', paramInfo.fillValue);
             end
             if (~isempty(paramInfo.units))
                netcdf.putAtt(fCdf, paramAdjVarId, 'units', paramInfo.units);
@@ -3111,17 +3066,10 @@ try
          if (~var_is_present_dec_argo(fCdf, paramAdjQcName))
 
             paramAdjQcVarId = netcdf.defVar(fCdf, paramAdjQcName, 'NC_CHAR', fliplr([nProfDimId nLevelsDimId]));
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarDeflate(fCdf, paramAdjQcVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-            end
 
             netcdf.putAtt(fCdf, paramAdjQcVarId, 'long_name', 'quality flag');
             netcdf.putAtt(fCdf, paramAdjQcVarId, 'conventions', 'Argo reference table 2');
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarFill(fCdf, paramAdjQcVarId, false, ' ')
-            else
-               netcdf.putAtt(fCdf, paramAdjQcVarId, '_FillValue', ' ');
-            end
+            netcdf.putAtt(fCdf, paramAdjQcVarId, '_FillValue', ' ');
          end
 
          % parameter adjusted error variable and attributes
@@ -3129,17 +3077,10 @@ try
          if (~var_is_present_dec_argo(fCdf, paramAdjErrName))
 
             paramAdjErrVarId = netcdf.defVar(fCdf, paramAdjErrName, paramInfo.paramNcType, fliplr([nProfDimId nLevelsDimId]));
-            if (g_cocs_netCDF4FlagForMultiProf)
-               netcdf.defVarDeflate(fCdf, paramAdjErrVarId, SHUFFLE_FLAG, true, DEFLATE_LEVEL);
-            end
 
             netcdf.putAtt(fCdf, paramAdjErrVarId, 'long_name', g_decArgo_longNameOfParamAdjErr);
             if (~isempty(paramInfo.fillValue))
-               if (g_cocs_netCDF4FlagForMultiProf)
-                  netcdf.defVarFill(fCdf, paramAdjErrVarId, false, paramInfo.fillValue)
-               else
-                  netcdf.putAtt(fCdf, paramAdjErrVarId, '_FillValue', paramInfo.fillValue);
-               end
+               netcdf.putAtt(fCdf, paramAdjErrVarId, '_FillValue', paramInfo.fillValue);
             end
             if (~isempty(paramInfo.units))
                netcdf.putAtt(fCdf, paramAdjErrVarId, 'units', paramInfo.units);
@@ -3155,6 +3096,18 @@ try
             end
          end
       end
+   end
+
+   % set deflate mechanism to selected parameters
+   if (g_cocs_netCDF4FlagForMultiProf)
+
+      % list of dimensions to deflate
+      deflateDimIdList = [nProfDimId nLevelsDimId];
+
+      % assign a deflate function to the variables indexed by dimensions of the
+      % deflateDimList
+      fCdf = set_deflate_to_vars(fCdf, deflateDimIdList, ...
+         g_cocs_netCDF4DeflateLevel, nan, a_fileName);
    end
 
    netcdf.endDef(fCdf);

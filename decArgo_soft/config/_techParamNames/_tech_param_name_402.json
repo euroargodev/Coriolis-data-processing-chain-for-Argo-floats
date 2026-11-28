@@ -373,7 +373,7 @@
       "TECH_PARAM_MSG_ID" : "2000",
       "TECH_PARAM_MSG_LABEL" : "PUMP transferred volume (1/10 cm3)",
       "TECH_PARAM_NAME" : "VOLUME_OilVolumeTransferredToAscentWhenGrounded_cm^3",
-      "TECH_PARAM_DESCRIPTION" : "Oil volume, transferred to the external bladder, needed to leave the sea bottom when grounded. "
+      "TECH_PARAM_DESCRIPTION" : "Oil volume, transferred to the external bladder, needed to leave the sea bottom when grounded."
    },
    "TECH_PARAM_48" :
    {
@@ -404,7 +404,7 @@
       "TECH_PARAM_DEC_ID" : "200202",
       "TECH_PARAM_MSG_ID" : "2002",
       "TECH_PARAM_MSG_LABEL" : "Speed (mm/s)",
-      "TECH_PARAM_NAME" : "TECH_AUX_SPEED_BrakingDuringDescentAlarm_mm/s",
+      "TECH_PARAM_NAME" : "TECH_AUX_SPEED_BrakingDuringDescentAlarm_mms^-1",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the descent speed is too high and the float brakes. Speed of alarm."
    },
    "TECH_PARAM_52" :
@@ -420,7 +420,7 @@
       "TECH_PARAM_DEC_ID" : "200302",
       "TECH_PARAM_MSG_ID" : "2003",
       "TECH_PARAM_MSG_LABEL" : "Speed (mm/s)",
-      "TECH_PARAM_NAME" : "TECH_AUX_SPEED_EmergencyBrakingDuringDescentAlarm_mm/s",
+      "TECH_PARAM_NAME" : "TECH_AUX_SPEED_EmergencyBrakingDuringDescentAlarm_mms^-1",
       "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float overrides its max pressure and the float brakes. Speed of alarm."
    },
    "TECH_PARAM_54" :
@@ -756,32 +756,32 @@
       "TECH_PARAM_DEC_ID" : "500100",
       "TECH_PARAM_MSG_ID" : "5001",
       "TECH_PARAM_MSG_LABEL" : "Date/Time (in second since 2000)",
-      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_SurfaceOffsetMeasurement_YYYYMMDDHHMMSS",
-      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement."
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_SurfaceOffsetMeasurementPreviousCycle_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement of the previous cycle (realized at the beginning of the new cycle if no GNSS valid fix on the previous cycle)."
    },
    "TECH_PARAM_96" :
    {
       "TECH_PARAM_DEC_ID" : "500101",
       "TECH_PARAM_MSG_ID" : "5001",
       "TECH_PARAM_MSG_LABEL" : "Offset pressure (dbar)",
-      "TECH_PARAM_NAME" : "TECH_AUX_PRES_SurfaceOffsetMeasurement_dbar",
-      "TECH_PARAM_DESCRIPTION" : "Pressure of surface offset measurement."
+      "TECH_PARAM_NAME" : "TECH_AUX_PRES_SurfaceOffsetMeasurementPreviousCycle_dbar",
+      "TECH_PARAM_DESCRIPTION" : "Pressure of surface offset measurement of the previous cycle (realized at the beginning of the new cycle if no GNSS valid fix on the previous cycle)."
    },
    "TECH_PARAM_97" :
    {
       "TECH_PARAM_DEC_ID" : "500200",
       "TECH_PARAM_MSG_ID" : "5002",
       "TECH_PARAM_MSG_LABEL" : "Date/Time (in second since 2000)",
-      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_SurfaceOffsetMeasurement_YYYYMMDDHHMMSS",
-      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement."
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_SurfaceOffsetMeasurementPreviousCycle_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement of the previous cycle (realized at the beginning of the new cycle if no GNSS valid fix on the previous cycle)."
    },
    "TECH_PARAM_98" :
    {
       "TECH_PARAM_DEC_ID" : "500201",
       "TECH_PARAM_MSG_ID" : "5002",
       "TECH_PARAM_MSG_LABEL" : "Offset pressure (dbar)",
-      "TECH_PARAM_NAME" : "TECH_AUX_PRES_SurfaceOffsetMeasurement_dbar",
-      "TECH_PARAM_DESCRIPTION" : "Pressure of surface offset measurement."
+      "TECH_PARAM_NAME" : "TECH_AUX_PRES_SurfaceOffsetMeasurementPreviousCycle_dbar",
+      "TECH_PARAM_DESCRIPTION" : "Pressure of surface offset measurement of the previous cycle (realized at the beginning of the new cycle if no GNSS valid fix on the previous cycle)."
    },
    "TECH_PARAM_99" :
    {
@@ -789,7 +789,7 @@
       "TECH_PARAM_MSG_ID" : "5003",
       "TECH_PARAM_MSG_LABEL" : "Date/Time (in second since 2000)",
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_SurfaceOffsetMeasurement_YYYYMMDDHHMMSS",
-      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement."
+      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement realized just after the GNSS acquisition (if valid fix)."
    },
    "TECH_PARAM_100" :
    {
@@ -805,7 +805,7 @@
       "TECH_PARAM_MSG_ID" : "5004",
       "TECH_PARAM_MSG_LABEL" : "Date/Time (in second since 2000)",
       "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_SurfaceOffsetMeasurement_YYYYMMDDHHMMSS",
-      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement."
+      "TECH_PARAM_DESCRIPTION" : "Time of surface offset measurement realized just after the GNSS acquisition (if valid fix)."
    },
    "TECH_PARAM_102" :
    {
@@ -1164,8 +1164,8 @@
       "TECH_PARAM_DEC_ID" : "611600",
       "TECH_PARAM_MSG_ID" : "6116",
       "TECH_PARAM_MSG_LABEL" : "Result flag (0: error, 1: ok)",
-      "TECH_PARAM_NAME" : "TECH_AUX_DIAGNOSTIC_InitialCheckFailedSbe61_LOGICAL",
-      "TECH_PARAM_DESCRIPTION" : "Result of initial check of SBE61 (0: ok, 1: error)."
+      "TECH_PARAM_NAME" : "TECH_AUX_DIAGNOSTIC_InitialCheckFailedSbe41_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Result of initial check of SBE41 (0: ok, 1: error)."
    },
    "TECH_PARAM_147" :
    {
@@ -1686,5 +1686,125 @@
       "TECH_PARAM_MSG_LABEL" : "Deep cycle transmission flag",
       "TECH_PARAM_NAME" : "TECH_AUX_FLAG_DeepCycleTransmission_LOGICAL",
       "TECH_PARAM_DESCRIPTION" : "Reported flag = 1 when the concerned transmission session occured after a deep cycle (i.e. a subsurface) one, = 0 when the float is programed to stay at the surface before the concerned transmission session."
+   },
+   "TECH_PARAM_212" :
+   {
+      "TECH_PARAM_DEC_ID" : "2000",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "ISA detection by ICE algorithm",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceIsaDetectionAlarm_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with ISA algorithm."
+   },
+   "TECH_PARAM_213" :
+   {
+      "TECH_PARAM_DEC_ID" : "2001",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "ISA detection by ICE algorithm (time)",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceIsaDetectionAlarm_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with ISA algorithm."
+   },
+   "TECH_PARAM_214" :
+   {
+      "TECH_PARAM_DEC_ID" : "2002",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Hanging detection by ICE algorithm",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceHangingDetectionAlarm_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with a collision (float hanging)."
+   },
+   "TECH_PARAM_215" :
+   {
+      "TECH_PARAM_DEC_ID" : "2003",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Hanging detection by ICE algorithm (time)",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceHangingDetectionAlarm_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with a collision (float hanging)."
+   },
+   "TECH_PARAM_216" :
+   {
+      "TECH_PARAM_DEC_ID" : "2004",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Ascent aborted by ICE algorithm because in breakup period",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceNoSurfacePeriod_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float is still not surfacing (even without Ice detection) due to Ice advoidance algorithm."
+   },
+   "TECH_PARAM_217" :
+   {
+      "TECH_PARAM_DEC_ID" : "2005",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Ascent aborted by ICE algorithm because in breakup period (time)",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceNoSurfacePeriod_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when the float is still not surfacing (even without Ice detection) due to Ice advoidance algorithm."
+   },
+   "TECH_PARAM_218" :
+   {
+      "TECH_PARAM_DEC_ID" : "2006",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Forced ascent",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceForcedAscentAlarm_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when irrespective of other tests (e.g. ISA), the ice algorithm forced ascent to the surface."
+   },
+   "TECH_PARAM_219" :
+   {
+      "TECH_PARAM_DEC_ID" : "2007",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Forced ascent (time)",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceForcedAscentAlarm_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when irrespective of other tests (e.g. ISA), the ice algorithm forced ascent to the surface."
+   },
+   "TECH_PARAM_220" :
+   {
+      "TECH_PARAM_DEC_ID" : "2008",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Sat_mask detection by ICE algorithm",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceSatMaskDetectionAlarm_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with the satellite mask."
+   },
+   "TECH_PARAM_221" :
+   {
+      "TECH_PARAM_DEC_ID" : "2009",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Sat_mask detection by ICE algorithm (time)",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceSatMaskDetectionAlarm_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when Ice has been detected with the satellite mask."
+   },
+   "TECH_PARAM_222" :
+   {
+      "TECH_PARAM_DEC_ID" : "2010",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Ice algo profile aborted",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceProfileAbortAlarm_LOGICAL",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when the profile has been aborted by Ice detection."
+   },
+   "TECH_PARAM_223" :
+   {
+      "TECH_PARAM_DEC_ID" : "2011",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Ice algo profile aborted (time)",
+      "TECH_PARAM_NAME" : "TECH_AUX_CLOCK_IceProfileAbortAlarm_YYYYMMDDHHMMSS",
+      "TECH_PARAM_DESCRIPTION" : "Alarm raised when the profile has been aborted by Ice detection."
+   },
+   "TECH_PARAM_224" :
+   {
+      "TECH_PARAM_DEC_ID" : "2012",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Abort pressure (min PRES meas available)",
+      "TECH_PARAM_NAME" : "PRES_IceAvoidance_dbar",
+      "TECH_PARAM_DESCRIPTION" : "Pressure when float avoids ice"
+   },
+   "TECH_PARAM_225" :
+   {
+      "TECH_PARAM_DEC_ID" : "2013",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Last 8 profiles aborted flags",
+      "TECH_PARAM_NAME" : "FLAG_IceDetected_bit",
+      "TECH_PARAM_DESCRIPTION" : "aborted profile count - increments by one for each profile interrupted by ice detection. If units are 'bit' then represents the ice evasion record for the last 8 profiles with the latest profile in the least significant bit."
+   },
+   "TECH_PARAM_226" :
+   {
+      "TECH_PARAM_DEC_ID" : "2014",
+      "TECH_PARAM_MSG_ID" : "-1",
+      "TECH_PARAM_MSG_LABEL" : "Digest of ICE information",
+      "TECH_PARAM_NAME" : "TECH_AUX_FLAG_IceAlgorithmStatus_bit",
+      "TECH_PARAM_DESCRIPTION" : "ICE information digest: 11 bits information with, from LSB to MSB: bit#1: Transmission flag (the float succeeded to reach the GPS or Iridium satellites), #2: ICE algorithm activated flag (the ICE algorithm is enabled and switched on), #3: ICE surface avoidance flag (the ICE algorithm is able to act on float behavior), #4: Aborted profile flag (the ICE algorithm aborted the ascending profile), #5: ISA flag (the result of ISA check), #6: Breakup period flag (the ascending profile occured during the breakup period), #7: Hanging flag (the ICE algorithm detected a float hanging), #8: Satellite mask flag (the ICE algorithm detected that the float tried but failed to reach the GPS or Iridium satellites constellations), #9: Forced ascent flag (the ascending profile was forced to try to reach the surface), #10: AC1 activated flag (the AC1 (PROVOR_IV float) feature is activated), #11: ICE cycle performed flag (the (Apex APF11) float used at least one ICE cycle after the ascending profile)."
    }
 }

@@ -72,6 +72,15 @@ global g_decArgo_decoderIdListNkeCts5Osean;
 % sensor list
 global g_decArgo_sensorMountedOnFloat;
 
+% generate NetCDF-4 flag for META file
+global g_decArgo_netCDF4FlagForMeta;
+
+% deflate level to use
+global g_decArgo_netCDFDeflateLevel;
+
+% estimated default chunk size
+global g_decArgo_defaultChunkSize;
+
 
 % verbose mode flag
 VERBOSE_MODE = 1;
@@ -765,7 +774,8 @@ switch (a_decoderId)
       nbConfigParam = length(missionConfigName);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, ...
+         135, 136, 137, 138, 139, 140, 141, 142, 143, 144}
 
       % CTS5 floats
 
@@ -1565,114 +1575,118 @@ switch (a_decoderId)
       end
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-   case {401, 402, 403}
+   case {401, 402, 403, 404}
 
       % Arvor PFV2 8.01.S
       % Arvor PFV2 8.02.S
       % Arvor PFV2 8.51.R
+      % Arvor PFV2 8.03.S
 
       % we create the dynamic configurations including AUX parameters (they will
       % be selected later)
 
-      % concat the input configuration information
-      configName = a_structConfig.DYNAMIC_NC.NAMES;
-      configId = a_structConfig.DYNAMIC_NC.IDS;
-      configValue = a_structConfig.DYNAMIC_NC.VALUES;
+      if (~isempty(a_structConfig))
 
-      % retrieve mandatory configuration names for this decoder
-      [mandatoryConfigName] = get_config_param_mandatory(a_decoderId);
+         % concat the input configuration information
+         configName = a_structConfig.DYNAMIC_NC.NAMES;
+         configId = a_structConfig.DYNAMIC_NC.IDS;
+         configValue = a_structConfig.DYNAMIC_NC.VALUES;
 
-      mandatoryList = [];
-      for idL = 1:length(mandatoryConfigName)
-         for idC = 1:length(configName)
-            if (~isempty(strfind(configName{idC}, mandatoryConfigName{idL})))
-               mandatoryList = [mandatoryList; idC];
-               if (idL < length(mandatoryConfigName))
-                  break
+         % retrieve mandatory configuration names for this decoder
+         [mandatoryConfigName] = get_config_param_mandatory(a_decoderId);
+
+         mandatoryList = [];
+         for idL = 1:length(mandatoryConfigName)
+            for idC = 1:length(configName)
+               if (~isempty(strfind(configName{idC}, mandatoryConfigName{idL})))
+                  mandatoryList = [mandatoryList; idC];
+                  if (idL < length(mandatoryConfigName))
+                     break
+                  end
                end
             end
          end
-      end
 
-      % create the launch configuration
-      launchConfigName = configName;
-      launchConfigId = configId;
-      launchConfigValue = configValue(:, 1);
+         % create the launch configuration
+         launchConfigName = configName;
+         launchConfigId = configId;
+         launchConfigValue = configValue(:, 1);
 
-      % clean AUX parameters from output Argo launch configuration
-      launchAuxConfigName = [];
-      launchAuxConfigId = [];
-      launchAuxConfigValue = [];
-      idDel = [];
-      for idC = 1:length(launchConfigName)
-         if (strncmp(launchConfigName{idC}, 'CONFIG_AUX_', length('CONFIG_AUX_')))
-            launchAuxConfigName = [launchAuxConfigName; launchConfigName(idC)];
-            launchAuxConfigId = [launchAuxConfigId; launchConfigId(idC)];
-            launchAuxConfigValue = [launchAuxConfigValue; launchConfigValue(idC, :)];
-            idDel = [idDel; idC];
-         end
-      end
-      launchConfigName(idDel) = [];
-      launchConfigId(idDel) = [];
-      launchConfigValue(idDel, :) = [];
-
-      nbLaunchConfigParam = length(launchConfigName);
-
-      % create the mission configuration
-      missionConfigName = configName;
-      missionConfigId = configId;
-      missionConfigValue = configValue;
-
-      if (size(configValue, 2) > 1)
+         % clean AUX parameters from output Argo launch configuration
+         launchAuxConfigName = [];
+         launchAuxConfigId = [];
+         launchAuxConfigValue = [];
          idDel = [];
-         for idL = 1:size(missionConfigValue, 1)
-            if (sum(isnan(missionConfigValue(idL, 2:end))) == size(missionConfigValue, 2)-1)
-               idDel = [idDel; idL];
-            elseif ((length(unique(missionConfigValue(idL, 2:end))) == 1) && ...
-                  (unique(missionConfigValue(idL, 2:end)) == missionConfigValue(idL, 1)))
-               idDel = [idDel; idL];
+         for idC = 1:length(launchConfigName)
+            if (strncmp(launchConfigName{idC}, 'CONFIG_AUX_', length('CONFIG_AUX_')))
+               launchAuxConfigName = [launchAuxConfigName; launchConfigName(idC)];
+               launchAuxConfigId = [launchAuxConfigId; launchConfigId(idC)];
+               launchAuxConfigValue = [launchAuxConfigValue; launchConfigValue(idC, :)];
+               idDel = [idDel; idC];
             end
          end
-         idDel = setdiff(idDel, mandatoryList);
+         launchConfigName(idDel) = [];
+         launchConfigId(idDel) = [];
+         launchConfigValue(idDel, :) = [];
+
+         nbLaunchConfigParam = length(launchConfigName);
+
+         % create the mission configuration
+         missionConfigName = configName;
+         missionConfigId = configId;
+         missionConfigValue = configValue;
+
+         if (size(configValue, 2) > 1)
+            idDel = [];
+            for idL = 1:size(missionConfigValue, 1)
+               if (sum(isnan(missionConfigValue(idL, 2:end))) == size(missionConfigValue, 2)-1)
+                  idDel = [idDel; idL];
+               elseif ((length(unique(missionConfigValue(idL, 2:end))) == 1) && ...
+                     (unique(missionConfigValue(idL, 2:end)) == missionConfigValue(idL, 1)))
+                  idDel = [idDel; idL];
+               end
+            end
+            idDel = setdiff(idDel, mandatoryList);
+            missionConfigName(idDel) = [];
+            missionConfigId(idDel) = [];
+            missionConfigValue(idDel, :) = [];
+            % don't keep launch mission
+            missionConfigValue(:, 1) = [];
+            configMissionNumber = a_structConfig.DYNAMIC_NC.NUMBER(2:end);
+         else
+            missionConfigName = configName(mandatoryList);
+            missionConfigId = configId(mandatoryList);
+            missionConfigValue = configValue(mandatoryList, 1);
+            configMissionNumber = 1;
+         end
+
+         % clean AUX parameters from output Argo configuration
+         missionAuxConfigName = [];
+         missionAuxConfigId = [];
+         missionAuxConfigValue = [];
+         idDel = [];
+         for idC = 1:length(missionConfigName)
+            if (strncmp(missionConfigName{idC}, 'CONFIG_AUX_', length('CONFIG_AUX_')))
+               missionAuxConfigName = [missionAuxConfigName; missionConfigName(idC)];
+               missionAuxConfigId = [missionAuxConfigId; missionConfigId(idC)];
+               missionAuxConfigValue = [missionAuxConfigValue; missionConfigValue(idC, :)];
+               idDel = [idDel; idC];
+            end
+         end
          missionConfigName(idDel) = [];
          missionConfigId(idDel) = [];
          missionConfigValue(idDel, :) = [];
-         % don't keep launch mission
-         missionConfigValue(:, 1) = [];
-         configMissionNumber = a_structConfig.DYNAMIC_NC.NUMBER(2:end);
-      else
-         missionConfigName = configName(mandatoryList);
-         missionConfigId = configId(mandatoryList);
-         missionConfigValue = configValue(mandatoryList, 1);
-         configMissionNumber = 1;
+
+         nbConfigParam = length(missionConfigName);
+
+         % create/update NetCDF META_AUX file
+         create_nc_meta_aux_file( ...
+            [], [], [], [], ...
+            inputAuxStaticConfigName, inputAuxStaticConfigId, inputAuxStaticConfigValue, ...
+            launchAuxConfigName, launchAuxConfigId, launchAuxConfigValue, ...
+            missionAuxConfigName, missionAuxConfigId, missionAuxConfigValue, configMissionNumber, ...
+            metaDataAux);
       end
-
-      % clean AUX parameters from output Argo configuration
-      missionAuxConfigName = [];
-      missionAuxConfigId = [];
-      missionAuxConfigValue = [];
-      idDel = [];
-      for idC = 1:length(missionConfigName)
-         if (strncmp(missionConfigName{idC}, 'CONFIG_AUX_', length('CONFIG_AUX_')))
-            missionAuxConfigName = [missionAuxConfigName; missionConfigName(idC)];
-            missionAuxConfigId = [missionAuxConfigId; missionConfigId(idC)];
-            missionAuxConfigValue = [missionAuxConfigValue; missionConfigValue(idC, :)];
-            idDel = [idDel; idC];
-         end
-      end
-      missionConfigName(idDel) = [];
-      missionConfigId(idDel) = [];
-      missionConfigValue(idDel, :) = [];
-
-      nbConfigParam = length(missionConfigName);
-
-      % create/update NetCDF META_AUX file
-      create_nc_meta_aux_file( ...
-         [], [], [], [], ...
-         inputAuxStaticConfigName, inputAuxStaticConfigId, inputAuxStaticConfigValue, ...
-         launchAuxConfigName, launchAuxConfigId, launchAuxConfigValue, ...
-         missionAuxConfigName, missionAuxConfigId, missionAuxConfigValue, configMissionNumber, ...
-         metaDataAux);
 
       %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       % APEX Argos floats
@@ -2351,7 +2365,12 @@ end
 currentDate = datestr(now_utc, 'yyyymmddHHMMSS');
 
 % create and open NetCDF file
-fCdf = netcdf.create(tmpNcPathFileName, 'NC_CLOBBER');
+mode = netcdf.getConstant('NC_CLOBBER');
+if (g_decArgo_netCDF4FlagForMeta)
+   mode = bitor(mode, netcdf.getConstant('NETCDF4'));
+   mode = bitor(mode, netcdf.getConstant('CLASSIC_MODEL'));
+end
+fCdf = netcdf.create(tmpNcPathFileName, mode);
 if (isempty(fCdf))
    fprintf('ERROR: Unable to create NetCDF output file: %s\n', tmpNcPathFileName);
    return
@@ -2875,6 +2894,28 @@ try
    netcdf.putAtt(fCdf, predeploymentCalibCommentVarId, '_FillValue', ' ');
    floatNcVarId = [floatNcVarId; predeploymentCalibCommentVarId];
    floatNcVarName{end+1} = 'PREDEPLOYMENT_CALIB_COMMENT';
+
+   % set deflate mechanism to selected parameters
+   if (g_decArgo_netCDF4FlagForMeta)
+
+      % estimate default chunk size
+      if (isnan(g_decArgo_defaultChunkSize))
+         if (g_decArgo_realtimeFlag == 1)
+            tmpDirPathName= g_decArgo_ncTempDir;
+         else
+            tmpDirPathName = outputDirName;
+         end
+         g_decArgo_defaultChunkSize = estimate_default_chunk_size(tmpDirPathName, 'tmp');
+      end
+
+      % list of dimensions to deflate
+      deflateDimIdList = [nParamDimId nConfigParamDimId nLaunchConfigParamDimId nMissionsDimId];
+
+      % assign a deflate function to the variables indexed by dimensions of the
+      % deflateDimList
+      fCdf = set_deflate_to_vars(fCdf, deflateDimIdList, ...
+         g_decArgo_netCDFDeflateLevel, g_decArgo_defaultChunkSize, tmpNcPathFileName);
+   end
 
    % %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    % % DEFINE MODE END

@@ -47,7 +47,7 @@ switch (a_decoderId)
          {'CONFIG_TransmissionEndCycle_LOGICAL'}; ...
          ];
       
-   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141}
+   case {121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144}
       % CTS5
       o_configParamName = [ ...
          {'CONFIG_CycleTime_seconds'}; ...
@@ -85,9 +85,11 @@ switch (a_decoderId)
       % Arvor-C Iridium 5.3 & 5.301
       % nothing
       
-   case {401, 402}
-      % Arvor PFV2 8.01
-      % Arvor PFV2 8.02
+   case {401, 402, 403, 404}
+      % Arvor PFV2 8.01.S
+      % Arvor PFV2 8.02.S
+      % Arvor Deep PFV2 8.51.R
+      % Arvor PFV2 8.03.S
       o_configParamName = [ ...
          {'CONFIG_CycleTime_seconds'}; ...
          {'CONFIG_ParkPressure_dbar'}; ...
