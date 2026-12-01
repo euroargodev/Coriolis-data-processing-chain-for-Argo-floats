@@ -1,6 +1,6 @@
 #!/bin/bash
 #==============================================================================
-# run_test.sh - Vérification du conteneur decArgo sur un jeu de test (TEST_SHOM…)
+# run_test.sh - Vérification du conteneur decArgo sur un jeu de test (test_decargo)
 #
 # Lance le décodeur conteneurisé sur une copie du jeu de test, puis compare
 # les sorties à la référence fournie dans <jeu>/REF_OUTPUT_TO_CHECK :
@@ -15,7 +15,7 @@
 # sorties dans <jeu>/CHECK_RESULTS/run/. Le test peut donc être rejoué.
 #
 # Le dossier du jeu peut porter n'importe quel nom sur la machine hôte : le nom
-# attendu dans le conteneur (TEST_SHOM, test_decargo…) est lu dans la configuration.
+# attendu dans le conteneur (test_decargo…) est lu dans la configuration.
 #
 # Usage :
 #   ./run_test.sh -d <répertoire du jeu de test> [-i <image>] [-w <WMO>]
@@ -37,7 +37,7 @@ CONF_REL="INPUT/CONFIGURATION_DECODER/_argo_decoder_conf_pfv2_shom.json"
 MOUNT_POINT="/data"        # remplace <local_path> dans la configuration
 
 usage() {
-  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -146,11 +146,12 @@ else
 fi
 
 # 3.3 Messages ERROR / WARNING identiques à la référence.
-# Les chemins propres à chaque environnement (Windows, /data) sont normalisés.
+# Les chemins propres à chaque environnement (Windows, /data…) sont normalisés,
+# quel que soit le nom du dossier du jeu : …/<jeu>/INPUT/… devient <jeu>/INPUT/…
 norm_msgs() {
   grep -hE '(ERROR|WARNING):' "$@" \
     | sed -E 's/^.*((ERROR|WARNING):)/\1/' \
-    | sed -E 's#[A-Za-z]:/[^ )]*/'"$SET_NAME"'/#<local_path>/'"$SET_NAME"'/#g; s#'"$CTR_DIR"'/#<local_path>/'"$SET_NAME"'/#g' \
+    | sed -E 's#[^ (]*/[^/ ()]+/(INPUT|OUTPUT)/#<jeu>/\1/#g' \
     | sort
 }
 LOG_OUT=$(ls "$OUT"/LOG/*.log 2>/dev/null | head -1)
