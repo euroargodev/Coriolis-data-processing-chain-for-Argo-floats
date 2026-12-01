@@ -8,12 +8,17 @@ This folder builds and validates a Docker image of the Coriolis real-time Argo d
 | Decoder version | `CODA_088a` |
 | MATLAB / MATLAB Runtime | R2026a Update 4 |
 | Base system | Ubuntu 24.04 |
-| Image size | 1.2 GB download, 5.1 GB on disk |
+| Image size | 1.2 GB download, 3.2 GB on disk |
 | Test dataset | `test_decargo.tar.gz`, attached to the `decargo-088a` release |
 
 ## Quick start
 
-Requirements: Linux x86_64 with Docker, and `ncdump` (package `netcdf-bin`) for the validation script.
+Requirements:
+
+- Linux x86_64 with Docker, and an account allowed to use it: `docker run --rm hello-world` must work. Otherwise, an administrator adds the account to the `docker` group (`sudo gpasswd -a <account> docker`), then the account logs in again. Membership of this group is equivalent to root access on the machine.
+- `ncdump` (package `netcdf-bin` on Debian and Ubuntu, `netcdf` on RHEL and Rocky) for the validation script.
+- A `bash` shell: the commands below do not work in `csh` or `tcsh`. If needed, start `bash` first.
+- About 4 GB free for Docker and 100 MB for the test dataset.
 
 ```bash
 docker pull ghcr.io/euroargodev/decargo:088a
@@ -22,14 +27,18 @@ docker pull ghcr.io/euroargodev/decargo:088a
 Download `test_decargo.tar.gz` and `run_test.sh` from the [`decargo-088a` release](https://github.com/euroargodev/Coriolis-data-processing-chain-for-Argo-floats/releases/tag/decargo-088a), then check the installation:
 
 ```bash
+sha256sum test_decargo.tar.gz   # cf32005ef0af119a1a40860bc2d1d59c8612be93ef45519ade9ad989e93d0f13
 tar xzf test_decargo.tar.gz
 chmod +x run_test.sh
 ./run_test.sh -d test_decargo
 ```
 
-The test decodes float 5907190 (ARVOR PFV2 Iridium SBD, 166 cycles) in about 3 minutes and compares the result with the reference outputs. A correct installation ends with:
+The test decodes float 5907190 (ARVOR PFV2 Iridium SBD, 166 cycles) and compares the result with the reference outputs. It takes 3 to 7 minutes, less on a local disk than on a network file system. A correct installation ends with:
 
 ```
+[0] Prérequis
+  prérequis présents (jeu monté sous /data/test_decargo)
+...
   [OK]    pas de plantage du décodeur
   [OK]    flotteur 5907190 traité
   [OK]    messages ERROR/WARNING identiques à la référence (17 messages)
