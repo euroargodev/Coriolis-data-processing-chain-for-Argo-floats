@@ -1,0 +1,20 @@
+# Minimal MATLAB Runtime image for the decArgo decoder.
+# decArgoRuntime.install is produced by compiler.runtime.customInstaller
+# (see ../README.md) and is not versioned.
+#
+# docker build -f Dockerfile.runtime-min -t decargo-runtime:r2026a .
+
+# Stage 1: install the minimal Runtime
+FROM matlabruntimebase/r2026a/release/update4 AS installer
+COPY decArgoRuntime.install /tmp/decArgoRuntime.install
+RUN printf "destinationFolder=/opt/matlabruntime\nagreeToLicense=yes\n" > /tmp/install.txt \
+ && chmod +x /tmp/decArgoRuntime.install \
+ && /tmp/decArgoRuntime.install -inputFile /tmp/install.txt
+
+# Stage 2: final image, without the installer
+FROM matlabruntimebase/r2026a/release/update4
+ENV TZ="Etc/UTC"
+COPY --from=installer /opt/matlabruntime /opt/matlabruntime
+RUN unlink /opt/matlabruntime/R2026a/sys/os/glnxa64/libstdc++.so.6 \
+ && ln -s /usr/lib/x86_64-linux-gnu/libstdc++.so.6 /opt/matlabruntime/R2026a/sys/os/glnxa64/libstdc++.so.6
+ENV LD_LIBRARY_PATH="/opt/matlabruntime/R2026a/runtime/glnxa64:/opt/matlabruntime/R2026a/bin/glnxa64:/opt/matlabruntime/R2026a/sys/os/glnxa64:/opt/matlabruntime/R2026a/sys/opengl/lib/glnxa64:/opt/matlabruntime/R2026a/extern/bin/glnxa64"
